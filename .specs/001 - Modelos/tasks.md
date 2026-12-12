@@ -49,7 +49,7 @@ Referência: [context.md](./context.md)
 - [x] 4.4 Mostrar os atributos em barras ou gráfico radar
 - [x] 4.5 Mostrar as habilidades
 - [x] 4.6 Aplicar o visual retrô/pixel (fonte pixel, bordas, cores por classe)
-- [ ] 4.7 Garantir que funcione em desktop e mobile (layout responsivo pronto; falta testar no navegador/celular)
+- [x] 4.7 Garantir que funcione em desktop e mobile (testado no Chrome: desktop 1536px e simulação de 390px, sem overflow horizontal)
 - [x] 4.8 Salvar como `preview.html` nesta pasta, sem dependências externas
 
 ## 5. Revisão
@@ -66,6 +66,6 @@ Referência: [context.md](./context.md)
 - [x] 6.4 Animação correndo para a direita e para a esquerda (perfil, 4 frames)
 - [x] 6.5 Animação andando para cima (de costas) e para baixo (de frente) (4 frames)
 - [x] 6.6 Botão para baixar a spritesheet PNG da animação atual
-- [ ] 6.7 Conferir as animações no navegador
+- [x] 6.7 Conferir as animações no navegador (6 animações × 3 personagens, fps por classe e teclado conferidos, sem erros no console)
 - [x] 6.8 Ritmo de animação por classe: Tank 0,75× e passada curta · Speedster 1,4× e passada longa · Stealth sem quique e patas baixas
 - [x] 6.9 Nezuko de frente/costas: as patas alternam a cada passo (o corpo continua sem quicar), e o pelo extra da persa não cobre mais as patas
