@@ -57,9 +57,11 @@ export function mountSkyline(): { setVisible(v: boolean): void } {
   };
 
   function draw(): void {
-    scale = innerWidth < 640 ? 3 : 4;
-    const w = Math.ceil(innerWidth / scale);
-    const h = Math.ceil(innerHeight / scale);
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    scale = vw < 640 ? 3 : 4;
+    const w = Math.ceil(vw / scale);
+    const h = Math.ceil(vh / scale);
     canvas.width = w;
     canvas.height = h;
     const r = rng(7);

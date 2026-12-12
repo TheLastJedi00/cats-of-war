@@ -51,3 +51,20 @@
   height: 64px;
   background: var(--color-line);
 }
+@media (max-width: 640px) {
+  .sg {
+    padding: var(--space-6) var(--space-3) 64px;
+  }
+  .sg-title {
+    font-size: var(--text-d-md);
+  }
+  .sg .panel {
+    padding: var(--space-4);
+  }
+  .sg-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+  .sg-d32 {
+    font-size: 24px;
+  }
+}

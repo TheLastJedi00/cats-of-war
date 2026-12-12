@@ -38,7 +38,8 @@ export const lobbyScreen: Screen = async (root, route) => {
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 5000);
 
   // Phaser só é baixado quando o lobby abre.
-  await document.fonts.load('16px "VT323"');
+  // Espera a fonte dos nomes, sem travar o lobby se ela falhar.
+  await Promise.race([document.fonts.load('16px "VT323"').catch(() => []), new Promise((r) => setTimeout(r, 1500))]);
   const [{ default: Phaser }, { LobbyScene }] = await Promise.all([import("phaser"), import("../game/LobbyScene")]);
 
   if (!stage.isConnected) {
