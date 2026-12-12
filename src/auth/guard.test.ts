@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { authGuard } from "./guard";
+
+describe("authGuard", () => {
+  it("sem sessão: libera login, verify e callback; o resto vai para o login", () => {
+    expect(authGuard("/login", "anon")).toBeNull();
+    expect(authGuard("/auth/callback", "anon")).toBeNull();
+    expect(authGuard("/menu", "anon")).toBe("/login");
+    expect(authGuard("/lobby", "anon")).toBe("/login");
+  });
+
+  it("sem sessão e sem e-mail pendente, verify volta para o login", () => {
+    expect(authGuard("/verify", "anon")).toBe("/login");
+  });
+
+  it("e-mail não confirmado: só verify e callback", () => {
+    expect(authGuard("/verify", "unverified")).toBeNull();
+    expect(authGuard("/auth/callback", "unverified")).toBeNull();
+    expect(authGuard("/menu", "unverified")).toBe("/verify");
+    expect(authGuard("/login", "unverified")).toBeNull();
+  });
+
+  it("sessão confirmada: login e verify levam ao menu", () => {
+    expect(authGuard("/login", "verified")).toBe("/menu");
+    expect(authGuard("/verify", "verified")).toBe("/menu");
+    expect(authGuard("/menu", "verified")).toBeNull();
+    expect(authGuard("/play", "verified")).toBeNull();
+    expect(authGuard("/lobby", "verified")).toBeNull();
+    expect(authGuard("/auth/callback", "verified")).toBeNull();
+  });
+
+  it("rotas públicas de dev ficam liberadas em qualquer estado", () => {
+    expect(authGuard("/ui", "anon")).toBeNull();
+  });
+});

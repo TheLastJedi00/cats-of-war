@@ -1,0 +1,49 @@
+import "./styles/fonts.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/screens.css";
+import { auth } from "./auth";
+import { authGuard } from "./auth/guard";
+import { parseHash, Router, type Screen } from "./router";
+import { callbackScreen } from "./screens/callback";
+import { lobbyScreen } from "./screens/lobby";
+import { loginScreen } from "./screens/login";
+import { menuScreen } from "./screens/menu";
+import { playScreen } from "./screens/play";
+import { verifyScreen } from "./screens/verify";
+import { mountSkyline } from "./ui/skyline";
+
+mountSkyline();
+
+const routes: Record<string, Screen> = {
+  "/login": loginScreen,
+  "/verify": verifyScreen,
+  "/auth/callback": callbackScreen,
+  "/menu": menuScreen,
+  "/play": playScreen,
+  "/lobby": lobbyScreen,
+};
+
+if (import.meta.env.DEV) {
+  routes["/ui"] = async (root, route) => {
+    await import("./styles/styleguide.css");
+    const { styleguideScreen } = await import("./screens/styleguide");
+    return styleguideScreen(root, route);
+  };
+}
+
+async function start(): Promise<void> {
+  await auth?.init();
+  const status = () => auth?.status() ?? "anon";
+  const guard = (path: string) => authGuard(path, status());
+  const router = new Router(document.querySelector("#app")!, routes, "/login", guard);
+
+  // Se a sessão mudar por fora (expirou, saiu em outra aba), reaplica as guardas.
+  auth?.onChange(() => {
+    if (guard(parseHash(location.hash).path)) void router.render();
+  });
+  router.start();
+}
+
+void start();
