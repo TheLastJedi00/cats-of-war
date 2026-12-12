@@ -1,6 +1,6 @@
 import { h } from "./dom";
 
-export function Panel(opts: { title?: string; class?: string }, ...children: (Node | string)[]): HTMLElement {
+export function Panel(opts: { title?: string; class?: string }, ...children: (Node | string | null)[]): HTMLElement {
   return h(
     "section",
     { class: `panel${opts.class ? " " + opts.class : ""}` },
