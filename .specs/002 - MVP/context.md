@@ -128,7 +128,7 @@ Tema escuro, roxo noturno, continuando o visual do preview da spec 001.
 | `--color-primary-dark` | `#c23a52` | Sombra/pressionado do primário |
 | `--color-gold` | `#ffd166` | Destaques, título do logo, item selecionado no menu |
 | `--color-success` | `#5fd38d` | Mensagens de sucesso |
-| `--color-danger` | `#e5484d` | Erros |
+| `--color-danger` | `#f26368` | Erros (clareado de #e5484d para passar no contraste AA sobre os painéis) |
 | `--class-tank` | `#4a90e2` | Classe Tank (Chico) |
 | `--class-stealth` | `#9b6bdf` | Classe Stealth (Nezuko) |
 | `--class-speedster` | `#f5a623` | Classe Speedster (Neskau) |
