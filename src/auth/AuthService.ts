@@ -17,6 +17,7 @@ export type AuthErrorCode =
   | "email_invalid"
   | "email_not_authorized"
   | "rate_limited"
+  | "email_rate_limited"
   | "network"
   | "not_configured"
   | "unknown";

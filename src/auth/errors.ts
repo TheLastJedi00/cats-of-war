@@ -9,6 +9,8 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   email_not_authorized:
     "Esse e-mail não pode receber a confirmação ainda: o servidor de e-mail padrão do Supabase só envia para membros do projeto. Configure um SMTP próprio para liberar outros endereços.",
   rate_limited: "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
+  email_rate_limited:
+    "O limite de envio de e-mails do servidor foi atingido (o servidor padrão do Supabase envia poucos por hora). Tente de novo mais tarde.",
   network: "Sem conexão com o servidor. Verifique sua internet e tente de novo.",
   not_configured: "Login indisponível: o Supabase não está configurado neste ambiente.",
   unknown: "Algo deu errado ao falar com o servidor. Tente de novo.",
@@ -22,7 +24,7 @@ const BY_PROVIDER_CODE: Record<string, AuthErrorCode> = {
   weak_password: "weak_password",
   email_address_invalid: "email_invalid",
   email_address_not_authorized: "email_not_authorized",
-  over_email_send_rate_limit: "rate_limited",
+  over_email_send_rate_limit: "email_rate_limited",
   over_request_rate_limit: "rate_limited",
   over_sms_send_rate_limit: "rate_limited",
 };
@@ -37,6 +39,7 @@ export function authError(e: unknown): { ok: false; code: AuthErrorCode; message
   let code: AuthErrorCode = "unknown";
   if (err.code && BY_PROVIDER_CODE[err.code]) code = BY_PROVIDER_CODE[err.code];
   else if (err.name === "AuthRetryableFetchError" || /failed to fetch|network/i.test(err.message ?? "")) code = "network";
-  else if (err.status === 429) code = "rate_limited";
+  else if (err.status === 429) code = /email/i.test(err.message ?? "") ? "email_rate_limited" : "rate_limited";
+  if (import.meta.env?.DEV && code !== "invalid_credentials") console.warn("[auth]", err.code ?? err.status, err.message);
   return { ok: false, code, message: MESSAGES[code] };
 }
