@@ -1,0 +1,55 @@
+/* Design tokens — Cats of War (spec 002). Tema: telhados da cidade à noite. */
+:root {
+  /* Base */
+  --color-deep: #0b0a14;
+  --color-bg: #141221;
+  --color-panel: #1e1b30;
+  --color-panel-2: #2a2542;
+  --color-line: #3a3458;
+  --color-ink: #f2ecff;
+  --color-muted: #9a93b8;
+
+  /* Ação e estados */
+  --color-primary: #ff5d73;
+  --color-primary-dark: #c23a52;
+  --color-gold: #ffd166;
+  --color-success: #5fd38d;
+  --color-danger: #e5484d;
+
+  /* Classes */
+  --class-tank: #4a90e2;
+  --class-stealth: #9b6bdf;
+  --class-speedster: #f5a623;
+
+  /* Tipografia */
+  --font-display: "Press Start 2P", ui-monospace, monospace;
+  --font-body: "VT323", ui-monospace, monospace;
+  --text-d-xs: 8px;
+  --text-d-sm: 16px;
+  --text-d-md: 24px;
+  --text-d-lg: 32px;
+  --text-sm: 20px;
+  --text-md: 24px;
+  --text-lg: 32px;
+
+  /* Espaço (grade de 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* Pixel: tamanho de um "pixel" das bordas */
+  --px: 4px;
+
+  /* Bordas pixeladas: cantos em degrau, sem border-radius */
+  --frame: var(--color-line);
+  --pixel-border:
+    0 calc(-1 * var(--px)) 0 0 var(--frame),
+    0 var(--px) 0 0 var(--frame),
+    calc(-1 * var(--px)) 0 0 0 var(--frame),
+    var(--px) 0 0 0 var(--frame);
+}
