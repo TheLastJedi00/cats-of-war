@@ -66,6 +66,10 @@ export const loginScreen: Screen = (root, route) => {
     const r = await service.signUp(upName.value(), upEmail.value(), upPass.input.value);
     upSubmit.setLoading(false);
     if (r.ok) return navigate("/verify");
+    if (r.code === "email_invalid") {
+      upEmail.setError(r.message);
+      return upEmail.input.focus();
+    }
     upMsg.replaceChildren(Alert("error", r.message));
   });
 

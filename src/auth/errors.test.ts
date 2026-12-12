@@ -12,6 +12,12 @@ describe("authError", () => {
     expect(authError({ code: "over_request_rate_limit" }).code).toBe("rate_limited");
   });
 
+  it("traduz e-mail inválido ou não autorizado pelo servidor de e-mail", () => {
+    expect(authError({ code: "email_address_invalid" }).code).toBe("email_invalid");
+    expect(authError({ code: "email_address_not_authorized" }).code).toBe("email_not_authorized");
+    expect(authError({ code: "email_address_not_authorized" }).message).toMatch(/SMTP/);
+  });
+
   it("reconhece erro de rede", () => {
     expect(authError({ name: "AuthRetryableFetchError", message: "Failed to fetch" }).code).toBe("network");
   });

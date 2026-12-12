@@ -14,6 +14,8 @@ export type AuthErrorCode =
   | "email_not_confirmed"
   | "user_already_exists"
   | "weak_password"
+  | "email_invalid"
+  | "email_not_authorized"
   | "rate_limited"
   | "network"
   | "not_configured"
