@@ -45,8 +45,14 @@
   /* Pixel: tamanho de um "pixel" das bordas */
   --px: 4px;
 
-  /* Bordas pixeladas: cantos em degrau, sem border-radius */
   --frame: var(--color-line);
+}
+
+/* Bordas pixeladas: cantos em degrau, sem border-radius.
+   Declarada em todo elemento para usar o --frame de cada componente. */
+*,
+*::before,
+*::after {
   --pixel-border:
     0 calc(-1 * var(--px)) 0 0 var(--frame),
     0 var(--px) 0 0 var(--frame),

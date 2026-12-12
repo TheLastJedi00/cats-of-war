@@ -34,8 +34,16 @@
   outline-offset: calc(var(--px) * 3);
 }
 .btn:disabled {
+  --btn-bg: var(--color-panel-2);
+  --btn-ink: var(--color-muted);
+  --btn-edge: var(--color-line);
   cursor: not-allowed;
-  filter: saturate(0.3) brightness(0.7);
+}
+.btn.is-loading:disabled {
+  --btn-bg: var(--color-primary);
+  --btn-ink: var(--color-deep);
+  --btn-edge: var(--color-primary-dark);
+  cursor: progress;
 }
 .btn--block {
   width: 100%;
