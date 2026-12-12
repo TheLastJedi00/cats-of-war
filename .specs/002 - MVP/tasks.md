@@ -8,7 +8,7 @@ Uma branch `feat/002-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [ ] 1.1 Adicionar `.env*` ao `.gitignore` (mantendo um `.env.example` versionado com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`)
 - [ ] 1.2 Criar o projeto Vite + TypeScript na raiz, com `server.port = 4200` e `strictPort`
-- [ ] 1.3 Instalar Phaser 3, `@supabase/supabase-js` e Vitest
+- [ ] 1.3 Instalar Phaser 4, `@supabase/supabase-js` e Vitest
 - [ ] 1.4 Criar a estrutura de pastas do context (`src/screens`, `src/ui`, `src/auth`, `src/game`, `src/styles`, `src/data`)
 - [ ] 1.5 Mover `characters.json` da spec 001 para `src/data/` e tipar em `src/data/characters.ts`
 - [ ] 1.6 Hash router com parâmetros de query (`mode`) e testes Vitest das rotas

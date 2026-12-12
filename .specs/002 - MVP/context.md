@@ -17,7 +17,7 @@ O foco é **web (desktop)**. A interface precisa funcionar até 390 px de largur
 | Build | Vite + TypeScript na raiz do repositório | Stack definida na spec 001 |
 | Porta de dev | `localhost:4200` | Regra do projeto (front) |
 | Telas de interface (login, menu, seleção) | HTML + CSS (DOM), sem framework | Formulários e acessibilidade são mais simples no DOM; zero dependência extra |
-| Lobby | Phaser 3 (`pixelArt: true`) | Engine definida na spec 001 |
+| Lobby | Phaser 4 (`pixelArt: true`) | Engine definida na spec 001; versão 4 por ser a atual e mantida |
 | Navegação | Hash router próprio (`#/login`, `#/menu`, `#/play`, `#/lobby`) | Funciona em qualquer hospedagem estática sem configurar rewrite |
 | Autenticação | Supabase Auth (e-mail + senha com confirmação por e-mail) | **Provisório**: depois vamos centralizar no Firebase |
 | Isolamento do provedor | Interface `AuthService` + adaptador `SupabaseAuthService` | A troca para Firebase mexe só no adaptador, nenhuma tela muda |
