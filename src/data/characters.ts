@@ -1,0 +1,70 @@
+import raw from "./characters.json";
+
+export type ClassId = "tank" | "stealth" | "speedster";
+export type StatId = "vigor" | "garra" | "pelagem" | "agilidade" | "furtividade" | "instinto";
+export type AnimId = "sit" | "stand" | "run_right" | "run_left" | "run_up" | "run_down";
+
+export interface Ability {
+  type: string;
+  name: string;
+  cooldown: number | null;
+  description: string;
+}
+
+export interface Character {
+  id: string;
+  number: number;
+  name: string;
+  breed: string;
+  class: ClassId;
+  bio: string;
+  personality: string[];
+  stats: Record<StatId, number>;
+  abilities: Ability[];
+}
+
+export interface GameClass {
+  name: string;
+  color: string;
+  mechanic: string;
+  mechanicDescription: string;
+}
+
+export interface Attribute {
+  id: StatId;
+  name: string;
+  description: string;
+}
+
+const data = raw as unknown as {
+  attributes: Attribute[];
+  classes: Record<ClassId, GameClass>;
+  characters: Character[];
+};
+
+export const ATTRIBUTES = data.attributes;
+export const CLASSES = data.classes;
+export const CHARACTERS = data.characters;
+
+/** Ritmo das animações por classe (spec 001): Tank 0,75×, Speedster 1,4×. */
+export const ANIM_PACE: Record<ClassId, number> = { tank: 0.75, stealth: 1, speedster: 1.4 };
+
+/** FPS base de cada animação (spec 001), antes do ritmo da classe. */
+export const ANIM_FPS: Record<AnimId, number> = {
+  sit: 4,
+  stand: 4,
+  run_right: 10,
+  run_left: 10,
+  run_up: 8,
+  run_down: 8,
+};
+
+export const ANIM_IDS = Object.keys(ANIM_FPS) as AnimId[];
+
+export function getCharacter(id: string): Character {
+  return CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
+}
+
+export function animFps(cls: ClassId, anim: AnimId): number {
+  return ANIM_FPS[anim] * ANIM_PACE[cls];
+}
