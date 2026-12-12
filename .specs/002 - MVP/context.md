@@ -48,7 +48,7 @@ Rota: `#/login`. Card central sobre o fundo com o logo **CATS OF WAR**.
 **Verificação de e-mail**
 
 - Após criar a conta, a tela `#/verify` mostra: "Enviamos um link para **email@...**. Confirme para entrar." com o botão `Reenviar e-mail` (bloqueado por 60 s depois de cada envio) e o link `Voltar ao login`.
-- O link do e-mail aponta para `http://localhost:4200/#/auth/callback`, que conclui a sessão e redireciona para `#/menu`.
+- O link do e-mail volta para a raiz do site (`http://localhost:4200/?code=...`, fluxo PKCE). O app troca o código pela sessão, limpa a URL e abre `#/auth/callback`, que mostra a confirmação e segue para `#/menu`. Tokens no hash não funcionariam com o hash router.
 - Login de uma conta sem e-mail confirmado leva para `#/verify`.
 
 **Configuração do Supabase Auth**
@@ -60,13 +60,17 @@ Rota: `#/login`. Card central sobre o fundo com o logo **CATS OF WAR**.
 | Site URL | `http://localhost:4200` |
 | Redirect URLs | `http://localhost:4200/**` |
 
+**Modo offline (só em dev):** sem `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, o app usa o `OfflineAuthService`, que guarda as contas no `localStorage` e mostra na tela de verificação um link para simular a confirmação. Em produção, sem essas variáveis, o login fica indisponível com um aviso.
+
 **Guardas de rota**
 
 | Situação | Rotas liberadas | Qualquer outra rota leva para |
 | --- | --- | --- |
-| Sem sessão | `#/login`, `#/verify`, `#/auth/callback` | `#/login` |
-| Sessão com e-mail não confirmado | `#/verify` | `#/verify` |
-| Sessão confirmada | todas, menos `#/login` | `#/menu` |
+| Sem sessão | `#/login`, `#/auth/callback` | `#/login` |
+| E-mail aguardando confirmação (após cadastro ou login sem confirmar) | `#/verify`, `#/login`, `#/auth/callback` | `#/verify` |
+| Sessão confirmada | todas, menos `#/login` e `#/verify` | `#/menu` |
+
+Com a confirmação de e-mail ligada, o Supabase não cria sessão para conta não confirmada; por isso o estado "aguardando confirmação" vem do e-mail pendente guardado na aba.
 
 ### 2. Menu principal
 
@@ -195,9 +199,9 @@ A rota `#/ui` (só em modo dev) mostra todos os componentes e a paleta, para rev
 
 ## Entregáveis
 
-- [ ] Projeto Vite + TS rodando em `localhost:4200`
-- [ ] Design system: paleta, tipografia, componentes e página `#/ui`
-- [ ] Login e cadastro com Supabase e verificação de e-mail
-- [ ] Menu principal com Solo, Multiplayer e Sair
-- [ ] Tela de escolha de personagem com busca de partida simulada
-- [ ] Lobby em Phaser com movimentação dos 3 personagens
+- [x] Projeto Vite + TS rodando em `localhost:4200`
+- [x] Design system: paleta, tipografia, componentes e página `#/ui`
+- [ ] Login e cadastro com Supabase e verificação de e-mail (código pronto e testado no modo offline; falta configurar o projeto Supabase)
+- [x] Menu principal com Solo, Multiplayer e Sair
+- [x] Tela de escolha de personagem com busca de partida simulada
+- [x] Lobby em Phaser com movimentação dos 3 personagens
