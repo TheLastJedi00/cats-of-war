@@ -69,7 +69,7 @@ Escala de 1 a 100. Todo personagem soma **360 pontos**: as diferenças vêm da d
 
 **Movimento por classe:** Chico (Tank) anima 25% mais devagar, com passada mais curta, para mostrar o peso. Neskau (Speedster) anima 40% mais rápido, com passada mais longa. Nezuko (Stealth) corre sem quicar o corpo e quase sem levantar as patas, para parecer estável e silenciosa.
 
-> Detalhes completos (bios, habilidades, recargas e valores derivados) em [characters.json](./characters.json).
+> Detalhes completos (bios, habilidades, recargas e valores derivados) em [characters.json](../../src/data/characters.json).
 
 ## Entregáveis
 
