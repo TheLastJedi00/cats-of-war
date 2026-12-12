@@ -1,0 +1,248 @@
+{
+  "attributes": [
+    {
+      "id": "vigor",
+      "name": "Vigor",
+      "description": "Resistência física. Define o HP máximo.",
+      "formula": "HP = 300 + Vigor × 6"
+    },
+    {
+      "id": "garra",
+      "name": "Garra",
+      "description": "Força dos ataques. Multiplica o dano base das habilidades.",
+      "formula": "Dano = DanoBase × (Garra / 60)"
+    },
+    {
+      "id": "pelagem",
+      "name": "Pelagem",
+      "description": "Defesa. Reduz o dano recebido.",
+      "formula": "Redução = Pelagem / (Pelagem + 100)"
+    },
+    {
+      "id": "agilidade",
+      "name": "Agilidade",
+      "description": "Velocidade de movimento e de recarga da esquiva.",
+      "formula": "Velocidade = 80 + Agilidade × 1,2 px/s"
+    },
+    {
+      "id": "furtividade",
+      "name": "Furtividade",
+      "description": "Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.",
+      "formula": "Raio de detecção = 160 − Furtividade × 1,2 px"
+    },
+    {
+      "id": "instinto",
+      "name": "Instinto",
+      "description": "Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.",
+      "formula": "Crítico = Instinto × 0,3% · Percepção = Instinto px"
+    }
+  ],
+  "rules": {
+    "scale": "1 a 100",
+    "budget": 360,
+    "note": "Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."
+  },
+  "classes": {
+    "tank": {
+      "name": "Tank",
+      "color": "#4a90e2",
+      "mechanic": "Provocação",
+      "mechanicDescription": "Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."
+    },
+    "stealth": {
+      "name": "Stealth",
+      "color": "#9b6bdf",
+      "mechanic": "Camuflagem",
+      "mechanicDescription": "Pode ficar invisível. Atacar ou receber dano revela o personagem."
+    },
+    "speedster": {
+      "name": "Speedster",
+      "color": "#f5a623",
+      "mechanic": "Embalo",
+      "mechanicDescription": "Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."
+    }
+  },
+  "matchups": "Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)",
+  "characters": [
+    {
+      "id": "chico",
+      "number": 1,
+      "name": "Chico",
+      "breed": "Gato malhado (tigrado cinza)",
+      "class": "tank",
+      "height": "32 cm",
+      "weight": "7,8 kg",
+      "favoriteFood": "Sardinha da feira",
+      "personality": [
+        "Leal",
+        "Teimoso",
+        "Comilão"
+      ],
+      "bio": "Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.",
+      "stats": {
+        "vigor": 95,
+        "garra": 60,
+        "pelagem": 90,
+        "agilidade": 35,
+        "furtividade": 30,
+        "instinto": 50
+      },
+      "derived": {
+        "hp": 870,
+        "reducao": "47%",
+        "velocidade": "122 px/s",
+        "deteccao": "124 px",
+        "critico": "15%"
+      },
+      "abilities": [
+        {
+          "type": "Passiva",
+          "name": "Couro de Rua",
+          "cooldown": null,
+          "description": "Com menos de 50% de HP, recebe 15% menos dano."
+        },
+        {
+          "type": "Ativa",
+          "name": "Barrigada",
+          "cooldown": 6,
+          "description": "Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."
+        },
+        {
+          "type": "Ativa",
+          "name": "Miado Trovão",
+          "cooldown": 10,
+          "description": "Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."
+        },
+        {
+          "type": "Especial",
+          "name": "Muralha de Pelos",
+          "cooldown": 40,
+          "description": "Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."
+        }
+      ],
+      "strongAgainst": "Neskau: as provocações e a Barrigada interrompem o Embalo.",
+      "weakAgainst": "Nezuko: os críticos dela ignoram metade da Pelagem.",
+      "palette": "Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"
+    },
+    {
+      "id": "nezuko",
+      "number": 2,
+      "name": "Nezuko",
+      "breed": "Gata persa (marrom)",
+      "class": "stealth",
+      "height": "25 cm",
+      "weight": "4,6 kg",
+      "favoriteFood": "Patê de salmão",
+      "personality": [
+        "Observadora",
+        "Sarcástica",
+        "Paciente"
+      ],
+      "bio": "Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.",
+      "stats": {
+        "vigor": 50,
+        "garra": 75,
+        "pelagem": 45,
+        "agilidade": 60,
+        "furtividade": 95,
+        "instinto": 35
+      },
+      "derived": {
+        "hp": 600,
+        "reducao": "31%",
+        "velocidade": "152 px/s",
+        "deteccao": "46 px",
+        "critico": "10,5%"
+      },
+      "abilities": [
+        {
+          "type": "Passiva",
+          "name": "Pelúcia Silenciosa",
+          "cooldown": null,
+          "description": "Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."
+        },
+        {
+          "type": "Ativa",
+          "name": "Sumiço",
+          "cooldown": 8,
+          "description": "Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."
+        },
+        {
+          "type": "Ativa",
+          "name": "Unhada na Sombra",
+          "cooldown": 7,
+          "description": "Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."
+        },
+        {
+          "type": "Especial",
+          "name": "Tempestade de Pelos",
+          "cooldown": 45,
+          "description": "Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."
+        }
+      ],
+      "strongAgainst": "Chico: os críticos dela ignoram metade da Pelagem.",
+      "weakAgainst": "Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.",
+      "palette": "Marrom com juba creme, olhos cobre semicerrados, laço roxo"
+    },
+    {
+      "id": "neskau",
+      "number": 3,
+      "name": "Neskau",
+      "breed": "Gata siamesa (seal point)",
+      "class": "speedster",
+      "height": "27 cm",
+      "weight": "3,9 kg",
+      "favoriteFood": "Ração crocante de frango (come em 10 segundos)",
+      "personality": [
+        "Agitada",
+        "Falante",
+        "Competitiva"
+      ],
+      "bio": "Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.",
+      "stats": {
+        "vigor": 55,
+        "garra": 60,
+        "pelagem": 40,
+        "agilidade": 95,
+        "furtividade": 45,
+        "instinto": 65
+      },
+      "derived": {
+        "hp": 630,
+        "reducao": "29%",
+        "velocidade": "194 px/s",
+        "deteccao": "106 px",
+        "critico": "19,5%"
+      },
+      "abilities": [
+        {
+          "type": "Passiva",
+          "name": "Zoomies",
+          "cooldown": null,
+          "description": "Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."
+        },
+        {
+          "type": "Ativa",
+          "name": "Arranque",
+          "cooldown": 4,
+          "description": "Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."
+        },
+        {
+          "type": "Ativa",
+          "name": "Miau-Miau-Miau",
+          "cooldown": 6,
+          "description": "Uma sequência de 5 patadas rápidas no alvo à frente."
+        },
+        {
+          "type": "Especial",
+          "name": "Três da Manhã",
+          "cooldown": 40,
+          "description": "Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."
+        }
+      ],
+      "strongAgainst": "Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.",
+      "weakAgainst": "Chico: as provocações e a Barrigada interrompem o Embalo.",
+      "palette": "Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"
+    }
+  ]
+}
