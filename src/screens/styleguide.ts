@@ -8,6 +8,7 @@ import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Overlay } from "../ui/Overlay";
 import { Panel } from "../ui/Panel";
+import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { StatBar } from "../ui/StatBar";
 import { Tabs } from "../ui/Tabs";
 import { TextField } from "../ui/TextField";
@@ -39,7 +40,7 @@ export const styleguideScreen: Screen = (root) => {
 
   const cards = h("div", { class: "sg-row", role: "radiogroup", "aria-label": "Personagens" },
     ...CHARACTERS.map((c, i) =>
-      CharacterCard({ character: c, sprite: h("span", { class: "sg-sprite" }), selected: i === 1 }),
+      CharacterCard({ character: c, sprite: SpriteAnimator(c.id, i === 1 ? "stand" : "sit").el, selected: i === 1 }),
     ),
   );
 
