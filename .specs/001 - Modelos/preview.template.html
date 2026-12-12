@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Catdex (Spec 001)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --c: #4a90e2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2a2350 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); }
+
+  .dex { display: grid; grid-template-columns: 250px 1fr; gap: 20px; align-items: start; }
+  .list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .entry {
+    --c: var(--line);
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px;
+    background: var(--panel2); border: 3px solid transparent; color: inherit; font: inherit;
+    text-align: left; cursor: pointer;
+  }
+  .entry:hover { border-color: var(--line); }
+  .entry[aria-selected="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, var(--panel2)); }
+  .entry canvas { width: 64px; height: 64px; image-rendering: pixelated; flex: none; }
+  .entry .num { color: var(--muted); font-size: 12px; }
+  .entry .nm { font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  .entry .cl { font-size: 11px; color: var(--c); text-transform: uppercase; letter-spacing: 2px; }
+  .hint { color: var(--muted); font-size: 11px; padding: 4px 4px 0; }
+
+  .detail { padding: 20px; display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .stage {
+    position: relative; height: 300px; overflow: hidden; border: 3px solid var(--line);
+    display: flex; align-items: flex-end; justify-content: center;
+    background:
+      linear-gradient(180deg, transparent 0 62%, #1b1830 62% 100%),
+      radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--c) 35%, #2e2858) 0%, #221e3e 70%);
+  }
+  .stage .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+    background: repeating-linear-gradient(90deg, transparent 0 30px, rgba(255,255,255,.04) 30px 32px); }
+  .stage .shadow { position: absolute; bottom: 36px; width: 170px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(3px); }
+  .stage canvas {
+    position: relative; width: 256px; height: 256px; image-rendering: pixelated; margin-bottom: 8px;
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c) 45%, transparent));
+  }
+  .stage.run_right .floor { animation: scrollX .45s linear infinite; }
+  .stage.run_left .floor { animation: scrollX .45s linear infinite reverse; }
+  .stage.run_up .floor, .stage.run_down .floor {
+    background: repeating-linear-gradient(0deg, transparent 0 14px, rgba(255,255,255,.05) 14px 16px);
+    animation: scrollY .5s linear infinite;
+  }
+  .stage.run_down .floor { animation-direction: reverse; }
+  @keyframes scrollX { from { background-position-x: 0; } to { background-position-x: -32px; } }
+  @keyframes scrollY { from { background-position-y: 0; } to { background-position-y: 16px; } }
+  .stage .fl { position: absolute; bottom: 8px; left: 10px; font-size: 11px; color: rgba(255,255,255,.6); letter-spacing: 1px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+  .seg { display: flex; gap: 4px; }
+  .pad button { min-width: 34px; font-size: 14px; }
+  button.small[aria-pressed="true"] { background: var(--c); color: var(--deep); border-color: var(--c); font-weight: bold; }
+  #sheet { width: 100%; }
+  .stage .no { position: absolute; top: 10px; left: 12px; font-size: 22px; font-weight: bold; color: rgba(255,255,255,.55); letter-spacing: 2px; }
+
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 4px 8px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+
+  .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title h2 { margin: 0; font-size: 34px; letter-spacing: 3px; text-transform: uppercase; }
+  .badge { display: inline-block; padding: 4px 10px; background: var(--c); color: var(--deep); font-weight: bold; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .breed { color: var(--muted); margin-top: 4px; }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .fact { background: var(--panel2); padding: 8px 10px; border-left: 4px solid var(--c); }
+  .fact b { display: block; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 12px; padding: 2px 8px; border: 2px solid var(--c); }
+
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  .bio { line-height: 1.6; margin: 0; }
+  .box { background: var(--panel2); padding: 12px 14px; }
+
+  .stat { display: grid; grid-template-columns: 100px 1fr 34px; gap: 10px; align-items: center; margin: 7px 0; }
+  .stat .lbl { font-size: 13px; cursor: help; }
+  .bar { height: 14px; background: var(--deep); border: 2px solid var(--line); position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: var(--c);
+    background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.35) 9px 11px);
+    transition: width .35s steps(8); }
+  .stat .val { text-align: right; font-weight: bold; }
+  .total { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+  .derived { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; }
+  .derived div { background: var(--deep); padding: 6px 8px; }
+  .derived span { color: var(--muted); font-size: 11px; display: block; }
+
+  .radarwrap { display: flex; flex-direction: column; align-items: center; }
+  .radarwrap svg { width: 100%; max-width: 270px; height: auto; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+
+  .abil { display: grid; gap: 8px; }
+  .ab { background: var(--panel2); padding: 10px 12px; border-left: 4px solid var(--c); }
+  .ab .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ab .nm { font-weight: bold; font-size: 15px; }
+  .ab .ty { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .ab .ty.Especial { color: var(--accent); }
+  .ab .cd { font-size: 11px; color: var(--muted); }
+  .ab p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+
+  .mu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; line-height: 1.5; }
+  .mu div { background: var(--panel2); padding: 10px 12px; }
+  .mu b { display: block; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .mu .good b { color: #6fdc8c; } .mu .bad b { color: var(--accent); }
+
+  .system { margin-top: 24px; padding: 20px; }
+  .system table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .system th, .system td { text-align: left; padding: 8px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  .system th { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  .system code { color: #ffd23f; }
+  .system .note { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.6; }
+
+  @media (max-width: 860px) {
+    .dex { grid-template-columns: 1fr; }
+    .list { flex-direction: row; overflow-x: auto; }
+    .entry { min-width: 200px; }
+    .hint { display: none; }
+    .detail { grid-template-columns: 1fr; padding: 14px; }
+    .title h2 { font-size: 26px; }
+    .mu { grid-template-columns: 1fr; }
+    .system { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cat<span>dex</span></h1>
+    <div class="sub">Cats of War · Spec 001 · personagens iniciais · preview de revisão</div>
+  </header>
+
+  <div class="dex">
+    <nav class="list px" id="list" role="tablist" aria-label="Personagens"></nav>
+    <main class="detail px" id="detail"></main>
+  </div>
+
+  <section class="system px" id="system"></section>
+</div>
+
+<script>
+const DATA = __DATA__;
+
+/* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
+// Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
+const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
+
+const CHARS = {
+  chico: {
+    head: { rx: 8, ry: 6.2 }, body: { rx: 9.5, ry: 7.5 },
+    ear: { out: [8, 8.5], tip: [9.5, 3], in: [13.5, 5.5] }, earSide: 4,
+    tailW: 1.7, tailSit: [-6, -54, -96], legW: 1.6,
+    cut: [[9, 3], [10, 3], [9, 4]], // orelha esquerda rasgada
+    pattern: "tabby", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 0.75, stride: 0.85, bob: 1, lift: 1 },    // Tank: pesado, mais lento
+    pal: { ...FUR_GRAY, i: "#e79a9a", e: "#8bd14a", p: "#14200a", w: "#ffffff", n: "#e07a86", c: "#3a7bd5", g: "#ffd23f" }
+  },
+  nezuko: {
+    head: { rx: 8, ry: 6 }, body: { rx: 9, ry: 7 },
+    ear: { out: [8.5, 8], tip: [10, 5], in: [13, 6] }, earSide: 2.2,
+    tailW: 2.2, tailSit: [0, -50, -100], legW: 1.5, fluff: true,
+    pattern: "ruff", eyeY: 11, sleepy: true, acc: "bow",
+    motion: { speed: 1, stride: 1, bob: 0, lift: 0.35, walkLift: 1.1 }, // Stealth: estável e silenciosa, sem quicar (de frente/costas as patas ainda alternam)
+    pal: { ...FUR_BROWN, i: "#c98aa0", e: "#ffa630", p: "#1a0d00", w: "#ffffff", n: "#c9849a", v: "#a66bff", V: "#7440d0" }
+  },
+  neskau: {
+    head: { rx: 7, ry: 6 }, body: { rx: 7.5, ry: 7 },
+    ear: { out: [8.5, 8.5], tip: [8.5, 1.5], in: [13.5, 5.5] }, earSide: 5.5,
+    tailW: 1.3, tailSit: [-6, -50, -90, -125], legW: 1.2,
+    pattern: "points", eyeY: 10, sleepy: false, acc: "scarf",
+    motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
+    pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
+           i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  }
+};
+
+const N = 32, CX = 15.5;
+const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inR = (r, x, y) => !!r && inEll(x, y, r[0], r[1], r[2], r[3]);
+const sgn = (p, a, b) => (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
+function inTri(p, a, b, c) {
+  const d1 = sgn(p, a, b), d2 = sgn(p, b, c), d3 = sgn(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function shrink(t, k) {
+  const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+  return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+}
+const mirrorPts = t => t.map(([x, y]) => [31 - x, y]);
+const shiftPts = (t, dx, dy) => t.map(([x, y]) => [x + dx, y + dy]);
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const grid = v => [...Array(N)].map(() => Array(N).fill(v));
+
+// formas
+const ell = (cx, cy, rx, ry, part, o = {}) => ({ t: "e", cx, cy, rx, ry, part, ...o });
+const tri = (pts, part, o = {}) => ({ t: "t", pts, part, ...o });
+const cap = (pts, w, part, o = {}) => ({ t: "c", pts, w, part, ...o });
+function hit(s, x, y) {
+  if (s.t === "e") return inEll(x, y, s.cx, s.cy, s.rx, s.ry);
+  if (s.t === "t") return inTri([x, y], ...s.pts);
+  for (let i = 0; i < s.pts.length - 1; i++) if (distSeg([x, y], s.pts[i], s.pts[i + 1]) <= s.w) return true;
+  return false;
+}
+
+// cauda: polilinha a partir da base, cada segmento com um ângulo (graus); "sway" balança mais na ponta
+function tailPts(base, angles, len, sway, phase) {
+  const pts = [base]; let [x, y] = base;
+  angles.forEach((a, i) => {
+    const w = (i + 1) / angles.length;
+    const ang = (a + sway * w * Math.sin(phase - i * 0.8)) * Math.PI / 180;
+    x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+    pts.push([x, y]);
+  });
+  return pts;
+}
+
+/* ----- Poses ----- */
+function faceFront(eyeY, noseY, sleepy) {
+  const f = [];
+  [[10, 11, 12], [19, 20, 21]].forEach(xs => {
+    if (sleepy) {
+      xs.forEach(x => f.push([x, eyeY - 1, "o"]));
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"]);
+    } else {
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"],
+             [xs[0], eyeY + 1, "e"], [xs[1], eyeY + 1, "p"], [xs[2], eyeY + 1, "e"]);
+    }
+  });
+  f.push([15, noseY, "n"], [16, noseY, "n"], [15, noseY + 1, "m"], [16, noseY + 1, "m"], [14, noseY + 2, "m"], [17, noseY + 2, "m"]);
+  return f;
+}
+
+// cabeça de frente (ou de costas, sem rosto)
+function frontHead(C, dy, back) {
+  const earL = shiftPts([C.ear.out, C.ear.tip, C.ear.in], 0, dy), earR = mirrorPts(earL);
+  const s = [tri(earL, "ear"), tri(earR, "ear")];
+  if (!back) s.push(tri(shrink(earL, 0.5), "ear", { overlay: true, tone: "i" }), tri(shrink(earR, 0.5), "ear", { overlay: true, tone: "i" }));
+  s.push(ell(CX, 11 + dy, C.head.rx, C.head.ry, "head"));
+  if (!back) s.push(ell(CX, 14.5 + dy, 3, 2.2, "head", { overlay: true, tone: "l" }));
+  return s;
+}
+
+function poseSit(C, f) {
+  const ph = f * Math.PI / 2;
+  const tail = tailPts([22, 28], C.tailSit, 4.5, 16, ph);
+  return {
+    view: "front", headC: [CX, 11], cut: C.cut, fluffMinY: 9,
+    shapes: [
+      cap(tail, C.tailW, "tail"),
+      ell(CX, 23, C.body.rx, C.body.ry, "body"),
+      ell(CX, 24, C.body.rx * 0.45, 5, "body", { overlay: true, tone: "l" }),
+      ell(12.5, 28.5, 2.2, 1.6, "paw"), ell(18.5, 28.5, 2.2, 1.6, "paw"),
+      ...frontHead(C, 0, false)
+    ],
+    features: faceFront(C.eyeY, 13, C.sleepy),
+    mask: [CX, 13.5, 4.3, 3.6], chest: [CX, 18.5, 9, 2.6], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17], [25, 17]], tag: [15, 18], bow: [21, 7],
+    scarfEnd: [[7, 18], [6, 19], [7, 19], [5, 20], [6, 20], [4, 21], [5, 21]]
+  };
+}
+
+// vista lateral, olhando para a direita (esquerda = espelho)
+function poseSide(C, f, run) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = run && f % 2 === 1 ? -M.bob : 0;
+  const bx = 13.5, by = 20 + bob, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = run ? 24 : 23.5, hy = (run ? 13.5 : 12.5) + bob, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const A = run ? 3.2 * M.stride : 0;
+  const legs = [
+    { sx: shoulder + 0.8, o: 0, far: false }, { sx: shoulder - 0.8, o: 0.7, far: true },
+    { sx: hip - 0.8, o: Math.PI, far: false }, { sx: hip + 0.8, o: Math.PI + 0.7, far: true }
+  ].map(l => {
+    const fx = l.sx + A * Math.cos(ph + l.o) + (run ? 0 : (l.far ? -0.4 : 0.4));
+    const fy = 29 - (run ? Math.max(0, Math.sin(ph + l.o)) * 2.2 * M.lift : 0);
+    const o = l.far ? { far: true } : {};
+    return [cap([[l.sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  });
+  const tail = run
+    ? tailPts([bx - brx + 1.2, by - 1.5], [-170, -155, -140], 3, 12, ph)
+    : tailPts([bx - brx + 1.2, by - 1.5], [-120, -90, -65], 3, 16, ph);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const wave = f % 2;
+  const scarfEnd = run
+    ? [0, 1, 2, 3, 4, 5].flatMap(i => {
+        const x = Math.round(hx - 5 - i), y = Math.round(hy + 3 - i * 0.35 + (i > 2 ? wave : 0));
+        return i < 3 ? [[x, y], [x, y + 1]] : [[x, y]];
+      })
+    : [[hx - 5, hy + 3], [hx - 6, hy + 4], [hx - 5, hy + 4], [hx - 7, hy + 5], [hx - 6, hy + 5]].map(([x, y]) => [Math.round(x), Math.round(y)]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...legs.filter((_, i) => i % 2 === 1).flat(),
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...legs.filter((_, i) => i % 2 === 0).flat(),
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+
+// andando de frente (para baixo) ou de costas (para cima)
+function poseWalk(C, f, back) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = f % 2 === 1 ? -M.bob : 0;
+  const lk = 2 * (M.walkLift ?? M.lift);
+  const liftA = Math.max(0, Math.sin(ph)) * lk, liftB = Math.max(0, -Math.sin(ph)) * lk;
+  const lw = C.legW + 0.3, by = 21 + bob;
+  const leg = (x, y0, lift, o = {}) => [cap([[x, y0], [x, 29 - lift]], lw, "leg", o), ell(x, 29 - lift, 1.8, 1.1, "paw", o)];
+  const nearLegs = [...leg(12.5, by + 2, liftA), ...leg(18.5, by + 2, liftB)];
+  const farLegs = [...leg(9.5, by + 3, liftB, { far: true }), ...leg(21.5, by + 3, liftA, { far: true })];
+  const body = ell(CX, by, C.body.rx * 0.8, 5, "body");
+  let tail, shapes;
+  if (back) {
+    tail = tailPts([CX, 24 + bob], [-90, -70, -40], 3.4, 20, ph);
+    shapes = [...farLegs, body, ...nearLegs, ...frontHead(C, bob, true), cap(tail, C.tailW, "tail")];
+  } else {
+    tail = tailPts([19, 19 + bob], [-30, -70, -100], 3.5, 14, ph);
+    shapes = [...farLegs, cap(tail, C.tailW, "tail"), body,
+      ell(CX, by + 2, C.body.rx * 0.4, 3.5, "body", { overlay: true, tone: "l" }),
+      ...nearLegs, ...frontHead(C, bob, false)];
+  }
+  return {
+    view: back ? "back" : "front", headC: [CX, 11 + bob], fluffMinY: 9 + bob,
+    shapes,
+    features: back ? [] : faceFront(C.eyeY + bob, 13 + bob, C.sleepy),
+    mask: back ? null : [CX, 13.5 + bob, 4.3, 3.6], chest: back ? null : [CX, 18.5 + bob, 9, 2.6],
+    tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17 + bob], [25, 17 + bob]], tag: back ? null : [15, 18 + bob], bow: [21, 7 + bob],
+    scarfEnd: back ? [[15, 19 + bob], [16, 19 + bob], [15, 20 + bob], [16, 21 + bob]]
+                   : [[9, 19 + bob], [9, 20 + bob], [8, 21 + bob], [9, 21 + bob], [8, 22 + bob]]
+  };
+}
+
+const ANIMS = {
+  sit:        { label: "Sentado",  frames: 4, fps: 4,  pose: (C, f) => poseSit(C, f) },
+  stand:      { label: "Em pé",    frames: 4, fps: 4,  pose: (C, f) => poseSide(C, f, false) },
+  run_right:  { label: "Direita",  frames: 4, fps: 10, pose: (C, f) => poseSide(C, f, true) },
+  run_left:   { label: "Esquerda", frames: 4, fps: 10, pose: (C, f) => ({ ...poseSide(C, f, true), mirror: true }) },
+  run_up:     { label: "Cima",     frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, true) },
+  run_down:   { label: "Baixo",    frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, false) }
+};
+
+/* ----- Padrões de pelagem ----- */
+const PATTERNS = {
+  tabby(x, y, k, c, P) {
+    if (c !== "b") return c;
+    const [hx, hy] = P.headC;
+    if (k === "body") {
+      if (P.view === "side") return (x + (y >> 2)) % 3 === 0 ? "d" : c;
+      if (P.view === "back" && (x === 15 || x === 16)) return "d";
+      return (y + Math.round(Math.abs(x - CX) / 3)) % 3 === 0 ? "d" : c;
+    }
+    if (k === "leg") return y % 3 === 0 ? "d" : c;
+    if (k === "tail") return (x + y) % 3 === 0 ? "d" : c;
+    if (k === "head") {
+      if (P.view === "front") {
+        const rx = x - Math.round(hx - CX), ry = y - Math.round(hy - 11);
+        const M = [[13, 8], [14, 7], [15, 8], [16, 8], [17, 7], [18, 8], [15, 6], [16, 6]];
+        if (M.some(([a, b]) => a === rx && b === ry)) return "d";
+        if ((ry === 12 || ry === 14) && (rx <= 10 || rx >= 21)) return "d";
+      } else if (P.view === "back") {
+        if (y < hy + 2 && Math.abs(x - hx) < 4 && (y - Math.round(hy)) % 2 === 0) return "d";
+      } else {
+        if (y < hy - 1 && (x + y) % 3 === 0) return "d";
+        if (y === Math.round(hy + 1) && x < hx - 1 && x > hx - 4) return "d";
+      }
+    }
+    return c;
+  },
+  ruff(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if ((k === "body" || k === "head") && inR(P.chest, x, y)) return "l";  // juba creme
+    if (k === "tail" && inR(P.tailTip, x, y)) return "d";
+    return c;
+  },
+  points(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
+    if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
+    return c;
+  }
+};
+
+/* ----- Acessórios ----- */
+const NECK_PARTS = new Set(["head", "body"]);
+function band(part, a, b, w, fn) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (NECK_PARTS.has(part[y][x]) && distSeg([x, y], a, b) <= w) fn(x, y);
+}
+const ACCESSORIES = {
+  collar(g, part, P) {
+    band(part, P.neck[0], P.neck[1], 0.55, (x, y) => { g[y][x] = "c"; });
+    if (P.tag) { const [tx, ty] = P.tag; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy]) => { g[ty + dy][tx + dx] = "g"; }); }
+  },
+  bow(g, part, P) {
+    const [cx, cy] = P.bow;
+    [[-2, -1], [-2, 0], [-2, 1], [-1, 0], [1, 0], [2, -1], [2, 0], [2, 1]].forEach(([dx, dy]) => { g[cy + dy][cx + dx] = "v"; });
+    g[cy][cx] = "V";
+  },
+  scarf(g, part, P) {
+    const a = shiftPts(P.neck, 0.5, 0.5);
+    const inBand = new Set();
+    band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
+    inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
+    P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  }
+};
+
+/* ----- Renderização ----- */
+const SHADE = { b: "s", d: "D", l: "L" };
+function buildSprite(C, P) {
+  const part = grid(null), tone = grid(null), far = grid(false);
+  for (let y = 0; y < 30; y++) for (let x = 1; x < 31; x++) {
+    for (const s of P.shapes) {
+      if (!hit(s, x, y)) continue;
+      if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
+      part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
+    }
+  }
+  (P.cut || []).forEach(([x, y]) => { part[y][x] = null; });
+
+  // pelo fofo (persa): expande a silhueta de forma irregular
+  if (C.fluff) {
+    const add = [];
+    for (let y = Math.max(1, P.fluffMinY); y < 30; y++) for (let x = 1; x < 31; x++) {
+      if (part[y][x]) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [part[y + dy]?.[x + dx], far[y + dy]?.[x + dx]]).find(v => v[0]);
+      // patas ficam sem pelo extra para o passo continuar visível
+      if (nb && !["ear", "leg", "paw"].includes(nb[0]) && (x * 13 + y * 7) % 5 < 3) add.push([x, y, nb[0], nb[1]]);
+    }
+    add.forEach(([x, y, k, fr]) => { part[y][x] = k; far[y][x] = fr; });
+  }
+
+  const code = grid(null);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = part[y][x]; if (!k) continue;
+    let c = PATTERNS[C.pattern](x, y, k, tone[y][x] || "b", P);
+    if (far[y][x]) c = SHADE[c] || c;
+    code[y][x] = c;
+  }
+
+  // sombreamento: luz vindo de cima/esquerda
+  const out = code.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = code[y][x], k = part[y][x]; if (!c || !SHADE[c]) continue;
+    const up = part[y - 1]?.[x];
+    const edge = !part[y][x + 1] || !part[y + 1]?.[x];
+    const chin = k !== "head" && k !== "ear" && up === "head";
+    const legTop = (k === "leg" || k === "paw") && up === "body";
+    const tailEdge = k === "body" && part[y][x + 1] === "tail";
+    if (edge || chin || legTop || tailEdge) out[y][x] = SHADE[c];
+  }
+
+  P.features.forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
+  ACCESSORIES[C.acc](out, part, P);
+
+  // contorno
+  let fin = out.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (out[y][x]) continue;
+    let near = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) near = true;
+    if (near) fin[y][x] = "o";
+  }
+  if (P.mirror) fin = fin.map(r => r.slice().reverse());
+  return fin;
+}
+
+function drawSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(ox, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = grid[y][x]; if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+// todas as animações de todos os personagens, pré-calculadas
+const FRAMES = Object.fromEntries(Object.entries(CHARS).map(([id, C]) => [id,
+  Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(C, A.pose(C, f)))]))
+]));
+
+/* ---------- UI ---------- */
+const clsOf = ch => DATA.classes[ch.class];
+const attrName = id => DATA.attributes.find(a => a.id === id).name;
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const RUNS = ["run_left", "run_up", "run_down", "run_right"];
+const PAD = { run_left: "←", run_up: "↑", run_down: "↓", run_right: "→" };
+let current = 0, anim = "sit", frame = 0, timer = null;
+
+function renderList() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  DATA.characters.forEach((ch, i) => {
+    const b = document.createElement("button");
+    b.className = "entry"; b.setAttribute("role", "tab");
+    b.style.setProperty("--c", clsOf(ch).color);
+    b.setAttribute("aria-selected", i === current);
+    b.innerHTML = `<canvas width="32" height="32"></canvas><div><div class="num">#${String(ch.number).padStart(3, "0")}</div>
+      <div class="nm">${esc(ch.name)}</div><div class="cl">${esc(clsOf(ch).name)}</div></div>`;
+    drawSprite(b.querySelector("canvas"), FRAMES[ch.id].sit[0], CHARS[ch.id].pal);
+    b.onclick = () => select(i);
+    list.appendChild(b);
+  });
+  const h = document.createElement("div");
+  h.className = "hint";
+  h.innerHTML = "Teclas:<br>1–3 troca o personagem<br>← ↑ ↓ → corre<br>Espaço: sentado / em pé";
+  list.appendChild(h);
+}
+
+function radarSVG(ch) {
+  const S = 280, c = S / 2, R = 92, ids = DATA.attributes.map(a => a.id), n = ids.length;
+  const pt = (i, v) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    return [c + Math.cos(a) * R * v / 100, c + Math.sin(a) * R * v / 100];
+  };
+  const poly = vals => vals.map((v, i) => pt(i, v).map(q => q.toFixed(1)).join(",")).join(" ");
+  let s = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Gráfico radar de atributos">`;
+  [25, 50, 75, 100].forEach(r => { s += `<polygon points="${poly(ids.map(() => r))}" fill="none" stroke="#3a3458" stroke-width="1"/>`; });
+  ids.forEach((id, i) => {
+    const [x, y] = pt(i, 100), [lx, ly] = pt(i, 128);
+    s += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="#3a3458"/>`;
+    s += `<text x="${lx}" y="${ly}" fill="#9a93b8" font-size="11" text-anchor="middle" dominant-baseline="middle" font-family="inherit">${esc(attrName(id))}</text>`;
+  });
+  DATA.characters.filter(o => o.id !== ch.id).forEach(o => {
+    s += `<polygon points="${poly(ids.map(id => o.stats[id]))}" fill="none" stroke="${clsOf(o).color}" stroke-width="1.5" stroke-dasharray="4 3" opacity=".7"/>`;
+  });
+  const col = clsOf(ch).color;
+  s += `<polygon points="${poly(ids.map(id => ch.stats[id]))}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="2.5"/>`;
+  ids.forEach((id, i) => { const [x, y] = pt(i, ch.stats[id]); s += `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" fill="${col}"/>`; });
+  return s + "</svg>";
+}
+
+function renderDetail() {
+  const ch = DATA.characters[current], cl = clsOf(ch);
+  const d = document.getElementById("detail");
+  d.style.setProperty("--c", cl.color);
+  const total = Object.values(ch.stats).reduce((a, b) => a + b, 0);
+
+  d.innerHTML = `
+    <div class="col">
+      <div class="stage" id="stage">
+        <div class="floor"></div><div class="shadow"></div>
+        <div class="no">#${String(ch.number).padStart(3, "0")}</div>
+        <div class="fl" id="fl"></div>
+        <canvas id="big" width="32" height="32"></canvas>
+      </div>
+      <div class="controls">
+        <div class="seg">
+          <button class="small" data-mode="sit">Sentado</button>
+          <button class="small" data-mode="stand">Em pé</button>
+          <button class="small" data-mode="run">Correndo</button>
+        </div>
+        <div class="seg pad">${RUNS.map(r => `<button class="small" data-anim="${r}" title="${ANIMS[r].label}">${PAD[r]}</button>`).join("")}</div>
+      </div>
+      <button class="small" id="sheet" title="Baixa todos os frames da animação atual lado a lado, em 32x32">Baixar spritesheet PNG da animação</button>
+      <div class="box radarwrap">
+        <h3 style="align-self:flex-start">Radar de atributos</h3>
+        ${radarSVG(ch)}
+        <div class="legend">${DATA.characters.map(o => `<span><i style="background:${clsOf(o).color}"></i>${esc(o.name)}${o.id === ch.id ? "" : " (comparação)"}</span>`).join("")}</div>
+      </div>
+      <div class="box">
+        <h3>Valores derivados</h3>
+        <div class="derived">
+          <div><span>HP</span>${esc(ch.derived.hp)}</div>
+          <div><span>Redução de dano</span>${esc(ch.derived.reducao)}</div>
+          <div><span>Velocidade</span>${esc(ch.derived.velocidade)}</div>
+          <div><span>Detectado a</span>${esc(ch.derived.deteccao)}</div>
+          <div><span>Crítico</span>${esc(ch.derived.critico)}</div>
+          <div><span>Mecânica</span>${esc(cl.mechanic)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div>
+        <div class="title"><h2>${esc(ch.name)}</h2><span class="badge">${esc(cl.name)}</span></div>
+        <div class="breed">${esc(ch.breed)}</div>
+      </div>
+      <div class="facts">
+        <div class="fact"><b>Altura</b>${esc(ch.height)}</div>
+        <div class="fact"><b>Peso</b>${esc(ch.weight)}</div>
+        <div class="fact"><b>Comida favorita</b>${esc(ch.favoriteFood)}</div>
+      </div>
+      <div class="tags">${ch.personality.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <div class="box"><h3>Bio</h3><p class="bio">${esc(ch.bio)}</p></div>
+      <div class="box">
+        <h3>Atributos</h3>
+        ${DATA.attributes.map(a => `
+          <div class="stat">
+            <span class="lbl" title="${esc(a.description + " " + a.formula)}">${esc(a.name)}</span>
+            <div class="bar"><i style="width:${ch.stats[a.id]}%"></i></div>
+            <span class="val">${ch.stats[a.id]}</span>
+          </div>`).join("")}
+        <div class="total">Total ${total} / ${DATA.rules.budget}</div>
+      </div>
+      <div class="box">
+        <h3>Mecânica de classe: ${esc(cl.mechanic)}</h3>
+        <p class="bio" style="font-size:13px">${esc(cl.mechanicDescription)}</p>
+      </div>
+      <div>
+        <h3>Habilidades</h3>
+        <div class="abil">${ch.abilities.map(ab => `
+          <div class="ab">
+            <div class="top"><span><span class="ty ${esc(ab.type)}">${esc(ab.type)}</span> · <span class="nm">${esc(ab.name)}</span></span>
+            <span class="cd">${ab.cooldown ? `Recarga ${ab.cooldown}s` : "Sempre ativa"}</span></div>
+            <p>${esc(ab.description)}</p>
+          </div>`).join("")}</div>
+      </div>
+      <div class="mu">
+        <div class="good"><b>Forte contra</b>${esc(ch.strongAgainst)}</div>
+        <div class="bad"><b>Fraco contra</b>${esc(ch.weakAgainst)}</div>
+      </div>
+      <div class="box"><h3>Paleta / visual</h3><p class="bio" style="font-size:13px">${esc(ch.palette)}</p></div>
+    </div>`;
+
+  d.querySelectorAll("[data-mode]").forEach(b => {
+    b.onclick = () => setAnim(b.dataset.mode === "run" ? (RUNS.includes(anim) ? anim : "run_right") : b.dataset.mode);
+  });
+  d.querySelectorAll("[data-anim]").forEach(b => { b.onclick = () => setAnim(b.dataset.anim); });
+  document.getElementById("sheet").onclick = downloadSheet;
+  setAnim(anim);
+}
+
+function drawFrame() {
+  const ch = DATA.characters[current], frames = FRAMES[ch.id][anim];
+  drawSprite(document.getElementById("big"), frames[frame], CHARS[ch.id].pal);
+  document.getElementById("fl").textContent = `${ANIMS[anim].label} · ${frame + 1}/${frames.length} · ${fpsOf(anim)} fps`;
+  frame = (frame + 1) % frames.length;
+}
+
+// velocidade da animação ajustada pela classe (Tank mais lento, Speedster mais rápida)
+const fpsOf = a => +(ANIMS[a].fps * CHARS[DATA.characters[current].id].motion.speed).toFixed(1);
+
+function setAnim(a) {
+  anim = a; frame = 0;
+  const running = RUNS.includes(a);
+  document.querySelectorAll("[data-mode]").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.mode === a || (b.dataset.mode === "run" && running));
+  });
+  document.querySelectorAll("[data-anim]").forEach(b => b.setAttribute("aria-pressed", b.dataset.anim === a));
+  const stage = document.getElementById("stage");
+  stage.className = "stage " + a;
+  const speed = CHARS[DATA.characters[current].id].motion.speed;
+  stage.querySelector(".floor").style.animationDuration = ((a === "run_up" || a === "run_down" ? 0.5 : 0.45) / speed) + "s";
+  clearInterval(timer);
+  drawFrame();
+  timer = setInterval(drawFrame, 1000 / fpsOf(a));
+}
+
+function downloadSheet() {
+  const ch = DATA.characters[current], frames = FRAMES[ch.id][anim];
+  const c = document.createElement("canvas");
+  c.width = N * frames.length; c.height = N;
+  frames.forEach((g, i) => drawSprite(c, g, CHARS[ch.id].pal, i * N));
+  const a = document.createElement("a");
+  a.download = `${ch.id}_${anim}_${frames.length}x32.png`; a.href = c.toDataURL("image/png"); a.click();
+}
+
+function renderSystem() {
+  const s = document.getElementById("system");
+  s.innerHTML = `
+    <h3>Sistema de atributos</h3>
+    <table>
+      <thead><tr><th>Atributo</th><th>O que faz</th><th>Fórmula</th>${DATA.characters.map(c => `<th>${esc(c.name)}</th>`).join("")}</tr></thead>
+      <tbody>${DATA.attributes.map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.description)}</td><td><code>${esc(a.formula)}</code></td>
+        ${DATA.characters.map(c => `<td>${c.stats[a.id]}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table>
+    <div class="note">Escala ${esc(DATA.rules.scale)} · ${esc(DATA.rules.note)}<br>Triângulo de vantagens: ${esc(DATA.matchups)}</div>`;
+}
+
+function select(i) {
+  current = (i + DATA.characters.length) % DATA.characters.length;
+  renderList(); renderDetail();
+}
+
+document.addEventListener("keydown", e => {
+  const keyRun = { ArrowLeft: "run_left", ArrowUp: "run_up", ArrowDown: "run_down", ArrowRight: "run_right" }[e.key];
+  if (keyRun) { setAnim(keyRun); e.preventDefault(); return; }
+  if (e.key === " ") { setAnim(anim === "sit" ? "stand" : "sit"); e.preventDefault(); return; }
+  const n = Number(e.key);
+  if (n >= 1 && n <= DATA.characters.length) select(n - 1);
+});
+
+renderSystem();
+select(0);
+</script>
+</body>
+</html>
