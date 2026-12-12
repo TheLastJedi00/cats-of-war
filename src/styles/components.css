@@ -1,0 +1,188 @@
+/* ---------- Button ---------- */
+.btn {
+  --frame: var(--btn-edge);
+  --btn-bg: var(--color-primary);
+  --btn-ink: var(--color-deep);
+  --btn-edge: var(--color-primary-dark);
+  --btn-depth: var(--color-deep);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--pixel-border), 0 calc(var(--px) * 2) 0 0 var(--btn-depth);
+  transition: transform 60ms steps(1), filter 60ms steps(1);
+  user-select: none;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(var(--px));
+  box-shadow: var(--pixel-border), 0 var(--px) 0 0 var(--btn-depth);
+}
+.btn:focus-visible {
+  outline-offset: calc(var(--px) * 3);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.3) brightness(0.7);
+}
+.btn--block {
+  width: 100%;
+}
+.btn--secondary {
+  --btn-bg: var(--color-panel-2);
+  --btn-ink: var(--color-ink);
+  --btn-edge: var(--color-line);
+}
+.btn--ghost {
+  --btn-bg: transparent;
+  --btn-ink: var(--color-muted);
+  --btn-edge: transparent;
+  --btn-depth: transparent;
+  padding-inline: var(--space-3);
+}
+.btn--ghost:hover:not(:disabled) {
+  --btn-ink: var(--color-ink);
+  filter: none;
+}
+.btn.is-loading::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  animation: btn-blink 0.5s steps(2) infinite;
+}
+@keyframes btn-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- TextField ---------- */
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.field__label {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.field__control {
+  --frame: var(--color-line);
+  display: flex;
+  align-items: center;
+  background: var(--color-deep);
+  box-shadow: var(--pixel-border);
+  margin: var(--px);
+}
+.field__control:focus-within {
+  --frame: var(--color-gold);
+}
+.field__input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  font-size: var(--text-md);
+  outline: none;
+}
+.field__input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+.field__toggle {
+  border: 0;
+  background: none;
+  padding: 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  height: 44px;
+}
+.field__toggle:hover {
+  color: var(--color-ink);
+}
+.field__msg {
+  min-height: 1em;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.field.has-error .field__control {
+  --frame: var(--color-danger);
+}
+.field.has-error .field__msg {
+  color: var(--color-danger);
+}
+
+/* ---------- Panel ---------- */
+.panel {
+  --frame: var(--color-line);
+  margin: var(--px);
+  padding: var(--space-6);
+  background: var(--color-panel);
+  box-shadow: var(--pixel-border), 0 calc(var(--px) * 3) 0 0 var(--color-deep);
+}
+.panel__title {
+  font-size: var(--text-d-sm);
+  margin-bottom: var(--space-4);
+}
+
+/* ---------- Tabs ---------- */
+.tabs__list {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+  border-bottom: var(--px) solid var(--color-line);
+}
+.tabs__tab {
+  border: 0;
+  background: none;
+  padding: var(--space-3) var(--space-2);
+  margin-bottom: calc(var(--px) * -1);
+  border-bottom: var(--px) solid transparent;
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.tabs__tab:hover {
+  color: var(--color-ink);
+}
+.tabs__tab[aria-selected="true"] {
+  color: var(--color-gold);
+  border-bottom-color: var(--color-gold);
+}
+
+/* ---------- Alert ---------- */
+.alert {
+  --frame: var(--alert-c);
+  --alert-c: var(--color-line);
+  margin: var(--px);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-deep);
+  box-shadow: var(--pixel-border);
+  font-size: var(--text-sm);
+  border-left: calc(var(--px) * 2) solid var(--alert-c);
+}
+.alert--success {
+  --alert-c: var(--color-success);
+}
+.alert--error {
+  --alert-c: var(--color-danger);
+}
