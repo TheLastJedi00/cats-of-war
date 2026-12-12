@@ -1,0 +1,88 @@
+/* ---------- Logo ---------- */
+.logo {
+  display: grid;
+  color: var(--color-gold);
+  line-height: 1.25;
+  text-shadow:
+    var(--px) var(--px) 0 var(--color-primary-dark),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--color-deep);
+}
+.logo--lg {
+  font-size: 48px;
+}
+.logo--md {
+  font-size: var(--text-d-lg);
+}
+.logo span:last-child {
+  padding-left: 1.5em;
+}
+@media (max-width: 640px) {
+  .logo--lg {
+    font-size: var(--text-d-lg);
+  }
+}
+
+/* ---------- Gatos no parapeito ---------- */
+.ledge-cats {
+  position: fixed;
+  right: max(6vw, var(--space-6));
+  bottom: calc(var(--ledge, 80px) - 6px);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .ledge-cats {
+    display: none;
+  }
+}
+
+/* ---------- Telas de entrada ---------- */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: var(--space-6) clamp(var(--space-4), 8vw, 128px) calc(var(--ledge, 80px) + var(--space-6));
+}
+.auth__col {
+  width: min(100%, 440px);
+  display: grid;
+  gap: var(--space-5);
+}
+.auth__lede {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+  margin-top: calc(var(--space-2) * -1);
+}
+.auth__panel {
+  display: grid;
+  gap: var(--space-4);
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+.form__msg:empty {
+  display: none;
+}
+.verify__text {
+  font-size: var(--text-md);
+  max-width: 34ch;
+}
+.verify__text strong {
+  color: var(--color-gold);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.verify__dev {
+  font-size: var(--text-sm);
+}
+@media (max-width: 640px) {
+  .auth {
+    align-items: flex-start;
+  }
+  .auth .panel {
+    padding: var(--space-4);
+  }
+}

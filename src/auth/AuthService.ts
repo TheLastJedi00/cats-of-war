@@ -1,0 +1,38 @@
+/** Contrato de autenticação. As telas só conhecem esta interface; trocar de provedor
+ *  (Supabase → Firebase) é escrever outro adaptador. */
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
+export type AuthStatus = "anon" | "unverified" | "verified";
+
+export type AuthErrorCode =
+  | "invalid_credentials"
+  | "email_not_confirmed"
+  | "user_already_exists"
+  | "weak_password"
+  | "rate_limited"
+  | "network"
+  | "not_configured"
+  | "unknown";
+
+export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode; message: string };
+
+export interface AuthService {
+  /** Nome do provedor, para diagnóstico ("supabase", "offline"). */
+  readonly provider: string;
+  /** Restaura a sessão e conclui o retorno do link de confirmação, se houver. */
+  init(): Promise<void>;
+  user(): AuthUser | null;
+  status(): AuthStatus;
+  /** E-mail aguardando confirmação (após cadastro ou login sem confirmar). */
+  pendingEmail(): string | null;
+  signUp(displayName: string, email: string, password: string): Promise<AuthResult>;
+  signIn(email: string, password: string): Promise<AuthResult>;
+  signOut(): Promise<void>;
+  resendConfirmation(email: string): Promise<AuthResult>;
+  onChange(cb: () => void): () => void;
+}
