@@ -1,0 +1,261 @@
+{
+  "name": "Sala",
+  "tile": 32,
+  "size": { "w": 64, "h": 30 },
+  "floor": { "x": 1, "y": 3, "w": 62, "h": 26 },
+  "rules": {
+    "round": "Toda rodada começa com a sala arrumada. O que cai, tomba, quebra, suja ou molha fica assim até o fim da rodada; na próxima, a sala volta arrumada.",
+    "levels": "Três alturas: chão, móvel baixo (cadeira, assento do sofá, rack, sapateira) e móvel alto (mesa, encosto do sofá, topo da toca). Cada salto sobe uma altura; descer é andar para fora da borda.",
+    "over": "Em cima de um móvel, golpes em linha no chão (como a Investida) não acertam o gato. Mob que quer chegar ao gato escala o móvel em 0,8 s, parado e sem atacar.",
+    "under": "Embaixo de um móvel com fresta (sofá) ou dentro de um (sapateira, toca, rack, planta) o gato fica Escondido: mobs não percebem e os outros jogadores não o veem. Atacar revela.",
+    "shade": "Embaixo da mesa e das cadeiras em pé é Sombra: o raio de detecção do gato cai pela metade.",
+    "light": "Na luz da TV ligada ninguém fica Escondido nem camuflado, e as baratas fogem dela.",
+    "small": "Itens pequenos (copos, controles, chinelos) caem quando um gato passa por cima deles andando, leva uma patada ou um golpe físico na mesma altura. Pular por cima não derruba.",
+    "big": "Itens grandes (cadeiras, jarro da planta, TV) só tombam com golpe físico: a área do golpe chegando a 16 px deles, em qualquer altura."
+  },
+  "levels": [
+    { "id": 0, "name": "Chão", "z": 0 },
+    { "id": 1, "name": "Móvel baixo", "z": 16 },
+    { "id": 2, "name": "Móvel alto", "z": 30 }
+  ],
+  "openings": [
+    { "id": "porta", "name": "Porta", "wall": "top", "from": 6, "to": 10, "cats": false, "roachEntry": [8, 3.6], "roachHome": [8, 6.5] },
+    { "id": "janela", "name": "Janela", "wall": "right", "from": 12, "to": 20, "cats": false, "roachEntry": [62.4, 16], "roachHome": [58, 16] },
+    { "id": "cozinha", "name": "Porta da cozinha", "wall": "left", "from": 19, "to": 25, "cats": false, "roachEntry": [1.4, 22], "roachHome": [5, 22] },
+    { "id": "corredor", "name": "Corredor", "wall": "bottom", "from": 25, "to": 33, "cats": false, "roachEntry": null, "roachHome": null }
+  ],
+  "trainingPosts": [[22, 24], [26, 25.5], [30, 24]],
+  "catSpawn": [[58, 10.8], [59.5, 10.4], [61, 10.8]],
+
+  "physicalMoves": {
+    "tipReach": 16,
+    "ids": ["barrigada", "unhada-na-sombra", "tempestade-de-pelos", "arranque", "miau-miau-miau", "tres-da-manha"],
+    "notPhysical": ["miado-trovao", "muralha-de-pelos", "sumico"],
+    "areas": {
+      "barrigada": "a linha da barrigada (largura 24)",
+      "unhada-na-sombra": "círculo de 32 px onde a Nezuko reaparece",
+      "tempestade-de-pelos": "a nuvem (raio 72), no momento em que surge",
+      "arranque": "a linha do arranque (largura 20)",
+      "miau-miau-miau": "o cone de 40 px à frente",
+      "tres-da-manha": "durante os 5 s, tudo que o Neskau encosta (20 px)"
+    }
+  },
+
+  "itemKinds": {
+    "copo": {
+      "name": "Copo d'água",
+      "touch": 10,
+      "puddleRadius": 40,
+      "dripS": 6,
+      "grip": 0.06,
+      "wetSpeed": 0.85,
+      "wetS": 3,
+      "roachSpeed": 0.5,
+      "description": "Cai da mesa ou do rack na direção de quem passou. O copo fica deitado no chão e a água escorre pela borda por 6 s, formando uma poça de 40 px que não seca. Na poça tudo escorrega e as baratas andam na metade; quem sai fica Molhado (−15% de velocidade por 3 s) e deixa pegadas molhadas."
+    },
+    "controle": {
+      "name": "Controle remoto",
+      "touch": 10,
+      "toggleCooldown": 3,
+      "description": "Cai do móvel quando alguém passa por cima e, ao bater no chão, aperta o botão: a TV liga ou desliga. No chão, pisar nele alterna de novo (recarga 3 s). Com a TV quebrada, não faz nada. A tampa abre e as pilhas rolam."
+    },
+    "chinelo": {
+      "name": "Chinelo",
+      "touch": 10,
+      "kick": 28,
+      "description": "O par da entrada é chutado 28 px na direção do passo de quem passa e fica onde parou (dá para chutar de novo). Os da sapateira caem com a patada e esmagam baratas."
+    }
+  },
+  "items": [
+    { "id": "copo1", "kind": "copo", "at": [19.5, 12.5], "level": 2, "on": "mesa" },
+    { "id": "copo2", "kind": "copo", "at": [27.5, 15.3], "level": 2, "on": "mesa" },
+    { "id": "copo3", "kind": "copo", "at": [44, 23.6], "level": 1, "on": "rack" },
+    { "id": "controle1", "kind": "controle", "at": [40.5, 7.2], "level": 1, "on": "sofa" },
+    { "id": "controle2", "kind": "controle", "at": [52, 23.4], "level": 1, "on": "rack" },
+    { "id": "chinelo1", "kind": "chinelo", "at": [11.6, 4.3], "level": 0, "on": null },
+    { "id": "chinelo2", "kind": "chinelo", "at": [12.5, 4.5], "level": 0, "on": null }
+  ],
+
+  "hazards": {
+    "cacos": { "name": "Cacos", "damagePerS": 4, "description": "Cacos de vidro ou de barro: gato andando no chão em cima deles perde 4 de HP por segundo. Pulando, passa ileso. Baratas não se cortam." },
+    "terra": { "name": "Terra", "pawS": 6, "description": "Quem pisa na terra do jarro sai com as patas sujas e deixa pegadas de terra por 6 s de caminhada. As pegadas ficam até o fim da rodada." },
+    "agua": { "name": "Água", "pawS": 4, "dryS": 20, "description": "Quem sai de uma poça deixa pegadas molhadas por 4 s; elas secam em 20 s. A poça não seca." },
+    "faisca": { "name": "Faíscas", "radius": 24, "damage": 8, "stunMs": 300, "everyS": 2, "description": "A TV quebrada solta faíscas: a até 24 px dela, gato ou barata leva um choque de 8 de dano e fica atordoado 0,3 s, no máximo a cada 2 s." }
+  },
+
+  "mess": {
+    "weights": { "copo": 5, "controle": 3, "chinelo": 2, "cadeira": 8, "jarro": 15, "tv": 20 },
+    "labels": [[0, "Arrumada"], [20, "Bagunçada"], [45, "Zoneada"], [75, "Destruída"]],
+    "note": "Os pesos somam 100 com tudo derrubado uma vez: 3 copos, 2 controles, 6 chinelos (2 da entrada e 4 da sapateira), 4 cadeiras, o jarro e a TV."
+  },
+
+  "furniture": [
+    {
+      "id": "sapateira",
+      "name": "Sapateira",
+      "rect": [1, 5, 3, 11],
+      "top": [{ "rect": [1, 5, 3, 11], "level": 1 }],
+      "inside": [[1, 5, 3, 11]],
+      "solid": [],
+      "mechanic": {
+        "id": "chinelada",
+        "name": "Chinelada",
+        "description": "Patada na frente da sapateira, ou pouso em cima dela, derruba um chinelo 72 px à frente. A sombra cresce por 0,4 s e o chinelo cai num círculo de 40 px: barata embaixo é esmagada; gato embaixo fica atordoado 0,5 s, sem dano. São 4 chinelos por rodada, e cada um fica no chão onde caiu. Dentro, entre os sapatos, o gato fica Escondido.",
+        "stock": 4,
+        "windupMs": 400,
+        "radius": 40,
+        "reach": 26,
+        "dropAt": 72,
+        "roachDamage": 999,
+        "catStunMs": 500
+      }
+    },
+    {
+      "id": "mesa",
+      "name": "Mesa",
+      "rect": [14, 10, 18, 8],
+      "top": [{ "rect": [14, 10, 18, 8], "level": 2 }],
+      "shade": [[14, 10, 18, 8]],
+      "solid": [[14, 10, 1, 1], [31, 10, 1, 1], [14, 17, 1, 1], [31, 17, 1, 1]],
+      "mechanic": {
+        "id": "mesa",
+        "name": "Copos e sombra",
+        "description": "Móvel alto: só se chega por uma cadeira. Em cima há 2 copos d'água; embaixo é Sombra. A mesa é pesada demais para tombar."
+      }
+    },
+    {
+      "id": "cadeira1", "name": "Cadeira", "kind": "cadeira",
+      "rect": [16, 6, 4, 4],
+      "top": [{ "rect": [16, 6, 4, 4], "level": 1 }],
+      "shade": [[16, 6, 4, 4]],
+      "solid": [], "legs": 0.4,
+      "tip": { "kind": "cadeira" },
+      "mechanic": { "id": "cadeira" }
+    },
+    {
+      "id": "cadeira2", "name": "Cadeira", "kind": "cadeira",
+      "rect": [25, 6, 4, 4],
+      "top": [{ "rect": [25, 6, 4, 4], "level": 1 }],
+      "shade": [[25, 6, 4, 4]],
+      "solid": [], "legs": 0.4,
+      "tip": { "kind": "cadeira" },
+      "mechanic": { "id": "cadeira" }
+    },
+    {
+      "id": "cadeira3", "name": "Cadeira", "kind": "cadeira",
+      "rect": [16, 18, 4, 4],
+      "top": [{ "rect": [16, 18, 4, 4], "level": 1 }],
+      "shade": [[16, 18, 4, 4]],
+      "solid": [], "legs": 0.4,
+      "tip": { "kind": "cadeira" },
+      "mechanic": { "id": "cadeira" }
+    },
+    {
+      "id": "cadeira4", "name": "Cadeira", "kind": "cadeira",
+      "rect": [26, 18, 4, 4],
+      "top": [{ "rect": [26, 18, 4, 4], "level": 1 }],
+      "shade": [[26, 18, 4, 4]],
+      "solid": [], "legs": 0.4,
+      "tip": { "kind": "cadeira" },
+      "mechanic": { "id": "cadeira" }
+    },
+    {
+      "id": "sofa",
+      "name": "Sofá",
+      "rect": [37, 3, 19, 6],
+      "top": [{ "rect": [37, 3, 19, 1.5], "level": 2 }, { "rect": [37, 4.5, 19, 4.5], "level": 1 }],
+      "under": [{ "rect": [37, 4.5, 19, 4.5], "blocks": ["chico"] }],
+      "solid": [[37, 3, 19, 1.5]],
+      "mechanic": {
+        "id": "almofadas",
+        "name": "Almofadas",
+        "description": "As almofadas são trampolim: o salto que sai de cima do sofá vai 50% mais longe, sobe 60% mais e fica 25% mais no ar. Embaixo, na fresta, a Nezuko e o Neskau ficam Escondidos; o Chico não cabe. Um dos controles da TV fica no assento.",
+        "jumpDistance": 1.5,
+        "jumpAir": 1.25,
+        "jumpHeight": 1.6
+      }
+    },
+    {
+      "id": "toca",
+      "name": "Toca dos gatos",
+      "rect": [57, 3, 5, 6],
+      "top": [{ "rect": [57, 3, 5, 6], "level": 2 }],
+      "inside": [[57, 3, 5, 6]],
+      "solid": [],
+      "mechanic": {
+        "id": "toca",
+        "name": "Casa e mirante",
+        "description": "Os gatos nascem na frente da toca. Dentro (cabe um gato) o gato fica Escondido e recupera 3% do HP máximo por segundo; mobs não entram. Em cima é o mirante: a câmera se afasta um nível de zoom e dá para ver boa parte da sala.",
+        "healPctPerS": 3,
+        "capacity": 1,
+        "zoomStep": -1
+      }
+    },
+    {
+      "id": "rack",
+      "name": "Rack com TV",
+      "rect": [37, 22, 19, 6],
+      "top": [{ "rect": [37, 22, 19, 4], "level": 1 }],
+      "blocks": [[37, 26, 19, 2]],
+      "inside": [[37, 22, 19, 6]],
+      "solid": [],
+      "tv": [39, 26, 15, 1.2],
+      "tip": { "kind": "tv", "fallen": [40, 19.6, 13, 2], "shards": [46.5, 18.6, 1.6] },
+      "mechanic": {
+        "id": "tv",
+        "name": "TV",
+        "description": "A TV liga e desliga sozinha (25 s ligada, 20 s desligada) e pelos controles. Ligada, joga uma luz azulada até o sofá: as baratas fogem dela e não entram, e ali ninguém fica Escondido nem camuflado. Um golpe físico que pega o rack derruba a TV para a frente: a tela estoura em cacos de vidro, a luz acaba até o fim da rodada e ela fica soltando faíscas no chão. Nos nichos do rack o gato fica Escondido.",
+        "onS": 25,
+        "offS": 20,
+        "cone": [[40, 26], [53, 26], [56, 9.2], [37, 9.2]]
+      }
+    },
+    {
+      "id": "planta",
+      "name": "Planta",
+      "rect": [57.4, 22.9, 5.2, 5.2],
+      "circle": [60, 25.5, 2.6],
+      "pot": [60, 26.6, 0.9],
+      "inside": [],
+      "solid": [],
+      "tip": { "kind": "jarro", "shards": 0.9, "dirt": 1.7, "lie": 1.8 },
+      "mechanic": {
+        "id": "folhagem",
+        "name": "Folhagem e jarro",
+        "description": "Entre as folhas o gato fica Escondido, mas andando lá dentro as folhas tremem: barata a até 120 px vê e vem investigar. Um golpe físico perto tomba o jarro, que se espatifa: cacos de barro, terra espalhada e a planta deitada no chão. Sem o jarro de pé, a folhagem não esconde mais.",
+        "shakeAlertPx": 120
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "porta",
+      "name": "A porta abre",
+      "description": "A cada 40 s alguém abre a porta. A maçaneta treme 1 s com um \"!\", a folha varre um quarto de círculo de 128 px em 0,4 s e empurra 32 px quem está no caminho (no ar, ninguém é empurrado). Fica aberta 6 s e fecha.",
+      "hinge": [6, 3],
+      "cycleS": 40,
+      "warnS": 1,
+      "sweepS": 0.4,
+      "openS": 6,
+      "radius": 128,
+      "push": 32
+    },
+    {
+      "id": "sol",
+      "name": "Raio de sol",
+      "description": "O sol entra pela janela e faz uma faixa no chão que anda devagar para cima e para baixo (volta completa em 60 s). Parado no sol por 1,5 s, o gato toma sol e recupera 1% do HP máximo por segundo.",
+      "cycleS": 60,
+      "stillS": 1.5,
+      "healPctPerS": 1,
+      "length": 11,
+      "width": 5,
+      "swing": 4
+    },
+    {
+      "id": "grade",
+      "name": "Grade da cozinha",
+      "description": "Um portãozinho de grade fecha a cozinha. Gatos não passam; baratas passam por baixo.",
+      "opening": "cozinha"
+    }
+  ]
+}

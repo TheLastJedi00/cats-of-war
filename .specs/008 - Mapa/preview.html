@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Mapa: a Sala (Spec 008)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --gold: #ffd166; --good: #6fdc8c;
+    --c: #9fd8ff; --danger: #f26368; --hide: #b48cff; --dirt: #8a6a4a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #24304a 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--c); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); }
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  p { line-height: 1.55; }
+  .sect { margin-top: 24px; padding: 20px; }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 5px 9px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+  button.small[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 25%, var(--panel2)); }
+  button.small:disabled { opacity: .45; cursor: default; }
+  button.small.go { border-color: var(--gold); }
+
+  .game { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+  .view { position: relative; }
+  #cv { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--deep); image-rendering: pixelated; border: 3px solid var(--line); outline: none; }
+  #cv:focus { border-color: var(--c); }
+  .focus-hint { position: absolute; left: 3px; right: 3px; top: 3px; aspect-ratio: 16 / 9; display: grid; place-items: center; background: rgba(11,10,20,.55); color: var(--ink); font-size: 14px; letter-spacing: 1px; pointer-events: none; }
+  .hud { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
+  .bar { display: inline-block; width: 110px; height: 8px; background: var(--deep); border: 1px solid var(--line); vertical-align: middle; }
+  .bar i { display: block; height: 100%; background: var(--good); }
+  .chip { font-size: 11px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink); background: var(--panel2); }
+  .chip.hide { border-color: var(--hide); color: var(--hide); }
+  .chip.sun { border-color: var(--gold); color: var(--gold); }
+  .chip.light { border-color: var(--c); color: var(--c); }
+  .chip.bad { border-color: var(--danger); color: var(--danger); }
+  .chip.dirt { border-color: var(--dirt); color: #c9a27a; }
+  .hint { margin-top: 4px; font-size: 12px; color: var(--gold); min-height: 18px; }
+  .side { display: grid; gap: 12px; }
+  .side .px { padding: 12px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .clock { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+  .clock b { color: var(--ink); font-weight: normal; }
+  .moves { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+  .moves .f { color: var(--gold); }
+  .mess { margin-top: 2px; }
+  .mess .bar { width: 100%; height: 12px; }
+  .mess .bar i { background: linear-gradient(90deg, #6fdc8c, #ffd166 45%, #f26368); }
+  .mess .lbl { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; }
+  .mess .lbl b { font-weight: normal; color: var(--gold); }
+  #messList { list-style: none; margin: 6px 0 0; padding: 0; font-size: 11px; color: var(--muted); display: grid; gap: 2px; }
+  #log { list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--muted); display: grid; gap: 4px; max-height: 170px; overflow: auto; }
+  #log b { color: var(--ink); }
+  .keys { font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .keys kbd { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); padding: 0 4px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { padding: 12px; background: var(--panel2); border: 2px solid var(--line); }
+  .card h4 { margin: 0 0 2px; font-size: 14px; }
+  .card .mech { color: var(--gold); font-size: 12px; margin-bottom: 6px; }
+  .card p { margin: 0; font-size: 12px; color: var(--muted); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .tag { font-size: 10px; padding: 1px 5px; border: 1px solid var(--line); color: var(--ink); }
+  .tag.l1 { border-color: #5fae7a; color: #8fdcaa; } .tag.l2 { border-color: #f5a623; color: #ffc766; }
+  .tag.h { border-color: var(--hide); color: var(--hide); } .tag.s { border-color: #8a85a8; color: #c4bfdc; }
+  .tag.t { border-color: var(--danger); color: var(--danger); } .tag.i { border-color: var(--c); color: var(--c); }
+  h4.grp { margin: 20px 0 10px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: normal; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(255,255,255,.3); }
+  .decide { border-left: 4px solid var(--gold); padding: 8px 12px 8px 28px; background: color-mix(in srgb, var(--gold) 8%, var(--panel2)); font-size: 13px; }
+  .decide li { margin: 4px 0; }
+  .swatch { display: inline-block; width: 40px; height: 14px; vertical-align: -3px; border: 1px solid var(--line); }
+  @media (max-width: 900px) { .game { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cats of War <span>· a Sala</span></h1>
+    <span class="sub">Spec 008 · preview do mapa · começa arrumada, termina destruída</span>
+  </header>
+
+  <section class="game">
+    <div class="view">
+      <canvas id="cv" width="960" height="540" tabindex="0" aria-label="Mapa da sala, jogável"></canvas>
+      <div class="focus-hint" id="focusHint">Clique no mapa para jogar</div>
+      <div class="hud" id="hud"></div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <aside class="side">
+      <div class="px">
+        <h3>Rodada <span id="roundNo">1</span></h3>
+        <div class="mess">
+          <span class="bar"><i id="messBar" style="width:0%"></i></span>
+          <div class="lbl"><span>Bagunça <span id="messPct">0%</span></span><b id="messLabel">Arrumada</b></div>
+        </div>
+        <ul id="messList"></ul>
+        <div class="row" style="margin-top:8px"><button class="small go" id="newRound">Nova rodada (arrumar)</button></div>
+      </div>
+      <div class="px">
+        <h3>Gato</h3>
+        <div class="row" id="cats"></div>
+        <div class="moves" id="moves"></div>
+      </div>
+      <div class="px">
+        <h3>Baratas</h3>
+        <div class="row">
+          <button class="small" data-entry="porta">Pela porta</button>
+          <button class="small" data-entry="janela">Pela janela</button>
+          <button class="small" data-entry="cozinha">Pela cozinha</button>
+        </div>
+        <p class="sub" style="margin:8px 0 0" id="roachCount"></p>
+      </div>
+      <div class="px">
+        <h3>Sala</h3>
+        <div class="clock" id="clock"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="small" id="openDoor">Abrir a porta agora</button>
+          <button class="small" id="toggleTv">TV (debug)</button>
+        </div>
+      </div>
+      <div class="px">
+        <h3>Visão</h3>
+        <div class="row">
+          <button class="small" id="showAreas" aria-pressed="false">Áreas</button>
+          <button class="small" id="wholeMap" aria-pressed="false">Mapa inteiro</button>
+        </div>
+        <div class="keys" style="margin-top:8px">
+          <kbd>WASD</kbd>/<kbd>setas</kbd> andar · <kbd>Espaço</kbd> saltar · <kbd>J</kbd> patada · <kbd>K</kbd> <kbd>L</kbd> golpes · <kbd>I</kbd> especial
+        </div>
+      </div>
+      <div class="px">
+        <h3>Registro</h3>
+        <ul id="log"></ul>
+      </div>
+    </aside>
+  </section>
+  <div class="legend" id="legend"></div>
+
+  <section class="px sect">
+    <h3>Decisões para você validar</h3>
+    <ul class="decide">
+      <li><b>A sala substitui a praça</b> no Lobby e no Campo de treino. A praça (<code>world.ts</code>) sai do jogo.</li>
+      <li><b>Escala de gato:</b> 1 tile = 32 px ≈ 15 cm. A sala tem 64×30 tiles (2048×960 px), 2,2× a área da praça. Atravessar de ponta a ponta leva de 10 a 16 s.</li>
+      <li><b>Três alturas</b> (chão, móvel baixo, móvel alto) e <b>um salto sobe uma altura</b>, igual para os 3 gatos. Para chegar à mesa: chão → cadeira → mesa.</li>
+      <li><b>O Chico não cabe embaixo do sofá</b> (é o Tank grandão).</li>
+      <li><b>Bagunça por rodada:</b> a sala começa arrumada; tudo que cai, tomba, quebra, suja ou molha fica até o fim da rodada. Nada se conserta sozinho (os copos não voltam, a poça não seca, a TV quebrada não religa). A próxima rodada começa arrumada.</li>
+      <li><b>Golpes físicos</b> (derrubam itens grandes): Barrigada, Unhada na Sombra, Tempestade de Pelos, Arranque, Miau-Miau-Miau e Três da Manhã. <b>Não são físicos</b>: Miado Trovão, Muralha de Pelos e Sumiço. A Patada derruba só itens pequenos e o chinelo da sapateira.</li>
+      <li><b>Cadeira tomba em vez de ser empurrada:</b> a Barrigada do Chico passa a derrubar a cadeira, como qualquer golpe físico.</li>
+      <li><b>No Lobby a sala fica sempre arrumada</b> (só porta, TV e sol, pelo relógio do servidor). A bagunça vale no Treino e, depois, na partida: o estado é uma lista de eventos, pronta para ir pela rede na spec da partida.</li>
+      <li><b>Arranhão em vermelho</b> (<span class="swatch" style="background:#e8423a"></span>) e a 3ª patada em <b>azul</b> (<span class="swatch" style="background:#3a7bd5"></span>), no lugar de branco e dourado, que somem no piso branco. Os outros efeitos claros (poeira, corte em X) ficam mais escuros.</li>
+    </ul>
+  </section>
+
+  <section class="px sect">
+    <h3>Móveis, itens e mecânicas</h3>
+    <div id="cards"></div>
+  </section>
+
+  <section class="px sect">
+    <h3>Regras do mapa</h3>
+    <div id="rules"></div>
+  </section>
+
+  <section class="px sect">
+    <h3>Tamanho na prática</h3>
+    <table id="sizes"></table>
+  </section>
+</div>
+
+<script>
+const DATA = {"attributes":[{"id":"vigor","name":"Vigor","description":"Resistência física. Define o HP máximo.","formula":"HP = 300 + Vigor × 6"},{"id":"garra","name":"Garra","description":"Força dos ataques. Multiplica o dano base das habilidades.","formula":"Dano = DanoBase × (Garra / 60)"},{"id":"pelagem","name":"Pelagem","description":"Defesa. Reduz o dano recebido.","formula":"Redução = Pelagem / (Pelagem + 100)"},{"id":"agilidade","name":"Agilidade","description":"Velocidade de movimento e de recarga da esquiva.","formula":"Velocidade = 80 + Agilidade × 1,2 px/s"},{"id":"furtividade","name":"Furtividade","description":"Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.","formula":"Raio de detecção = 160 − Furtividade × 1,2 px"},{"id":"instinto","name":"Instinto","description":"Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.","formula":"Crítico = Instinto × 0,3% · Percepção = Instinto px"}],"rules":{"scale":"1 a 100","budget":360,"note":"Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."},"classes":{"tank":{"name":"Tank","color":"#4a90e2","mechanic":"Provocação","mechanicDescription":"Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."},"stealth":{"name":"Stealth","color":"#9b6bdf","mechanic":"Camuflagem","mechanicDescription":"Pode ficar invisível. Atacar ou receber dano revela o personagem."},"speedster":{"name":"Speedster","color":"#f5a623","mechanic":"Embalo","mechanicDescription":"Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."}},"matchups":"Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)","characters":[{"id":"chico","number":1,"name":"Chico","breed":"Gato malhado (tigrado cinza)","class":"tank","height":"32 cm","weight":"7,8 kg","favoriteFood":"Sardinha da feira","personality":["Leal","Teimoso","Comilão"],"bio":"Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.","stats":{"vigor":95,"garra":60,"pelagem":90,"agilidade":35,"furtividade":30,"instinto":50},"derived":{"hp":870,"reducao":"47%","velocidade":"122 px/s","deteccao":"124 px","critico":"15%"},"abilities":[{"type":"Passiva","name":"Couro de Rua","cooldown":null,"description":"Com menos de 50% de HP, recebe 15% menos dano."},{"type":"Ativa","name":"Barrigada","cooldown":6,"description":"Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."},{"type":"Ativa","name":"Miado Trovão","cooldown":10,"description":"Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."},{"type":"Especial","name":"Muralha de Pelos","cooldown":40,"description":"Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."}],"strongAgainst":"Neskau: as provocações e a Barrigada interrompem o Embalo.","weakAgainst":"Nezuko: os críticos dela ignoram metade da Pelagem.","palette":"Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"},{"id":"nezuko","number":2,"name":"Nezuko","breed":"Gata persa (marrom)","class":"stealth","height":"25 cm","weight":"4,6 kg","favoriteFood":"Patê de salmão","personality":["Observadora","Sarcástica","Paciente"],"bio":"Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.","stats":{"vigor":50,"garra":75,"pelagem":45,"agilidade":60,"furtividade":95,"instinto":35},"derived":{"hp":600,"reducao":"31%","velocidade":"152 px/s","deteccao":"46 px","critico":"10,5%"},"abilities":[{"type":"Passiva","name":"Pelúcia Silenciosa","cooldown":null,"description":"Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."},{"type":"Ativa","name":"Sumiço","cooldown":8,"description":"Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."},{"type":"Ativa","name":"Unhada na Sombra","cooldown":7,"description":"Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."},{"type":"Especial","name":"Tempestade de Pelos","cooldown":45,"description":"Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."}],"strongAgainst":"Chico: os críticos dela ignoram metade da Pelagem.","weakAgainst":"Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.","palette":"Marrom com juba creme, olhos cobre semicerrados, laço roxo"},{"id":"neskau","number":3,"name":"Neskau","breed":"Gata siamesa (seal point)","class":"speedster","height":"27 cm","weight":"3,9 kg","favoriteFood":"Ração crocante de frango (come em 10 segundos)","personality":["Agitada","Falante","Competitiva"],"bio":"Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.","stats":{"vigor":55,"garra":60,"pelagem":40,"agilidade":95,"furtividade":45,"instinto":65},"derived":{"hp":630,"reducao":"29%","velocidade":"194 px/s","deteccao":"106 px","critico":"19,5%"},"abilities":[{"type":"Passiva","name":"Zoomies","cooldown":null,"description":"Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."},{"type":"Ativa","name":"Arranque","cooldown":4,"description":"Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."},{"type":"Ativa","name":"Miau-Miau-Miau","cooldown":6,"description":"Uma sequência de 5 patadas rápidas no alvo à frente."},{"type":"Especial","name":"Três da Manhã","cooldown":40,"description":"Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."}],"strongAgainst":"Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.","weakAgainst":"Chico: as provocações e a Barrigada interrompem o Embalo.","palette":"Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"}]};
+const MV = {"rules":{"damage":"Dano = DanoBase × (Garra / 60) × (1 − Redução do alvo)","crit":"Crítico = ×1,5 (chance = Instinto × 0,3%)","energy":"Energia do especial: 0 a 100. Ganha +1 por segundo e mais pela fonte da classe. Cheia, o especial fica pronto.","aim":"A Patada mira sozinha o alvo mais próximo. Golpes de direção saem para onde o gato está virado; golpes com alvo pegam o inimigo mais próximo no alcance.","keys":{"move":"WASD / setas","padrao":"J","golpe1":"K","golpe2":"L","especial":"I","salto":"Espaço"}},"recharge":{"ataque":"Sem recarga: o intervalo entre patadas vem da Agilidade.","recarga":"Recarga simples: usa e espera.","segurar":"Segurar para carregar: quanto mais tempo segurando, mais forte. Soltar dispara.","cargas":"Cargas: guarda mais de um uso; cada carga volta sozinha.","ao_sair":"A recarga só começa quando o efeito acaba.","energia":"Especial: enche a barra de Energia em vez de recarga por tempo."},"energySources":{"tank":{"label":"Apanhando","description":"+1 de Energia a cada 10 de dano recebido (antes da redução). Quanto mais apanha, mais cedo a Muralha fica pronta."},"stealth":{"label":"Críticos e sombra","description":"+6 por acerto crítico e +2 por segundo em Camuflagem."},"speedster":{"label":"Correndo","description":"+1 a cada 40 px percorridos. Parada, só ganha o +1 por segundo base."}},"jump":{"name":"Salto","description":"Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Passa por cima de obstáculos baixos (bancos, caixotes, arbustos). No ar não ataca: o golpe apertado sai no pouso.","formula":"Recarga = 5 − Agilidade × 0,03 s","frames":"5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho","cats":{"chico":{"height":10,"airMs":420,"distance":40,"note":"Pulo baixo e pesado: levanta uma nuvem de poeira no pouso."},"nezuko":{"height":14,"airMs":480,"distance":56,"note":"Pouso silencioso: pular não quebra a Camuflagem."},"neskau":{"height":16,"airMs":440,"distance":72,"note":"Pulo mais longo e não perde Embalo no ar."}}},"basic":{"id":"patada","slot":"padrao","name":"Patada","shape":"melee","range":28,"damageBase":30,"recharge":{"type":"ataque","formula":"Intervalo = 1,0 − Agilidade × 0,004 s"},"description":"Golpe básico de todos os gatos. A cada 3 patadas, a terceira sai potencializada (+50% de dano) com um efeito da classe.","boosted":{"chico":"Patada Pesada: empurra o alvo 24 px.","nezuko":"Arranhão: o alvo sangra 30 de dano em 2 s.","neskau":"Patada Elétrica: ganha 1 acúmulo de Embalo."}},"moves":[{"id":"barrigada","physical":true,"cat":"chico","slot":"golpe1","name":"Barrigada","ability":"Barrigada","shape":"line","range":[64,128],"width":24,"damageBase":[60,100],"recharge":{"type":"segurar","seconds":6,"holdMs":800},"effects":["Avança em linha","Empurra quem estiver no caminho","Atordoa 0,8 s"],"description":"Segure para carregar até 0,8 s: a distância vai de 64 a 128 px e o dano de 60 a 100. Soltar dispara a barrigada em linha reta.","why":"A habilidade Barrigada, com a carga mostrando o peso do Tank: quanto mais ele toma impulso, mais longe vai."},{"id":"miado-trovao","cat":"chico","slot":"golpe2","name":"Miado Trovão","ability":"Miado Trovão","shape":"circle_self","radius":96,"damageBase":30,"recharge":{"type":"recarga","seconds":10},"effects":["Área em volta","Provoca por 3 s","Escudo de 15% do HP máximo"],"description":"Um miado que estremece a praça: acerta todos num raio de 96 px, provoca os inimigos por 3 s e dá um escudo de 15% do HP máximo.","why":"Provocação é a mecânica do Tank; o escudo segura a pancada que vem em seguida."},{"id":"muralha-de-pelos","cat":"chico","slot":"especial","name":"Muralha de Pelos","ability":"Muralha de Pelos","shape":"self","radius":0,"damageBase":0,"recharge":{"type":"energia"},"effects":["4 s","Imune a empurrão","Devolve 30% do dano recebido"],"description":"Arrepia o pelo por 4 s: fica imune a empurrões e devolve 30% de todo dano recebido a quem bateu.","why":"Especial do Tank: transforma a pancada que ele aguenta em dano. A Energia enche apanhando."},{"id":"sumico","cat":"nezuko","slot":"golpe1","name":"Sumiço","ability":"Sumiço","shape":"self","radius":0,"damageBase":0,"recharge":{"type":"ao_sair","seconds":8},"effects":["Invisível por 3 s","+20% de velocidade","Entra em Camuflagem na hora"],"description":"Some numa nuvem de pelo: invisível por 3 s e 20% mais rápida. A recarga de 8 s só começa quando ela reaparece.","why":"Camuflagem sob comando; prepara a Unhada na Sombra crítica."},{"id":"unhada-na-sombra","physical":true,"cat":"nezuko","slot":"golpe2","name":"Unhada na Sombra","ability":"Unhada na Sombra","shape":"target_blink","range":128,"damageBase":70,"recharge":{"type":"recarga","seconds":7},"effects":["À distância: até 128 px","Aparece atrás do alvo","Sempre crítico saindo da Camuflagem","Recarga zera se derrotar o alvo"],"description":"Escolhe o inimigo mais próximo em até 128 px, aparece atrás dele e golpeia. Saindo da Camuflagem é sempre crítico, com o bônus da Pelúcia Silenciosa (×2).","why":"Golpe de assassina à distância: some, aparece nas costas e acaba a luta."},{"id":"tempestade-de-pelos","physical":true,"cat":"nezuko","slot":"especial","name":"Tempestade de Pelos","ability":"Tempestade de Pelos","shape":"circle_target","range":140,"radius":72,"damageBase":20,"ticks":3,"recharge":{"type":"energia"},"effects":["Área à distância: até 140 px","Raio de 72 px por 3 s","Cega quem está dentro","20 de dano por segundo","Nezuko invisível dentro da nuvem"],"description":"Arremessa uma nuvem de pelos em até 140 px. Por 3 s, quem está dentro fica cego e toma 20 de dano por segundo; Nezuko fica invisível enquanto estiver na nuvem.","why":"Área de controle que cria sombra para a Stealth caçar. A Energia enche com críticos e tempo camuflada."},{"id":"arranque","physical":true,"cat":"neskau","slot":"golpe1","name":"Arranque","ability":"Arranque","shape":"line","range":112,"width":20,"damageBase":45,"recharge":{"type":"cargas","seconds":4,"charges":2},"effects":["Avança 112 px atravessando","Dano em todos no caminho","Revela camuflados","2 cargas"],"description":"Dispara 112 px em linha, atravessando e ferindo todos no caminho. Guarda 2 cargas; cada uma volta em 4 s.","why":"Mobilidade de Speedster, e revela a Nezuko (o triângulo de vantagens)."},{"id":"miau-miau-miau","physical":true,"cat":"neskau","slot":"golpe2","name":"Miau-Miau-Miau","ability":"Miau-Miau-Miau","shape":"cone","range":40,"angle":70,"damageBase":14,"hits":5,"recharge":{"type":"recarga","seconds":6},"effects":["Cone curto à frente","5 patadas em 0,6 s","Cada patada que acerta adianta 0,4 s a recarga do Arranque"],"description":"Cinco patadas rápidas num cone de 40 px à frente, em 0,6 s. Cada uma que acerta adianta 0,4 s a recarga do Arranque.","why":"Muitos golpes pequenos, cada um ganhando o bônus de Embalo; emenda com mais Arranques."},{"id":"tres-da-manha","physical":true,"cat":"neskau","slot":"especial","name":"Três da Manhã","ability":"Três da Manhã","shape":"self","radius":0,"damageBase":8,"recharge":{"type":"energia"},"effects":["5 s","Embalo no máximo","Recargas 50% mais rápidas","Imagens residuais causam 8 de dano a quem atravessam"],"description":"Modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais que fere quem passar por ele.","why":"O especial da Speedster é correr mais. A Energia enche correndo."}]};
+const MOBS = {"rules":{"damage":"Dano do mob = DanoBase × (1 − Redução do gato). A Redução vem da Pelagem do gato (spec 001).","taken":"Dano no mob = DanoBase × (Garra / 60) × (1 − Redução do mob). A Redução do mob vem da Carapaça: Carapaça / (Carapaça + 100).","detection":"O mob percebe o gato quando ele chega ao raio de detecção do gato (160 − Furtividade × 1,2 px). Camuflado, só é percebido se atacar ou encostar.","dodge":"Investidas são golpes em linha no chão: o gato no ar (salto) não é atingido."},"mobs":[{"id":"barata","number":1,"name":"Barata","species":"Barata-americana (Periplaneta americana)","threat":"Fraca","habitat":"Bueiros, ralos e os fundos da feira","size":"4 cm","weight":"1 g","bio":"Sai dos bueiros quando a feira fecha, atrás das sobras de fruta. Sozinha quase não machuca, mas é rápida para o tamanho, morde quem chega perto e, quando se sente encurralada, se lança numa investida em linha reta. Gatos espertos pulam por cima.","personality":["Nervosa","Teimosa","Noturna"],"stats":{"hp":60,"carapaca":20,"speed":70,"chaseSpeed":96},"attacks":[{"id":"mordida","name":"Mordidinha","shape":"melee","range":16,"damageBase":10,"windupMs":250,"cooldown":1.2,"description":"Morde quem está encostado. Avisa abrindo as mandíbulas por 0,25 s."},{"id":"investida","name":"Investida","shape":"line","range":110,"width":16,"damageBase":18,"windupMs":500,"dashMs":300,"cooldown":4,"knockback":16,"minRange":40,"description":"Empina, balança as antenas por 0,5 s e dispara 110 px em linha reta. Quem está no chão no caminho toma dano e é empurrado 16 px. Saltar por cima esquiva."}],"behavior":["Anda em zigue-zague perto de onde nasceu enquanto não percebe ninguém.","Percebe o gato pelo raio de detecção dele; a Nezuko camuflada passa despercebida.","Persegue o gato percebido. De 40 a 110 px, com a Investida pronta, empina e dispara.","Encostada, morde a cada 1,2 s.","Perde o interesse se o gato ficar a mais de 220 px por 3 s.","Atordoada para; cega perde o alvo; provocada vai atrás de quem provocou."],"tips":["Pule quando ela empinar: a Investida passa por baixo.","Duas ou três patadas bastam.","Camuflada, a Nezuko chega nas costas sem ser vista."],"respawnMs":2000,"wander":{"rx":50,"ry":30,"repickMs":1600},"leash":{"range":220,"ms":3000},"recoverMs":400,"palette":"Carapaça marrom-avermelhada brilhante, faixa clara no escudo atrás da cabeça, pernas e antenas escuras."}]};
+const HOUSE = {"name":"Sala","tile":32,"size":{"w":64,"h":30},"floor":{"x":1,"y":3,"w":62,"h":26},"rules":{"round":"Toda rodada começa com a sala arrumada. O que cai, tomba, quebra, suja ou molha fica assim até o fim da rodada; na próxima, a sala volta arrumada.","levels":"Três alturas: chão, móvel baixo (cadeira, assento do sofá, rack, sapateira) e móvel alto (mesa, encosto do sofá, topo da toca). Cada salto sobe uma altura; descer é andar para fora da borda.","over":"Em cima de um móvel, golpes em linha no chão (como a Investida) não acertam o gato. Mob que quer chegar ao gato escala o móvel em 0,8 s, parado e sem atacar.","under":"Embaixo de um móvel com fresta (sofá) ou dentro de um (sapateira, toca, rack, planta) o gato fica Escondido: mobs não percebem e os outros jogadores não o veem. Atacar revela.","shade":"Embaixo da mesa e das cadeiras em pé é Sombra: o raio de detecção do gato cai pela metade.","light":"Na luz da TV ligada ninguém fica Escondido nem camuflado, e as baratas fogem dela.","small":"Itens pequenos (copos, controles, chinelos) caem quando um gato passa por cima deles andando, leva uma patada ou um golpe físico na mesma altura. Pular por cima não derruba.","big":"Itens grandes (cadeiras, jarro da planta, TV) só tombam com golpe físico: a área do golpe chegando a 16 px deles, em qualquer altura."},"levels":[{"id":0,"name":"Chão","z":0},{"id":1,"name":"Móvel baixo","z":16},{"id":2,"name":"Móvel alto","z":30}],"openings":[{"id":"porta","name":"Porta","wall":"top","from":6,"to":10,"cats":false,"roachEntry":[8,3.6],"roachHome":[8,6.5]},{"id":"janela","name":"Janela","wall":"right","from":12,"to":20,"cats":false,"roachEntry":[62.4,16],"roachHome":[58,16]},{"id":"cozinha","name":"Porta da cozinha","wall":"left","from":19,"to":25,"cats":false,"roachEntry":[1.4,22],"roachHome":[5,22]},{"id":"corredor","name":"Corredor","wall":"bottom","from":25,"to":33,"cats":false,"roachEntry":null,"roachHome":null}],"trainingPosts":[[22,24],[26,25.5],[30,24]],"catSpawn":[[58,10.8],[59.5,10.4],[61,10.8]],"physicalMoves":{"tipReach":16,"ids":["barrigada","unhada-na-sombra","tempestade-de-pelos","arranque","miau-miau-miau","tres-da-manha"],"notPhysical":["miado-trovao","muralha-de-pelos","sumico"],"areas":{"barrigada":"a linha da barrigada (largura 24)","unhada-na-sombra":"círculo de 32 px onde a Nezuko reaparece","tempestade-de-pelos":"a nuvem (raio 72), no momento em que surge","arranque":"a linha do arranque (largura 20)","miau-miau-miau":"o cone de 40 px à frente","tres-da-manha":"durante os 5 s, tudo que o Neskau encosta (20 px)"}},"itemKinds":{"copo":{"name":"Copo d'água","touch":10,"puddleRadius":40,"dripS":6,"grip":0.06,"wetSpeed":0.85,"wetS":3,"roachSpeed":0.5,"description":"Cai da mesa ou do rack na direção de quem passou. O copo fica deitado no chão e a água escorre pela borda por 6 s, formando uma poça de 40 px que não seca. Na poça tudo escorrega e as baratas andam na metade; quem sai fica Molhado (−15% de velocidade por 3 s) e deixa pegadas molhadas."},"controle":{"name":"Controle remoto","touch":10,"toggleCooldown":3,"description":"Cai do móvel quando alguém passa por cima e, ao bater no chão, aperta o botão: a TV liga ou desliga. No chão, pisar nele alterna de novo (recarga 3 s). Com a TV quebrada, não faz nada. A tampa abre e as pilhas rolam."},"chinelo":{"name":"Chinelo","touch":10,"kick":28,"description":"O par da entrada é chutado 28 px na direção do passo de quem passa e fica onde parou (dá para chutar de novo). Os da sapateira caem com a patada e esmagam baratas."}},"items":[{"id":"copo1","kind":"copo","at":[19.5,12.5],"level":2,"on":"mesa"},{"id":"copo2","kind":"copo","at":[27.5,15.3],"level":2,"on":"mesa"},{"id":"copo3","kind":"copo","at":[44,23.6],"level":1,"on":"rack"},{"id":"controle1","kind":"controle","at":[40.5,7.2],"level":1,"on":"sofa"},{"id":"controle2","kind":"controle","at":[52,23.4],"level":1,"on":"rack"},{"id":"chinelo1","kind":"chinelo","at":[11.6,4.3],"level":0,"on":null},{"id":"chinelo2","kind":"chinelo","at":[12.5,4.5],"level":0,"on":null}],"hazards":{"cacos":{"name":"Cacos","damagePerS":4,"description":"Cacos de vidro ou de barro: gato andando no chão em cima deles perde 4 de HP por segundo. Pulando, passa ileso. Baratas não se cortam."},"terra":{"name":"Terra","pawS":6,"description":"Quem pisa na terra do jarro sai com as patas sujas e deixa pegadas de terra por 6 s de caminhada. As pegadas ficam até o fim da rodada."},"agua":{"name":"Água","pawS":4,"dryS":20,"description":"Quem sai de uma poça deixa pegadas molhadas por 4 s; elas secam em 20 s. A poça não seca."},"faisca":{"name":"Faíscas","radius":24,"damage":8,"stunMs":300,"everyS":2,"description":"A TV quebrada solta faíscas: a até 24 px dela, gato ou barata leva um choque de 8 de dano e fica atordoado 0,3 s, no máximo a cada 2 s."}},"mess":{"weights":{"copo":5,"controle":3,"chinelo":2,"cadeira":8,"jarro":15,"tv":20},"labels":[[0,"Arrumada"],[20,"Bagunçada"],[45,"Zoneada"],[75,"Destruída"]],"note":"Os pesos somam 100 com tudo derrubado uma vez: 3 copos, 2 controles, 6 chinelos (2 da entrada e 4 da sapateira), 4 cadeiras, o jarro e a TV."},"furniture":[{"id":"sapateira","name":"Sapateira","rect":[1,5,3,11],"top":[{"rect":[1,5,3,11],"level":1}],"inside":[[1,5,3,11]],"solid":[],"mechanic":{"id":"chinelada","name":"Chinelada","description":"Patada na frente da sapateira, ou pouso em cima dela, derruba um chinelo 72 px à frente. A sombra cresce por 0,4 s e o chinelo cai num círculo de 40 px: barata embaixo é esmagada; gato embaixo fica atordoado 0,5 s, sem dano. São 4 chinelos por rodada, e cada um fica no chão onde caiu. Dentro, entre os sapatos, o gato fica Escondido.","stock":4,"windupMs":400,"radius":40,"reach":26,"dropAt":72,"roachDamage":999,"catStunMs":500}},{"id":"mesa","name":"Mesa","rect":[14,10,18,8],"top":[{"rect":[14,10,18,8],"level":2}],"shade":[[14,10,18,8]],"solid":[[14,10,1,1],[31,10,1,1],[14,17,1,1],[31,17,1,1]],"mechanic":{"id":"mesa","name":"Copos e sombra","description":"Móvel alto: só se chega por uma cadeira. Em cima há 2 copos d'água; embaixo é Sombra. A mesa é pesada demais para tombar."}},{"id":"cadeira1","name":"Cadeira","kind":"cadeira","rect":[16,6,4,4],"top":[{"rect":[16,6,4,4],"level":1}],"shade":[[16,6,4,4]],"solid":[],"legs":0.4,"tip":{"kind":"cadeira"},"mechanic":{"id":"cadeira"}},{"id":"cadeira2","name":"Cadeira","kind":"cadeira","rect":[25,6,4,4],"top":[{"rect":[25,6,4,4],"level":1}],"shade":[[25,6,4,4]],"solid":[],"legs":0.4,"tip":{"kind":"cadeira"},"mechanic":{"id":"cadeira"}},{"id":"cadeira3","name":"Cadeira","kind":"cadeira","rect":[16,18,4,4],"top":[{"rect":[16,18,4,4],"level":1}],"shade":[[16,18,4,4]],"solid":[],"legs":0.4,"tip":{"kind":"cadeira"},"mechanic":{"id":"cadeira"}},{"id":"cadeira4","name":"Cadeira","kind":"cadeira","rect":[26,18,4,4],"top":[{"rect":[26,18,4,4],"level":1}],"shade":[[26,18,4,4]],"solid":[],"legs":0.4,"tip":{"kind":"cadeira"},"mechanic":{"id":"cadeira"}},{"id":"sofa","name":"Sofá","rect":[37,3,19,6],"top":[{"rect":[37,3,19,1.5],"level":2},{"rect":[37,4.5,19,4.5],"level":1}],"under":[{"rect":[37,4.5,19,4.5],"blocks":["chico"]}],"solid":[[37,3,19,1.5]],"mechanic":{"id":"almofadas","name":"Almofadas","description":"As almofadas são trampolim: o salto que sai de cima do sofá vai 50% mais longe, sobe 60% mais e fica 25% mais no ar. Embaixo, na fresta, a Nezuko e o Neskau ficam Escondidos; o Chico não cabe. Um dos controles da TV fica no assento.","jumpDistance":1.5,"jumpAir":1.25,"jumpHeight":1.6}},{"id":"toca","name":"Toca dos gatos","rect":[57,3,5,6],"top":[{"rect":[57,3,5,6],"level":2}],"inside":[[57,3,5,6]],"solid":[],"mechanic":{"id":"toca","name":"Casa e mirante","description":"Os gatos nascem na frente da toca. Dentro (cabe um gato) o gato fica Escondido e recupera 3% do HP máximo por segundo; mobs não entram. Em cima é o mirante: a câmera se afasta um nível de zoom e dá para ver boa parte da sala.","healPctPerS":3,"capacity":1,"zoomStep":-1}},{"id":"rack","name":"Rack com TV","rect":[37,22,19,6],"top":[{"rect":[37,22,19,4],"level":1}],"blocks":[[37,26,19,2]],"inside":[[37,22,19,6]],"solid":[],"tv":[39,26,15,1.2],"tip":{"kind":"tv","fallen":[40,19.6,13,2],"shards":[46.5,18.6,1.6]},"mechanic":{"id":"tv","name":"TV","description":"A TV liga e desliga sozinha (25 s ligada, 20 s desligada) e pelos controles. Ligada, joga uma luz azulada até o sofá: as baratas fogem dela e não entram, e ali ninguém fica Escondido nem camuflado. Um golpe físico que pega o rack derruba a TV para a frente: a tela estoura em cacos de vidro, a luz acaba até o fim da rodada e ela fica soltando faíscas no chão. Nos nichos do rack o gato fica Escondido.","onS":25,"offS":20,"cone":[[40,26],[53,26],[56,9.2],[37,9.2]]}},{"id":"planta","name":"Planta","rect":[57.4,22.9,5.2,5.2],"circle":[60,25.5,2.6],"pot":[60,26.6,0.9],"inside":[],"solid":[],"tip":{"kind":"jarro","shards":0.9,"dirt":1.7,"lie":1.8},"mechanic":{"id":"folhagem","name":"Folhagem e jarro","description":"Entre as folhas o gato fica Escondido, mas andando lá dentro as folhas tremem: barata a até 120 px vê e vem investigar. Um golpe físico perto tomba o jarro, que se espatifa: cacos de barro, terra espalhada e a planta deitada no chão. Sem o jarro de pé, a folhagem não esconde mais.","shakeAlertPx":120}}],"events":[{"id":"porta","name":"A porta abre","description":"A cada 40 s alguém abre a porta. A maçaneta treme 1 s com um \"!\", a folha varre um quarto de círculo de 128 px em 0,4 s e empurra 32 px quem está no caminho (no ar, ninguém é empurrado). Fica aberta 6 s e fecha.","hinge":[6,3],"cycleS":40,"warnS":1,"sweepS":0.4,"openS":6,"radius":128,"push":32},{"id":"sol","name":"Raio de sol","description":"O sol entra pela janela e faz uma faixa no chão que anda devagar para cima e para baixo (volta completa em 60 s). Parado no sol por 1,5 s, o gato toma sol e recupera 1% do HP máximo por segundo.","cycleS":60,"stillS":1.5,"healPctPerS":1,"length":11,"width":5,"swing":4},{"id":"grade","name":"Grade da cozinha","description":"Um portãozinho de grade fecha a cozinha. Gatos não passam; baratas passam por baixo.","opening":"cozinha"}]};
+
+/* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
+// Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
+const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
+
+const CHARS = {
+  chico: {
+    head: { rx: 8, ry: 6.2 }, body: { rx: 9.5, ry: 7.5 },
+    ear: { out: [8, 8.5], tip: [9.5, 3], in: [13.5, 5.5] }, earSide: 4,
+    tailW: 1.7, tailSit: [-6, -54, -96], legW: 1.6,
+    cut: [[9, 3], [10, 3], [9, 4]], // orelha esquerda rasgada
+    pattern: "tabby", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 0.75, stride: 0.85, bob: 1, lift: 1 },    // Tank: pesado, mais lento
+    pal: { ...FUR_GRAY, i: "#e79a9a", e: "#8bd14a", p: "#14200a", w: "#ffffff", n: "#e07a86", c: "#3a7bd5", g: "#ffd23f" }
+  },
+  nezuko: {
+    head: { rx: 8, ry: 6 }, body: { rx: 9, ry: 7 },
+    ear: { out: [8.5, 8], tip: [10, 5], in: [13, 6] }, earSide: 2.2,
+    tailW: 2.2, tailSit: [0, -50, -100], legW: 1.5, fluff: true,
+    pattern: "ruff", eyeY: 11, sleepy: true, acc: "bow",
+    motion: { speed: 1, stride: 1, bob: 0, lift: 0.35, walkLift: 1.1 }, // Stealth: estável e silenciosa, sem quicar (de frente/costas as patas ainda alternam)
+    pal: { ...FUR_BROWN, i: "#c98aa0", e: "#ffa630", p: "#1a0d00", w: "#ffffff", n: "#c9849a", v: "#a66bff", V: "#7440d0" }
+  },
+  neskau: {
+    head: { rx: 7, ry: 6 }, body: { rx: 7.5, ry: 7 },
+    ear: { out: [8.5, 8.5], tip: [8.5, 1.5], in: [13.5, 5.5] }, earSide: 5.5,
+    tailW: 1.3, tailSit: [-6, -50, -90, -125], legW: 1.2,
+    pattern: "points", eyeY: 10, sleepy: false, acc: "scarf",
+    motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
+    pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
+           i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  }
+};
+
+const N = 32, CX = 15.5;
+const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inR = (r, x, y) => !!r && inEll(x, y, r[0], r[1], r[2], r[3]);
+const sgn = (p, a, b) => (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
+function inTri(p, a, b, c) {
+  const d1 = sgn(p, a, b), d2 = sgn(p, b, c), d3 = sgn(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function shrink(t, k) {
+  const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+  return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+}
+const mirrorPts = t => t.map(([x, y]) => [31 - x, y]);
+const shiftPts = (t, dx, dy) => t.map(([x, y]) => [x + dx, y + dy]);
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const grid = v => [...Array(N)].map(() => Array(N).fill(v));
+
+// formas
+const ell = (cx, cy, rx, ry, part, o = {}) => ({ t: "e", cx, cy, rx, ry, part, ...o });
+const tri = (pts, part, o = {}) => ({ t: "t", pts, part, ...o });
+const cap = (pts, w, part, o = {}) => ({ t: "c", pts, w, part, ...o });
+function hit(s, x, y) {
+  if (s.t === "e") return inEll(x, y, s.cx, s.cy, s.rx, s.ry);
+  if (s.t === "t") return inTri([x, y], ...s.pts);
+  for (let i = 0; i < s.pts.length - 1; i++) if (distSeg([x, y], s.pts[i], s.pts[i + 1]) <= s.w) return true;
+  return false;
+}
+
+// cauda: polilinha a partir da base, cada segmento com um ângulo (graus); "sway" balança mais na ponta
+function tailPts(base, angles, len, sway, phase) {
+  const pts = [base]; let [x, y] = base;
+  angles.forEach((a, i) => {
+    const w = (i + 1) / angles.length;
+    const ang = (a + sway * w * Math.sin(phase - i * 0.8)) * Math.PI / 180;
+    x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+    pts.push([x, y]);
+  });
+  return pts;
+}
+
+/* ----- Poses ----- */
+function faceFront(eyeY, noseY, sleepy) {
+  const f = [];
+  [[10, 11, 12], [19, 20, 21]].forEach(xs => {
+    if (sleepy) {
+      xs.forEach(x => f.push([x, eyeY - 1, "o"]));
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"]);
+    } else {
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"],
+             [xs[0], eyeY + 1, "e"], [xs[1], eyeY + 1, "p"], [xs[2], eyeY + 1, "e"]);
+    }
+  });
+  f.push([15, noseY, "n"], [16, noseY, "n"], [15, noseY + 1, "m"], [16, noseY + 1, "m"], [14, noseY + 2, "m"], [17, noseY + 2, "m"]);
+  return f;
+}
+
+// cabeça de frente (ou de costas, sem rosto)
+function frontHead(C, dy, back) {
+  const earL = shiftPts([C.ear.out, C.ear.tip, C.ear.in], 0, dy), earR = mirrorPts(earL);
+  const s = [tri(earL, "ear"), tri(earR, "ear")];
+  if (!back) s.push(tri(shrink(earL, 0.5), "ear", { overlay: true, tone: "i" }), tri(shrink(earR, 0.5), "ear", { overlay: true, tone: "i" }));
+  s.push(ell(CX, 11 + dy, C.head.rx, C.head.ry, "head"));
+  if (!back) s.push(ell(CX, 14.5 + dy, 3, 2.2, "head", { overlay: true, tone: "l" }));
+  return s;
+}
+
+function poseSit(C, f) {
+  const ph = f * Math.PI / 2;
+  const tail = tailPts([22, 28], C.tailSit, 4.5, 16, ph);
+  return {
+    view: "front", headC: [CX, 11], cut: C.cut, fluffMinY: 9,
+    shapes: [
+      cap(tail, C.tailW, "tail"),
+      ell(CX, 23, C.body.rx, C.body.ry, "body"),
+      ell(CX, 24, C.body.rx * 0.45, 5, "body", { overlay: true, tone: "l" }),
+      ell(12.5, 28.5, 2.2, 1.6, "paw"), ell(18.5, 28.5, 2.2, 1.6, "paw"),
+      ...frontHead(C, 0, false)
+    ],
+    features: faceFront(C.eyeY, 13, C.sleepy),
+    mask: [CX, 13.5, 4.3, 3.6], chest: [CX, 18.5, 9, 2.6], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17], [25, 17]], tag: [15, 18], bow: [21, 7],
+    scarfEnd: [[7, 18], [6, 19], [7, 19], [5, 20], [6, 20], [4, 21], [5, 21]]
+  };
+}
+
+// vista lateral, olhando para a direita (esquerda = espelho)
+function poseSide(C, f, run) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = run && f % 2 === 1 ? -M.bob : 0;
+  const bx = 13.5, by = 20 + bob, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = run ? 24 : 23.5, hy = (run ? 13.5 : 12.5) + bob, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const A = run ? 3.2 * M.stride : 0;
+  const legs = [
+    { sx: shoulder + 0.8, o: 0, far: false }, { sx: shoulder - 0.8, o: 0.7, far: true },
+    { sx: hip - 0.8, o: Math.PI, far: false }, { sx: hip + 0.8, o: Math.PI + 0.7, far: true }
+  ].map(l => {
+    const fx = l.sx + A * Math.cos(ph + l.o) + (run ? 0 : (l.far ? -0.4 : 0.4));
+    const fy = 29 - (run ? Math.max(0, Math.sin(ph + l.o)) * 2.2 * M.lift : 0);
+    const o = l.far ? { far: true } : {};
+    return [cap([[l.sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  });
+  const tail = run
+    ? tailPts([bx - brx + 1.2, by - 1.5], [-170, -155, -140], 3, 12, ph)
+    : tailPts([bx - brx + 1.2, by - 1.5], [-120, -90, -65], 3, 16, ph);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const wave = f % 2;
+  const scarfEnd = run
+    ? [0, 1, 2, 3, 4, 5].flatMap(i => {
+        const x = Math.round(hx - 5 - i), y = Math.round(hy + 3 - i * 0.35 + (i > 2 ? wave : 0));
+        return i < 3 ? [[x, y], [x, y + 1]] : [[x, y]];
+      })
+    : [[hx - 5, hy + 3], [hx - 6, hy + 4], [hx - 5, hy + 4], [hx - 7, hy + 5], [hx - 6, hy + 5]].map(([x, y]) => [Math.round(x), Math.round(y)]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...legs.filter((_, i) => i % 2 === 1).flat(),
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...legs.filter((_, i) => i % 2 === 0).flat(),
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+
+// andando de frente (para baixo) ou de costas (para cima)
+function poseWalk(C, f, back) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = f % 2 === 1 ? -M.bob : 0;
+  const lk = 2 * (M.walkLift ?? M.lift);
+  const liftA = Math.max(0, Math.sin(ph)) * lk, liftB = Math.max(0, -Math.sin(ph)) * lk;
+  const lw = C.legW + 0.3, by = 21 + bob;
+  const leg = (x, y0, lift, o = {}) => [cap([[x, y0], [x, 29 - lift]], lw, "leg", o), ell(x, 29 - lift, 1.8, 1.1, "paw", o)];
+  const nearLegs = [...leg(12.5, by + 2, liftA), ...leg(18.5, by + 2, liftB)];
+  const farLegs = [...leg(9.5, by + 3, liftB, { far: true }), ...leg(21.5, by + 3, liftA, { far: true })];
+  const body = ell(CX, by, C.body.rx * 0.8, 5, "body");
+  let tail, shapes;
+  if (back) {
+    tail = tailPts([CX, 24 + bob], [-90, -70, -40], 3.4, 20, ph);
+    shapes = [...farLegs, body, ...nearLegs, ...frontHead(C, bob, true), cap(tail, C.tailW, "tail")];
+  } else {
+    tail = tailPts([19, 19 + bob], [-30, -70, -100], 3.5, 14, ph);
+    shapes = [...farLegs, cap(tail, C.tailW, "tail"), body,
+      ell(CX, by + 2, C.body.rx * 0.4, 3.5, "body", { overlay: true, tone: "l" }),
+      ...nearLegs, ...frontHead(C, bob, false)];
+  }
+  return {
+    view: back ? "back" : "front", headC: [CX, 11 + bob], fluffMinY: 9 + bob,
+    shapes,
+    features: back ? [] : faceFront(C.eyeY + bob, 13 + bob, C.sleepy),
+    mask: back ? null : [CX, 13.5 + bob, 4.3, 3.6], chest: back ? null : [CX, 18.5 + bob, 9, 2.6],
+    tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17 + bob], [25, 17 + bob]], tag: back ? null : [15, 18 + bob], bow: [21, 7 + bob],
+    scarfEnd: back ? [[15, 19 + bob], [16, 19 + bob], [15, 20 + bob], [16, 21 + bob]]
+                   : [[9, 19 + bob], [9, 20 + bob], [8, 21 + bob], [9, 21 + bob], [8, 22 + bob]]
+  };
+}
+
+/* ----- Salto (spec 005): 5 quadros de lado, olhando para a direita ----- */
+// by/hy = altura do corpo/cabeça no quadro; f/h = pés da frente/de trás [deslocamento x, y do pé]; tail = ângulos da cauda.
+const JUMP_KEYS = [
+  { label: "Agacha",   by: 22.5, hx: 24.5, hy: 15.5, f: [[1.5, 29], [0.5, 29]],  h: [[-1, 29], [0, 29]],     tail: [-165, -155, -145] },
+  { label: "Impulso",  by: 19,   hx: 25,   hy: 11,   f: [[4, 21.5], [3, 22.5]],  h: [[-5, 29], [-4, 28.5]],  tail: [-178, -172, -165] },
+  { label: "Subindo",  by: 18,   hx: 24,   hy: 11.5, f: [[2.5, 23], [1.5, 23.5]], h: [[1.5, 23.5], [2.5, 24]], tail: [-145, -115, -90] },
+  { label: "Descendo", by: 18.5, hx: 24.5, hy: 12.5, f: [[3.5, 27], [2.5, 26.5]], h: [[-3, 25], [-2, 25.5]],  tail: [-165, -140, -115] },
+  { label: "Pouso",    by: 22,   hx: 24,   hy: 15,   f: [[2, 29], [1, 29]],      h: [[0, 29], [1, 29]],       tail: [-155, -145, -135] }
+];
+function poseJump(C, f) {
+  const K = JUMP_KEYS[f], M = C.motion;
+  const amp = M.stride * (0.6 + 0.4 * Math.min(1, M.lift)); // Nezuko estica menos: pulo contido
+  const bx = 13.5, by = K.by, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = K.hx, hy = K.hy, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const leg = (sx, [dx, fy], far) => {
+    const fx = sx + dx * amp, o = far ? { far: true } : {};
+    return [cap([[sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  };
+  const near = [...leg(shoulder + 0.8, K.f[0], false), ...leg(hip - 0.8, K.h[0], false)];
+  const far = [...leg(shoulder - 0.8, K.f[1], true), ...leg(hip + 0.8, K.h[1], true)];
+  const tail = tailPts([bx - brx + 1.2, by - 1.5], K.tail, 3, 6, f);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const air = f >= 1 && f <= 3;
+  const scarfEnd = [0, 1, 2, 3, 4].map(i => [Math.round(hx - 5 - i), Math.round(hy + 3 - (air ? i * 0.5 : -i * 0.3))]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...far,
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...near,
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+const ANIMS = {
+  sit:        { label: "Sentado",  frames: 4, fps: 4,  pose: (C, f) => poseSit(C, f) },
+  stand:      { label: "Em pé",    frames: 4, fps: 4,  pose: (C, f) => poseSide(C, f, false) },
+  run_right:  { label: "Direita",  frames: 4, fps: 10, pose: (C, f) => poseSide(C, f, true) },
+  run_left:   { label: "Esquerda", frames: 4, fps: 10, pose: (C, f) => ({ ...poseSide(C, f, true), mirror: true }) },
+  run_up:     { label: "Cima",     frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, true) },
+  run_down:   { label: "Baixo",    frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, false) },
+  jump_right: { label: "Salto",    frames: 5, fps: 10, pose: (C, f) => poseJump(C, f) },
+  jump_left:  { label: "Salto ←",  frames: 5, fps: 10, pose: (C, f) => ({ ...poseJump(C, f), mirror: true }) }
+};
+
+/* ----- Padrões de pelagem ----- */
+const PATTERNS = {
+  tabby(x, y, k, c, P) {
+    if (c !== "b") return c;
+    const [hx, hy] = P.headC;
+    if (k === "body") {
+      if (P.view === "side") return (x + (y >> 2)) % 3 === 0 ? "d" : c;
+      if (P.view === "back" && (x === 15 || x === 16)) return "d";
+      return (y + Math.round(Math.abs(x - CX) / 3)) % 3 === 0 ? "d" : c;
+    }
+    if (k === "leg") return y % 3 === 0 ? "d" : c;
+    if (k === "tail") return (x + y) % 3 === 0 ? "d" : c;
+    if (k === "head") {
+      if (P.view === "front") {
+        const rx = x - Math.round(hx - CX), ry = y - Math.round(hy - 11);
+        const M = [[13, 8], [14, 7], [15, 8], [16, 8], [17, 7], [18, 8], [15, 6], [16, 6]];
+        if (M.some(([a, b]) => a === rx && b === ry)) return "d";
+        if ((ry === 12 || ry === 14) && (rx <= 10 || rx >= 21)) return "d";
+      } else if (P.view === "back") {
+        if (y < hy + 2 && Math.abs(x - hx) < 4 && (y - Math.round(hy)) % 2 === 0) return "d";
+      } else {
+        if (y < hy - 1 && (x + y) % 3 === 0) return "d";
+        if (y === Math.round(hy + 1) && x < hx - 1 && x > hx - 4) return "d";
+      }
+    }
+    return c;
+  },
+  ruff(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if ((k === "body" || k === "head") && inR(P.chest, x, y)) return "l";  // juba creme
+    if (k === "tail" && inR(P.tailTip, x, y)) return "d";
+    return c;
+  },
+  points(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
+    if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
+    return c;
+  }
+};
+
+/* ----- Acessórios ----- */
+const NECK_PARTS = new Set(["head", "body"]);
+function band(part, a, b, w, fn) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (NECK_PARTS.has(part[y][x]) && distSeg([x, y], a, b) <= w) fn(x, y);
+}
+const ACCESSORIES = {
+  collar(g, part, P) {
+    band(part, P.neck[0], P.neck[1], 0.55, (x, y) => { g[y][x] = "c"; });
+    if (P.tag) { const [tx, ty] = P.tag; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy]) => { g[ty + dy][tx + dx] = "g"; }); }
+  },
+  bow(g, part, P) {
+    const [cx, cy] = P.bow;
+    [[-2, -1], [-2, 0], [-2, 1], [-1, 0], [1, 0], [2, -1], [2, 0], [2, 1]].forEach(([dx, dy]) => { g[cy + dy][cx + dx] = "v"; });
+    g[cy][cx] = "V";
+  },
+  scarf(g, part, P) {
+    const a = shiftPts(P.neck, 0.5, 0.5);
+    const inBand = new Set();
+    band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
+    inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
+    P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  }
+};
+
+/* ----- Renderização ----- */
+const SHADE = { b: "s", d: "D", l: "L" };
+function buildSprite(C, P) {
+  const part = grid(null), tone = grid(null), far = grid(false);
+  for (let y = 0; y < 30; y++) for (let x = 1; x < 31; x++) {
+    for (const s of P.shapes) {
+      if (!hit(s, x, y)) continue;
+      if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
+      part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
+    }
+  }
+  (P.cut || []).forEach(([x, y]) => { part[y][x] = null; });
+
+  // pelo fofo (persa): expande a silhueta de forma irregular
+  if (C.fluff) {
+    const add = [];
+    for (let y = Math.max(1, P.fluffMinY); y < 30; y++) for (let x = 1; x < 31; x++) {
+      if (part[y][x]) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [part[y + dy]?.[x + dx], far[y + dy]?.[x + dx]]).find(v => v[0]);
+      // patas ficam sem pelo extra para o passo continuar visível
+      if (nb && !["ear", "leg", "paw"].includes(nb[0]) && (x * 13 + y * 7) % 5 < 3) add.push([x, y, nb[0], nb[1]]);
+    }
+    add.forEach(([x, y, k, fr]) => { part[y][x] = k; far[y][x] = fr; });
+  }
+
+  const code = grid(null);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = part[y][x]; if (!k) continue;
+    let c = PATTERNS[C.pattern](x, y, k, tone[y][x] || "b", P);
+    if (far[y][x]) c = SHADE[c] || c;
+    code[y][x] = c;
+  }
+
+  // sombreamento: luz vindo de cima/esquerda
+  const out = code.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = code[y][x], k = part[y][x]; if (!c || !SHADE[c]) continue;
+    const up = part[y - 1]?.[x];
+    const edge = !part[y][x + 1] || !part[y + 1]?.[x];
+    const chin = k !== "head" && k !== "ear" && up === "head";
+    const legTop = (k === "leg" || k === "paw") && up === "body";
+    const tailEdge = k === "body" && part[y][x + 1] === "tail";
+    if (edge || chin || legTop || tailEdge) out[y][x] = SHADE[c];
+  }
+
+  P.features.forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
+  ACCESSORIES[C.acc](out, part, P);
+
+  // contorno
+  let fin = out.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (out[y][x]) continue;
+    let near = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) near = true;
+    if (near) fin[y][x] = "o";
+  }
+  if (P.mirror) fin = fin.map(r => r.slice().reverse());
+  return fin;
+}
+
+function drawSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(ox, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = grid[y][x]; if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+// todas as animações de todos os personagens, pré-calculadas
+const FRAMES = Object.fromEntries(Object.entries(CHARS).map(([id, C]) => [id,
+  Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(C, A.pose(C, f)))]))
+]));
+
+
+
+/* ---------- Mobs: sprites 32x32 gerados por código (spec 007) ----------
+ * Barata de lado, olhando para a direita; a esquerda é o espelho.
+ * Saída: MOB_FRAMES[id][anim] = lista de grades 32x32 com chaves da paleta (ou null).
+ * Usado pelo preview da spec 007 e pelo scripts/export-sprites.mjs (mesma pasta pai).
+ */
+const MOB_N = 32;
+
+const MOB_PAL = {
+  barata: {
+    o: "#160c07", // contorno
+    d: "#3e2214", // carapaça escura
+    m: "#6b3a1f", // carapaça
+    l: "#9a5a2e", // carapaça clara
+    h: "#d9a066", // brilho
+    p: "#d8b47c", // faixa clara do escudo
+    w: "#2a160c", // emenda das asas
+    k: "#4a2814", // cabeça
+    e: "#050302", // olho
+    g: "#2b1a10", // pernas
+    G: "#1a0f08", // pernas do outro lado
+    a: "#6e4126", // antena
+    A: "#3a2215", // antena do outro lado
+    b: "#b07a4c", // barriga (de costas)
+    f: "#f2ecff"  // piscando (dano)
+  }
+};
+
+function mobBlank() { return Array.from({ length: MOB_N }, () => Array(MOB_N).fill(null)); }
+function mobPut(g, x, y, c) {
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && x < MOB_N && y >= 0 && y < MOB_N) g[y][x] = c;
+}
+function mobLine(g, x0, y0, x1, y1, c) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2));
+  for (let i = 0; i <= n; i++) mobPut(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+}
+/** Elipse girada; shade(nx, ny) escolhe a cor pela posição normalizada (-1 a 1). */
+function mobEllipse(g, cx, cy, rx, ry, rot, shade) {
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const px = x + 0.5 - cx, py = y + 0.5 - cy;
+    const lx = px * cs + py * sn, ly = -px * sn + py * cs;
+    const nx = lx / rx, ny = ly / ry;
+    if (nx * nx + ny * ny <= 1) g[y][x] = shade(nx, ny);
+  }
+}
+/** Contorno por dentro: pixel do corpo com vizinho vazio vira contorno. */
+function mobOutline(g, body) {
+  const edge = [];
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    if (!body.has(g[y][x])) continue;
+    const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !(g[y + dy] && g[y + dy][x + dx]));
+    if (out) edge.push([x, y]);
+  }
+  for (const [x, y] of edge) g[y][x] = "o";
+}
+
+/* Pose da barata:
+ * tilt (rad, negativo = frente para cima), dy, headDx, mand (0 fechada, 1, 2 aberta),
+ * ant/antFar (ângulo da base em graus, 0 = frente, negativo = para cima), bend (curva por segmento),
+ * legs(i, far) -> { swing, lift }, flash */
+function roachGrid(P) {
+  const g = mobBlank();
+  const pivot = [8, 28.5];
+  const OX = -2.5; // corpo um pouco à esquerda: sobra espaço para as antenas
+  const T = (x, y) => {
+    const dx = x - pivot[0], dy = y - pivot[1], c = Math.cos(P.tilt || 0), s = Math.sin(P.tilt || 0);
+    return [pivot[0] + dx * c - dy * s + OX, pivot[1] + dx * s + dy * c + (P.dy || 0)];
+  };
+  const legs = P.legs || (() => ({ swing: 0, lift: 0 }));
+  const hips = [20.5, 16, 11], reach = [6.5, 1.5, -7.5], knee = [1.2, 0.2, -1.6];
+  const drawLegs = (far) => legs && hips.forEach((hx, i) => {
+    const { swing, lift } = legs(i, far);
+    const [x0, y0] = T(hx + (far ? 1.4 : 0), far ? 25.4 : 26.4);
+    const fx = hx + (far ? 1.4 : 0) + reach[i] + swing + OX, fy = (far ? 28.7 : 29.7) - lift;
+    const kx = (x0 + fx) / 2 + knee[i], ky = Math.min(y0, fy) - 2.2;
+    mobLine(g, x0, y0, kx, ky, far ? "G" : "g");
+    mobLine(g, kx, ky, fx, fy, far ? "G" : "g");
+  });
+  const antenna = (base, ang, bend, c) => {
+    let [x, y] = base, a = ang;
+    for (let i = 0; i < 7; i++) {
+      const nx = x + Math.cos(a * Math.PI / 180) * 1.9, ny = y + Math.sin(a * Math.PI / 180) * 1.9;
+      mobLine(g, x, y, nx, ny, c); x = nx; y = ny; a += bend;
+    }
+  };
+  const hd = P.headDx || 0;
+
+  drawLegs(true);
+  antenna(T(26.6 + hd, 23.6), (P.antFar ?? P.ant) + 10, P.bend, "A");
+
+  const body = new Set(["d", "m", "l", "h", "p", "k", "w"]);
+  const [bx, by] = T(14, 24.2);
+  mobEllipse(g, bx, by, 9.6, 4.3, P.tilt || 0, (nx, ny) =>
+    Math.abs(ny + 0.25) < 0.07 && nx < 0.7 && nx > -0.8 ? "w" : ny < -0.5 ? (nx > -0.3 && nx < 0.45 ? "h" : "l") : ny < 0.15 ? "m" : "d");
+  const [px, py] = T(22.4, 23.3);
+  mobEllipse(g, px, py, 3.9, 3.3, P.tilt || 0, (nx, ny) => (Math.hypot(nx, ny) > 0.6 && ny < 0.45 ? "p" : ny > 0.4 ? "m" : "d"));
+  const [hx, hy] = T(26.3 + hd, 25.6);
+  mobEllipse(g, hx, hy, 2.2, 2.5, P.tilt || 0, () => "k");
+  mobOutline(g, body);
+  const [ex, ey] = T(26.9 + hd, 24.6);
+  mobPut(g, ex, ey, "e");
+  if (P.mand) {
+    const [mx, my] = T(28.6 + hd, 26.6);
+    mobPut(g, mx, my, "o");
+    if (P.mand > 1) { mobPut(g, mx + 0.8, my - 0.9, "o"); mobPut(g, mx + 0.8, my + 0.9, "o"); }
+  }
+  const [cx, cy] = T(4.6, 23.4);
+  mobLine(g, cx, cy, cx - 1.8, cy - 1, "g");
+
+  drawLegs(false);
+  antenna(T(27.6 + hd, 23.8), P.ant, P.bend, "a");
+
+  if (P.flash) for (const row of g) row.forEach((c, x) => { if (c && c !== "e") row[x] = "f"; });
+  return g;
+}
+
+/** Barata de costas, pernas para cima mexendo. */
+function roachDead(f) {
+  const g = mobBlank();
+  const body = new Set(["d", "m", "l", "b", "k", "p"]);
+  mobEllipse(g, 15, 26, 9.6, 4, 0, (nx, ny) => (ny < 0.1 ? (Math.floor((nx + 1) * 5) % 2 ? "b" : "l") : "d"));
+  mobEllipse(g, 24, 26.5, 3.6, 3, 0, (nx, ny) => (ny < 0 ? "p" : "d"));
+  mobEllipse(g, 27.6, 27, 2, 2.2, 0, () => "k");
+  mobOutline(g, body);
+  const w = [0, 1, 0, -1][f % 4];
+  [[20, 1], [15, -1], [10, 1]].forEach(([x, s], i) => {
+    const kx = x + (i - 1) * 1.5 + s * w, ky = 18.5;
+    mobLine(g, x, 22.5, kx, ky, "g");
+    mobLine(g, kx, ky, kx + (i - 1) * 1.6 - s * w, 16 + (i % 2), "g");
+    mobLine(g, x + 1.5, 22.5, kx + 1.5, ky + 0.5, "G");
+  });
+  mobLine(g, 29, 26, 31, 28.5, "a");
+  mobLine(g, 29, 27, 31, 30, "A");
+  return g;
+}
+
+const tripod = (f) => (i, far) => {
+  const phase = f * Math.PI / 2 + ((i % 2 === 0) !== far ? 0 : Math.PI);
+  return { swing: 2.2 * Math.sin(phase), lift: Math.max(0, Math.cos(phase)) * 1.3 };
+};
+
+const MOB_ANIMS = {
+  barata: {
+    idle:    { label: "Parada",    frames: 4, fps: 6,  pose: f => roachGrid({ ant: -74 + 8 * Math.sin(f * Math.PI / 2), antFar: -66 + 8 * Math.cos(f * Math.PI / 2), bend: 7 }) },
+    run:     { label: "Correndo",  frames: 4, fps: 14, pose: f => roachGrid({ ant: -58 + (f % 2) * 5, antFar: -50, bend: 5, legs: tripod(f) }) },
+    windup:  { label: "Empinando", frames: 4, fps: 12, pose: f => roachGrid({ tilt: -0.2, ant: f % 2 ? -92 : -62, antFar: f % 2 ? -64 : -90, bend: 7, mand: 1,
+                                                                              legs: (i) => ({ swing: i === 0 ? 1.5 : 0, lift: i === 0 ? 2.2 : 0 }) }) },
+    charge:  { label: "Investida", frames: 2, fps: 16, pose: f => roachGrid({ tilt: 0.05, dy: 0.5, ant: -172, antFar: -176, bend: 2,
+                                                                              legs: (i) => ({ swing: f ? -3.2 : -1.6, lift: 0 }) }) },
+    bite:    { label: "Mordida",   frames: 3, fps: 12, pose: f => roachGrid({ tilt: 0.04, headDx: [1, 2, 0.5][f], mand: [1, 2, 1][f], ant: -66, bend: 7 }) },
+    hurt:    { label: "Dano",      frames: 2, fps: 12, pose: f => roachGrid({ ant: -84, bend: 5, flash: f === 0 }) },
+    dead:    { label: "Derrotada", frames: 4, fps: 8,  pose: f => roachDead(f) }
+  }
+};
+
+const mirrorGrid = (g) => g.map(row => [...row].reverse());
+
+/** MOB_FRAMES[id][anim_right|anim_left] = quadros. */
+const MOB_FRAMES = {};
+for (const [id, anims] of Object.entries(MOB_ANIMS)) {
+  MOB_FRAMES[id] = {};
+  for (const [a, A] of Object.entries(anims)) {
+    const frames = [...Array(A.frames)].map((_, f) => A.pose(f));
+    MOB_FRAMES[id][`${a}_right`] = frames;
+    MOB_FRAMES[id][`${a}_left`] = frames.map(mirrorGrid);
+  }
+}
+
+function drawMobSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  if (!ox) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const c = grid[y][x];
+    if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+
+/*
+ * Gerador da arte da sala (spec 008): chão, paredes, aberturas, móveis, estados quebrados e itens em pixel art,
+ * desenhados em canvas. O mesmo código desenha o preview da spec e as texturas do jogo (src/game/houseArt.ts).
+ * Entrada: HOUSE (src/data/house.json). Vista de cima em 3/4: o "pé" de cada coisa fica no chão e o que tem
+ * altura z é desenhado z px acima. Um móvel é um bloco: tampo (subido z px) + frente (z px de altura).
+ */
+const HT = HOUSE.tile;
+const HW = HOUSE.size.w * HT, HH = HOUSE.size.h * HT;
+
+const HC = {
+  floorA: "#f3f0f8", floorB: "#ebe7f2", floorC: "#e4dfee", grout: "#d2cce0", shine: "#ffffff",
+  wall: "#b3abd1", wallD: "#9d94c0", wallTop: "#4a4370", wallEdge: "#5f5788", board: "#f2ecff", boardD: "#cfc8e2",
+  out: "#2a2540", shadow: "rgba(42, 37, 64, 0.14)", shadowD: "rgba(42, 37, 64, 0.32)",
+  wood: "#b07a4c", woodD: "#8a5a36", woodDD: "#5e3b22", woodL: "#d29a64",
+  white: "#f2ecff", glass: "#9fd8ff", glassL: "#d8f1ff",
+  sofa: "#3f7a8c", sofaD: "#2f5f6e", sofaDD: "#1f4250", sofaL: "#5fa0b2",
+  carpet: "#c9b28d", carpetD: "#a38c68", carpetL: "#e3cfa8", hole: "#2a1d14",
+  tv: "#2b2938", tvD: "#1b1a24", tvL: "#454358",
+  leaf: "#2d6a4a", leafD: "#1f4a35", leafL: "#4f9a6c", leafLL: "#79c48e", pot: "#c4683f", potD: "#9c4f2e", potL: "#e08a5c", dirt: "#4a3222",
+  tileR: "#d9534f", tileW: "#f4efe6", grade: "#f2ecff",
+  shoe1: "#e85d75", shoe2: "#3a7bd5", shoe3: "#f5a623", shoe4: "#55546a", sole: "#f2ecff",
+};
+
+function hrng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hr = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const hOpening = (id) => HOUSE.openings.find(o => o.id === id);
+
+/* ---------- Chão e paredes ---------- */
+function drawRoom(ctx) {
+  const r = hrng(8);
+  const F = HOUSE.floor;
+  // Porcelanato branco 64x64 com rejunte e brilho
+  for (let y = F.y * HT; y < (F.y + F.h) * HT; y += 64)
+    for (let x = F.x * HT; x < (F.x + F.w) * HT; x += 64) {
+      const v = r();
+      hr(ctx, x, y, 64, 64, HC.grout);
+      hr(ctx, x + 1, y + 1, 63, 63, v < 0.45 ? HC.floorA : v < 0.85 ? HC.floorB : HC.floorC);
+      if (r() < 0.35) { const sx = x + 8 + Math.floor(r() * 36); const sy = y + 8 + Math.floor(r() * 36); for (let i = 0; i < 5; i++) hr(ctx, sx + i, sy + i, 1, 1, HC.shine); }
+    }
+  // Sombra de contato junto às paredes
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = `rgba(42, 37, 64, ${0.13 - i * 0.02})`;
+    ctx.fillRect(F.x * HT, F.y * HT + i, F.w * HT, 1);
+    ctx.fillRect(F.x * HT + i, F.y * HT, 1, F.h * HT);
+    ctx.fillRect((F.x + F.w) * HT - 1 - i, F.y * HT, 1, F.h * HT);
+  }
+
+  // Parede de cima (face visível, 3 tiles)
+  hr(ctx, 0, 0, HW, 3 * HT, HC.wall);
+  for (let x = 0; x < HW; x += 6) hr(ctx, x, 8, 1, 74, HC.wallD);
+  hr(ctx, 0, 0, HW, 8, HC.wallTop);
+  hr(ctx, 0, 7, HW, 1, HC.wallEdge);
+  hr(ctx, 0, 84, HW, 12, HC.board);
+  hr(ctx, 0, 84, HW, 1, HC.boardD);
+  hr(ctx, 0, 95, HW, 1, HC.boardD);
+  // Quadro em cima da mesa e tomada
+  hr(ctx, 20 * HT, 20, 6 * HT, 48, HC.woodDD);
+  hr(ctx, 20 * HT + 4, 24, 6 * HT - 8, 40, "#ffd166");
+  hr(ctx, 20 * HT + 4, 48, 6 * HT - 8, 16, "#5fae7a");
+  for (let i = 0; i < 3; i++) hr(ctx, 20 * HT + 40 + i * 50, 36, 18, 12, "#f2ecff");
+  hr(ctx, 33 * HT, 70, 8, 10, HC.board); hr(ctx, 33 * HT + 2, 73, 1, 3, HC.out); hr(ctx, 33 * HT + 5, 73, 1, 3, HC.out);
+  // Interruptor ao lado da porta
+  hr(ctx, 11 * HT, 44, 8, 12, HC.board); hr(ctx, 11 * HT + 3, 47, 2, 5, HC.boardD);
+
+  // Paredes laterais e de baixo (vistas de cima: só a espessura)
+  const sideWall = (x, y, w, h) => { hr(ctx, x, y, w, h, HC.wallTop); };
+  sideWall(0, 3 * HT, HT, HH - 3 * HT);
+  sideWall(HW - HT, 3 * HT, HT, HH - 3 * HT);
+  sideWall(0, HH - HT, HW, HT);
+  hr(ctx, HT - 3, 3 * HT, 3, HH - 4 * HT, HC.wallEdge);
+  hr(ctx, HW - HT, 3 * HT, 3, HH - 4 * HT, HC.wallEdge);
+  hr(ctx, HT, HH - HT, HW - 2 * HT, 3, HC.wallEdge);
+
+  // Porta da cozinha: piso de cozinha no vão e a grade
+  const k = hOpening("cozinha");
+  for (let y = k.from * HT; y < k.to * HT; y += 8) for (let x = 0; x < HT; x += 8) hr(ctx, x, y, 8, 8, ((x + y) / 8) % 2 ? HC.tileR : HC.tileW);
+  hr(ctx, HT - 4, k.from * HT, 4, (k.to - k.from) * HT, HC.grade);
+  for (let y = k.from * HT + 4; y < k.to * HT; y += 9) hr(ctx, HT - 12, y, 12, 2, HC.grade);
+  hr(ctx, 0, k.from * HT - 3, HT + 2, 3, HC.board); hr(ctx, 0, k.to * HT, HT + 2, 3, HC.board);
+
+  // Janela: vidro na espessura da parede, batente e cortinas
+  const j = hOpening("janela");
+  hr(ctx, HW - HT, j.from * HT, HT, (j.to - j.from) * HT, HC.white);
+  hr(ctx, HW - HT + 6, j.from * HT + 4, HT - 12, (j.to - j.from) * HT - 8, HC.glass);
+  for (let y = j.from * HT + 10; y < j.to * HT - 10; y += 22) hr(ctx, HW - HT + 9, y, 6, 2, HC.glassL);
+  hr(ctx, HW - HT + 6, ((j.from + j.to) / 2) * HT - 1, HT - 12, 3, HC.white);
+  for (const y0 of [j.from * HT - 10, j.to * HT - 14]) { hr(ctx, HW - HT - 2, y0, 10, 24, "#e85d75"); for (let i = 0; i < 24; i += 4) hr(ctx, HW - HT, y0 + i, 6, 1, "#b8435a"); }
+
+  // Corredor: porta fechada e luz passando por baixo
+  const c = hOpening("corredor");
+  hr(ctx, c.from * HT, HH - HT, (c.to - c.from) * HT, HT, HC.woodD);
+  hr(ctx, c.from * HT, HH - HT, (c.to - c.from) * HT, 4, HC.woodL);
+  hr(ctx, c.from * HT - 4, HH - HT, 4, HT, HC.board); hr(ctx, c.to * HT, HH - HT, 4, HT, HC.board);
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = `rgba(255, 209, 102, ${0.22 - i * 0.02})`; ctx.fillRect(c.from * HT + 6, HH - HT - 1 - i, (c.to - c.from) * HT - 12, 1); }
+
+  // Batente da porta de entrada (a folha é desenhada por drawDoor)
+  const p = hOpening("porta");
+  hr(ctx, p.from * HT - 6, 10, 6, 86, HC.board); hr(ctx, p.to * HT, 10, 6, 86, HC.board); hr(ctx, p.from * HT - 6, 8, (p.to - p.from) * HT + 12, 6, HC.board);
+  hr(ctx, p.from * HT, 14, (p.to - p.from) * HT, 82, "#1b1a24");
+}
+
+/** Folha da porta. a = 0 fechada (na parede), 1 aberta (90°, rente à sapateira). */
+function drawDoor(ctx, a) {
+  const p = hOpening("porta");
+  const x0 = p.from * HT, w = (p.to - p.from) * HT;
+  if (a <= 0.001) {
+    hr(ctx, x0, 14, w, 82, HC.wood);
+    hr(ctx, x0 + 8, 22, w - 16, 28, HC.woodD); hr(ctx, x0 + 10, 24, w - 20, 24, HC.woodL);
+    hr(ctx, x0 + 8, 56, w - 16, 32, HC.woodD); hr(ctx, x0 + 10, 58, w - 20, 28, HC.woodL);
+    hr(ctx, x0 + w - 16, 52, 8, 4, "#ffd166");
+    return;
+  }
+  // Vão escuro com o lado de fora e a folha vista de cima, girando na dobradiça
+  hr(ctx, x0, 14, w, 82, "#3b3555");
+  hr(ctx, x0, 60, w, 36, "#5b5480");
+  const ang = a * Math.PI / 2;
+  const hx = x0, hy = 3 * HT;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(ang);
+  hr(ctx, 0, -3, w, 7, HC.woodD);
+  hr(ctx, 0, -3, w, 2, HC.woodL);
+  hr(ctx, w - 14, 4, 6, 3, "#ffd166");
+  ctx.restore();
+}
+
+/* ---------- Móveis ---------- */
+// Cada móvel vira um canvas. Origem do canvas = canto do retângulo no chão, subido zMax px; mais 6 px de sombra.
+const SH = 6;
+
+/** Bloco: tampo z px acima do chão e frente de z px. (x, y, w, h) no chão, em px locais. */
+function block(ctx, zMax, x, y, w, h, z, top, front, edge = HC.out) {
+  const oy = zMax;
+  hr(ctx, x, oy + y + h - z, w, z, front);
+  hr(ctx, x, oy + y - z, w, h, top);
+  hr(ctx, x, oy + y - z, w, 1, edge); hr(ctx, x, oy + y - z, 1, h + z, edge); hr(ctx, x + w - 1, oy + y - z, 1, h + z, edge);
+  hr(ctx, x, oy + y + h - z, w, 1, edge); hr(ctx, x, oy + y + h - 1, w, 1, edge);
+}
+function dropShadow(ctx, zMax, x, y, w, h) { hr(ctx, x + SH - 2, zMax + y + 3, w, h, HC.shadow); }
+
+function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+const FURN_DRAW = {
+  sapateira(f) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, z = HOUSE.levels[1].z;
+    const c = newCanvas(w + SH, h + z + SH), ctx = c.getContext("2d");
+    dropShadow(ctx, z, 0, 0, w, h);
+    block(ctx, z, 0, 0, w, h, z, HC.wood, HC.woodD);
+    // Tampo com veios e as prateleiras abertas na lateral (pares de sapato espiando)
+    const r = hrng(21);
+    for (let y = 6; y < h - 4; y += 9) hr(ctx, 4 + Math.floor(r() * 30), z + y - z, 30 + Math.floor(r() * 40), 1, HC.woodL);
+    const shoes = [HC.shoe1, HC.shoe2, HC.shoe3, HC.shoe4];
+    for (let y = 10, i = 0; y < h - 24; y += 26, i++) {
+      const col = shoes[i % 4];
+      hr(ctx, w - 14, y + 4, 12, 7, col); hr(ctx, w - 14, y + 11, 12, 2, HC.sole);
+      hr(ctx, w - 14, y + 14, 12, 7, col); hr(ctx, w - 14, y + 21, 12, 2, HC.sole);
+    }
+    hr(ctx, w - 16, 0, 2, h, HC.woodDD);
+    // Os chinelos em cima (estoque da rodada) são desenhados à parte
+    // Portinhas na frente
+    hr(ctx, 6, z + h - z + 5, w / 2 - 8, z - 10, HC.woodL); hr(ctx, w / 2 + 2, z + h - z + 5, w / 2 - 8, z - 10, HC.woodL);
+    return { c, oy: -z };
+  },
+
+  mesa(f) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, z = 30;
+    const c = newCanvas(w + SH, h + z + SH), ctx = c.getContext("2d");
+    // Sombra embaixo da mesa (a parte do chão que aparece entre as pernas)
+    hr(ctx, 6, z + h - z, w - 12, z, "rgba(42, 37, 64, 0.22)");
+    // Pernas
+    for (const lx of [6, w - 14]) { hr(ctx, lx, z + h - z, 8, z, HC.woodDD); hr(ctx, lx, z + h - z, 2, z, HC.woodD); }
+    for (const lx of [6, w - 14]) hr(ctx, lx, z - z + 4, 8, 6, HC.woodDD);
+    // Tampo e borda
+    hr(ctx, 0, 0, w, h, HC.wood);
+    const r = hrng(13);
+    for (let y = 4; y < h - 2; y += 5) hr(ctx, Math.floor(r() * w * 0.6), y, 40 + Math.floor(r() * w * 0.4), 1, r() > 0.5 ? HC.woodL : HC.woodD);
+    hr(ctx, 0, h, w, 6, HC.woodD);
+    hr(ctx, 0, 0, w, 1, HC.out); hr(ctx, 0, 0, 1, h + 6, HC.out); hr(ctx, w - 1, 0, 1, h + 6, HC.out); hr(ctx, 0, h + 6, w, 1, HC.out);
+    // Toalhinha e fruteira
+    hr(ctx, w / 2 - 120, h / 2 - 36, 240, 72, "#f2ecff");
+    for (let x = w / 2 - 120; x < w / 2 + 120; x += 8) hr(ctx, x, h / 2 - 36, 4, 72, "#ffe0e6");
+    const fx = w / 2 + 60, fy = h / 2 - 2;
+    hr(ctx, fx - 22, fy - 8, 44, 16, HC.woodDD);
+    [["#f5a623", -14], ["#5fd38d", -2], ["#e85d75", 10], ["#f5a623", 2]].forEach(([col, dx], i) => hr(ctx, fx + dx - 6, fy - 14 + (i > 2 ? 4 : 0), 12, 11, col));
+    return { c, oy: -z };
+  },
+
+  cadeira(f, back) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, z = 16, bz = 24;
+    const zMax = z + bz;
+    const c = newCanvas(w + SH, h + zMax + SH), ctx = c.getContext("2d");
+    dropShadow(ctx, zMax, 4, 4, w - 8, h - 8);
+    const legs = (y) => { for (const lx of [8, w - 14]) hr(ctx, lx, zMax + y - z, 6, z, HC.woodDD); };
+    legs(h - 6);
+    // Encosto atrás (norte) para as cadeiras de cima
+    const backrest = (y) => {
+      for (const lx of [10, w - 16]) hr(ctx, lx, zMax + y - z - bz, 6, bz, HC.woodD);
+      hr(ctx, 10, zMax + y - z - bz, w - 20, 7, HC.wood); hr(ctx, 10, zMax + y - z - bz, w - 20, 1, HC.out);
+      hr(ctx, 10, zMax + y - z - bz + 12, w - 20, 4, HC.wood);
+    };
+    if (back === "n") backrest(8);
+    block(ctx, zMax, 4, 4, w - 8, h - 8, z, HC.woodL, HC.woodD);
+    hr(ctx, 14, zMax + 14 - z, w - 28, h - 28, "#e85d75");
+    hr(ctx, 14, zMax + 14 - z, w - 28, 2, "#ff8aa0");
+    if (back === "s") backrest(h - 2);
+    return { c, oy: -zMax };
+  },
+
+  sofa(f) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, zb = 30, zs = 16, za = 22;
+    const c = newCanvas(w + SH, h + zb + SH), ctx = c.getContext("2d");
+    const bh = 1.5 * HT;
+    block(ctx, zb, 0, 0, w, bh, zb, HC.sofa, HC.sofaD);
+    for (let x = 0; x < w; x += w / 3) hr(ctx, x + 8, zb - zb + 6, w / 3 - 16, bh - 12, HC.sofaL);
+    block(ctx, zb, 0, bh, w, h - bh, zs, HC.sofa, HC.sofaD);
+    // Três almofadas do assento e a fresta escura embaixo
+    for (let i = 0; i < 3; i++) {
+      const x = 34 + i * ((w - 68) / 3);
+      hr(ctx, x, zb + bh - zs + 4, (w - 68) / 3 - 4, h - bh - 10, HC.sofaL);
+      hr(ctx, x, zb + bh - zs + 4, (w - 68) / 3 - 4, 2, "#8fc6d4");
+      hr(ctx, x + 4, zb + h - zs - 10, (w - 68) / 3 - 12, 3, HC.sofaD);
+    }
+    hr(ctx, 1, zb + h - 6, w - 2, 5, HC.sofaDD);
+    // Braços
+    for (const ax of [0, w - 30]) block(ctx, zb, ax, bh - 6, 30, h - bh + 6, za, HC.sofaD, HC.sofaDD);
+    return { c, oy: -zb };
+  },
+
+  toca(f) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, z = 30;
+    const c = newCanvas(w + SH, h + z + SH), ctx = c.getContext("2d");
+    dropShadow(ctx, z, 0, 0, w, h);
+    block(ctx, z, 0, 0, w, h, z, HC.carpet, HC.carpetD);
+    const r = hrng(31);
+    for (let i = 0; i < 140; i++) hr(ctx, Math.floor(r() * (w - 4)) + 2, Math.floor(r() * (h - 4)) + 2, 2, 1, r() > 0.5 ? HC.carpetL : HC.carpetD);
+    // Caminha redonda em cima
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const d = Math.hypot((x - w / 2) / (w / 2 - 14), (y - h / 2) / (h / 2 - 14));
+      if (d < 1 && d > 0.72) hr(ctx, x, y, 1, 1, "#e85d75");
+      else if (d <= 0.72) hr(ctx, x, y, 1, 1, "#ffb3c1");
+    }
+    // Entrada redonda na frente
+    for (let y = 0; y < z; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - w / 2, (y - z) * 1.3) < 24) hr(ctx, x, h + y, 1, 1, HC.hole);
+    // Poste de sisal no canto
+    hr(ctx, w - 18, h - 40, 12, 40, "#d8c08a"); for (let y = h - 40; y < h; y += 4) hr(ctx, w - 18, y, 12, 1, "#a38c68");
+    return { c, oy: -z };
+  },
+
+  rack(f) {
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, z = 16;
+    const tv = HOUSE.furniture.find(x => x.id === "rack").tv;
+    const c = newCanvas(w + SH, h + z + SH), ctx = c.getContext("2d");
+    dropShadow(ctx, z, 0, 0, w, h);
+    block(ctx, z, 0, 0, w, h, z, HC.wood, HC.woodD);
+    // Aberturas dos nichos (do lado do sofá)
+    for (let i = 0; i < 4; i++) hr(ctx, 12 + i * (w - 24) / 4, 2, (w - 24) / 4 - 10, 8, HC.woodDD);
+    const r = hrng(41);
+    for (let y = 14; y < h - 6; y += 6) hr(ctx, Math.floor(r() * w * 0.5), y, 50 + Math.floor(r() * w * 0.4), 1, HC.woodL);
+    // Faixa de fios e tomadas atrás da TV
+    hr(ctx, 0, (4 * HT), w, 2 * HT - z, HC.woodD);
+    for (let x = 20; x < w - 20; x += 37) hr(ctx, x, 4 * HT + 6, 2, 2 * HT - z - 10, HC.tvD);
+    // TV de costas para a câmera, tela virada para o sofá: canvas à parte, desenhado na frente de quem está no rack
+    const tw = tv[2] * HT, th = tv[3] * HT, tz = 62;
+    const tc = newCanvas(tw, th + tz), t = tc.getContext("2d");
+    hr(t, tw / 2 - 30, th + tz - 8, 60, 8, HC.tvD);
+    hr(t, 0, 0, tw, th, HC.tvL);
+    hr(t, 0, th, tw, tz - 8, HC.tv);
+    for (let x = 40; x < tw - 40; x += 10) hr(t, x, th + 12, 4, 20, HC.tvD);
+    hr(t, 0, 0, tw, 1, HC.out); hr(t, 0, 0, 1, th + tz - 8, HC.out); hr(t, tw - 1, 0, 1, th + tz - 8, HC.out); hr(t, 0, th + tz - 9, tw, 1, HC.out);
+    return { c, oy: -z, tv: { c: tc, x: tv[0] * HT, y: tv[1] * HT - z - tz + 8, sortY: (tv[1] + tv[3]) * HT } };
+  },
+
+  planta(f) {
+    const [cx, cy, rad] = f.circle, [px, py, pr] = f.pot;
+    const w = f.rect[2] * HT, h = f.rect[3] * HT, zl = 60;
+    const c = newCanvas(w + SH, h + zl + SH), ctx = c.getContext("2d");
+    const ox = f.rect[0] * HT, oy = f.rect[1] * HT - zl;
+    const P = (x, y) => [x * HT - ox, y * HT - oy];
+    // Vaso de barro
+    const [vx, vy] = P(px, py), vr = pr * HT, vz = 26;
+    for (let y = -vr * 0.5; y < vr * 0.5; y++) for (let x = -vr; x <= vr; x++) if ((x / vr) ** 2 + (y / (vr * 0.5)) ** 2 <= 1) hr(ctx, vx + x + 3, vy + y + 3, 1, 1, HC.shadow);
+    hr(ctx, vx - vr * 0.85, vy - vz, vr * 1.7, vz, HC.pot);
+    hr(ctx, vx - vr * 0.85, vy - vz, 3, vz, HC.potL); hr(ctx, vx + vr * 0.85 - 4, vy - vz, 4, vz, HC.potD);
+    hr(ctx, vx - vr, vy - vz - 6, vr * 2, 7, HC.potL); hr(ctx, vx - vr + 3, vy - vz - 5, vr * 2 - 6, 4, HC.dirt);
+    // Folhas largas saindo do vaso
+    const r = hrng(51);
+    const [lx, ly] = P(cx, cy);
+    for (let i = 0; i < 26; i++) {
+      const a = r() * Math.PI * 2, d = (0.35 + r() * 0.65) * rad * HT;
+      const ex = lx + Math.cos(a) * d, ey = ly - 34 + Math.sin(a) * d * 0.55;
+      const len = 18 + r() * 12;
+      ctx.strokeStyle = HC.leafD; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(vx, vy - vz - 4); ctx.lineTo(ex, ey); ctx.stroke();
+      for (let t = -len; t <= len; t++) for (let s = -6; s <= 6; s++) {
+        if ((t / len) ** 2 + (s / 6) ** 2 > 1) continue;
+        const qx = ex + Math.cos(a) * t - Math.sin(a) * s * 0.9, qy = ey + (Math.sin(a) * t + Math.cos(a) * s) * 0.6;
+        hr(ctx, qx, qy, 1, 1, s === 0 ? HC.leafLL : s < -3 ? HC.leafD : (t + s) % 5 === 0 ? HC.leafLL : i % 2 ? HC.leaf : HC.leafL);
+      }
+    }
+    return { c, oy: -zl };
+  },
+};
+
+/** Canvas de cada móvel: { c, oy } (desenhar em rect.x*T, rect.y*T + oy). `back` só nas cadeiras: n ou s. */
+function furnitureSprite(f, back) {
+  const kind = f.kind || f.id;
+  return FURN_DRAW[kind](f, back);
+}
+
+/* ---------- Estados quebrados (a sala vai se degradando na rodada) ---------- */
+
+/** Cadeira tombada de lado: o assento vira uma parede de madeira e as pernas apontam para o lado. Pegada 4×2 tiles. */
+function chairTippedSprite(dir) {
+  const w = 4 * HT, h = 2 * HT, z = 22;
+  const c = newCanvas(w + SH + 20, h + z + SH), ctx = c.getContext("2d");
+  const ox = dir < 0 ? 20 : 0;
+  hr(ctx, ox + 4, z + 6, w - 4, h - 6, HC.shadow);
+  // Assento em pé (visto de cima fica a borda; de frente, o estofado)
+  block(ctx, z, ox, 8, w, h - 16, z, HC.woodD, HC.woodL);
+  hr(ctx, ox + 10, z + h - 16 - z + 3, w - 20, z - 8, "#e85d75");
+  hr(ctx, ox + 10, z + h - 16 - z + 3, w - 20, 2, "#ff8aa0");
+  // Pernas para o lado
+  const lx = dir < 0 ? 0 : w;
+  for (const ly of [14, h - 14]) hr(ctx, dir < 0 ? lx : lx - 2, z + ly - 10, 22, 5, HC.woodDD);
+  // Encosto caído no chão
+  hr(ctx, dir < 0 ? ox + w - 26 : ox + 4, z + h - 6, 22, 5, HC.wood);
+  return { c, ox: -ox, oy: -z };
+}
+
+/** Planta deitada no chão depois que o jarro espatifou. dir = 1 caiu para a direita, -1 para a esquerda. */
+function plantFallenSprite(dir) {
+  const w = 120, h = 60;
+  const c = newCanvas(w, h), ctx = c.getContext("2d");
+  const r = hrng(57);
+  const bx = dir > 0 ? 18 : w - 18, by = h - 18;
+  // Torrão de terra com raízes
+  for (let y = -8; y <= 8; y++) for (let x = -10; x <= 10; x++) if ((x / 10) ** 2 + (y / 8) ** 2 <= 1) hr(ctx, bx + x, by + y, 1, 1, r() > 0.7 ? "#6a4a32" : HC.dirt);
+  for (let i = 0; i < 18; i++) {
+    const a = (r() - 0.5) * 1.3, len = 40 + r() * 50;
+    const ex = bx + dir * Math.cos(a) * len, ey = by - 6 + Math.sin(a) * len * 0.45;
+    ctx.strokeStyle = HC.leafD; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by - 4); ctx.lineTo(ex, ey); ctx.stroke();
+    for (let t = -12; t <= 12; t++) for (let k = -5; k <= 5; k++) {
+      if ((t / 12) ** 2 + (k / 5) ** 2 > 1) continue;
+      hr(ctx, ex + dir * t, ey + k * 0.6, 1, 1, k === 0 ? HC.leafLL : k < -2 ? HC.leafD : i % 2 ? HC.leaf : HC.leafL);
+    }
+  }
+  return { c, bx, by };
+}
+
+/** TV caída de cara no chão, na frente do rack. Pegada = tip.fallen. */
+function tvFallenSprite(rect) {
+  const w = rect[2] * HT, h = rect[3] * HT, z = 10;
+  const c = newCanvas(w + SH, h + z + SH), ctx = c.getContext("2d");
+  dropShadow(ctx, z, 0, 0, w, h);
+  block(ctx, z, 0, 0, w, h, z, HC.tv, HC.tvD);
+  for (let x = 30; x < w - 30; x += 10) hr(ctx, x, 14, 4, h - 28, HC.tvD);
+  hr(ctx, w / 2 - 30, h / 2 - 6, 60, 12, HC.tvL);
+  // Pé quebrado jogado do lado
+  hr(ctx, w - 40, h + z - 4, 26, 6, HC.tvL); hr(ctx, w - 40, h + z - 4, 26, 1, HC.out);
+  return { c, oy: -z };
+}
+
+/* ---------- Itens pequenos ---------- */
+const ITEM_DRAW = {
+  copo(ctx, x, y, down, dir = 1) {
+    x = Math.round(x); y = Math.round(y);
+    if (!down) {
+      hr(ctx, x - 4, y - 1, 11, 3, "rgba(42,37,64,.25)");
+      hr(ctx, x - 5, y - 15, 10, 15, "#d8f1ff"); hr(ctx, x - 4, y - 9, 8, 8, "#6eb4f0");
+      hr(ctx, x - 5, y - 15, 10, 2, "#ffffff"); hr(ctx, x - 4, y - 12, 1, 9, "#ffffff");
+      hr(ctx, x - 5, y - 15, 1, 15, "#9fb8cc"); hr(ctx, x + 4, y - 15, 1, 15, "#9fb8cc");
+      return;
+    }
+    // Deitado
+    hr(ctx, x - 7, y - 1, 15, 3, "rgba(42,37,64,.25)");
+    hr(ctx, x - 7, y - 9, 15, 9, "#d8f1ff"); hr(ctx, dir > 0 ? x + 6 : x - 7, y - 10, 2, 11, "#ffffff");
+    hr(ctx, x - 7, y - 9, 15, 1, "#9fb8cc"); hr(ctx, x - 7, y - 1, 15, 1, "#9fb8cc");
+  },
+  controle(ctx, x, y, down) {
+    x = Math.round(x); y = Math.round(y);
+    if (!down) {
+      hr(ctx, x - 3, y - 8, 7, 16, "#1b1a24"); hr(ctx, x - 1, y - 6, 3, 2, "#e85d75"); hr(ctx, x - 1, y - 2, 3, 6, "#9a93b8");
+      return;
+    }
+    // Caído de lado, tampa aberta e duas pilhas rolando
+    hr(ctx, x - 8, y - 4, 16, 7, "#1b1a24"); hr(ctx, x - 6, y - 3, 2, 2, "#e85d75"); hr(ctx, x - 2, y - 3, 6, 2, "#9a93b8");
+    hr(ctx, x + 9, y - 3, 7, 5, "#2b2938");
+    hr(ctx, x - 16, y + 4, 8, 3, "#f5a623"); hr(ctx, x - 16, y + 4, 2, 3, "#2b2938");
+    hr(ctx, x + 12, y + 6, 8, 3, "#f5a623"); hr(ctx, x + 18, y + 6, 2, 3, "#2b2938");
+  },
+  chinelo(ctx, x, y, down, rot = 0) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(rot);
+    hr(ctx, -9, -4, 18, 9, "rgba(42,37,64,.2)");
+    hr(ctx, -10, -6, 20, 9, HC.shoe2); hr(ctx, -10, -6, 20, 1, "#6aa0e8");
+    hr(ctx, -6, -5, 2, 7, "#ffd166"); hr(ctx, -6, -2, 9, 2, "#ffd166");
+    ctx.restore();
+  },
+};
+
+/* ---------- Sujeira pintada no chão (fica até o fim da rodada) ---------- */
+function paintDirt(ctx, cx, cy, r, seed) {
+  const g = hrng(seed);
+  for (let i = 0; i < r * r * 0.9; i++) {
+    const a = g() * Math.PI * 2, d = Math.sqrt(g()) * r;
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.6;
+    hr(ctx, x, y, g() > 0.8 ? 2 : 1, 1, g() > 0.6 ? "#6a4a32" : g() > 0.3 ? HC.dirt : "#8a6a4a");
+  }
+}
+function paintShards(ctx, cx, cy, r, colors, seed) {
+  const g = hrng(seed);
+  for (let i = 0; i < r * 1.6; i++) {
+    const a = g() * Math.PI * 2, d = Math.sqrt(g()) * r;
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.6;
+    const col = colors[Math.floor(g() * colors.length)];
+    const w = 1 + Math.floor(g() * 3), h = 1 + Math.floor(g() * 2);
+    hr(ctx, x, y, w, h, col);
+    if (g() > 0.7) hr(ctx, x, y, 1, 1, "#ffffff");
+  }
+}
+const GLASS = ["#3d5a7a", "#5a7fa8", "#9fd8ff", "#2b2938"];
+const CLAY = [HC.pot, HC.potD, HC.potL];
+/** Pegada de gato: almofada e 3 dedinhos. */
+function paintPaw(ctx, x, y, color) {
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 1, y, 3, 2);
+  ctx.fillRect(x - 2, y - 2, 1, 1); ctx.fillRect(x, y - 3, 1, 1); ctx.fillRect(x + 2, y - 2, 1, 1);
+}
+
+
+/* ---------- Dados ---------- */
+const T = HOUSE.tile;
+const LZ = HOUSE.levels.map(l => l.z);
+const LNAME = HOUSE.levels.map(l => l.name);
+const FL = HOUSE.floor;
+const BOUNDS = { x0: FL.x * T + 7, y0: FL.y * T + 3, x1: (FL.x + FL.w) * T - 7, y1: (FL.y + FL.h) * T - 2 };
+const ROACH = MOBS.mobs[0];
+const BITE = ROACH.attacks.find(a => a.id === "mordida");
+const roachRed = ROACH.stats.carapaca / (ROACH.stats.carapaca + 100);
+const fmt = (n, d = 1) => Number(n.toFixed(d)).toLocaleString("pt-BR");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const stat = ch => {
+  const s = ch.stats;
+  return { hp: 300 + s.vigor * 6, red: s.pelagem / (s.pelagem + 100), speed: 80 + s.agilidade * 1.2,
+    mul: s.garra / 60, interval: 1 - s.agilidade * 0.004, jumpCd: 5 - s.agilidade * 0.03, detect: 160 - s.furtividade * 1.2 };
+};
+const byId = id => HOUSE.furniture.find(f => f.id === id);
+const ev = id => HOUSE.events.find(e => e.id === id);
+const MESA = byId("mesa"), SOFA = byId("sofa"), SAP = byId("sapateira"), TOCA = byId("toca"), RACK = byId("rack"), PLANTA = byId("planta");
+const DOOR = ev("porta"), SUN = ev("sol");
+const TV = RACK.mechanic, CHIN = SAP.mechanic, ALM = SOFA.mechanic;
+const IK = HOUSE.itemKinds, HZ = HOUSE.hazards, PM = HOUSE.physicalMoves;
+const moveById = id => MV.moves.find(m => m.id === id);
+
+const furn = HOUSE.furniture.map(f => {
+  const back = f.kind === "cadeira" ? (f.rect[1] < MESA.rect[1] ? "n" : "s") : null;
+  return { f, dx: 0, dy: 0, back, spr: furnitureSprite(f, back) };
+});
+const furnOf = id => furn.find(F => F.f.id === id);
+const px = (F, r) => ({ x: r[0] * T + F.dx, y: r[1] * T + F.dy, w: r[2] * T, h: r[3] * T });
+const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const distRect = (r, x, y) => Math.hypot(Math.max(r.x - x, 0, x - (r.x + r.w)), Math.max(r.y - y, 0, y - (r.y + r.h)));
+const footBottom = F => (F.f.rect[1] + F.f.rect[3]) * T + F.dy;
+function inPoly(poly, x, y) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/* ---------- Estado da rodada ---------- */
+// Tudo que muda na rodada mora aqui; "Nova rodada" recria do zero.
+let R;
+const messLayer = document.createElement("canvas"); messLayer.width = HOUSE.size.w * T; messLayer.height = HOUSE.size.h * T;
+const mctx = messLayer.getContext("2d");
+function newRound(n) {
+  mctx.clearRect(0, 0, messLayer.width, messLayer.height);
+  R = {
+    n, mess: 0, broken: {}, tipped: {}, tvBroken: false, chineloStock: CHIN.stock,
+    items: HOUSE.items.map(it => ({ ...it, kind: it.kind, x: it.at[0] * T, y: it.at[1] * T, level: it.level, down: false, rot: 0, dir: 1, counted: false, anim: null, readyAt: 0 })),
+    puddles: [], drips: [], hazards: [], wetPrints: [], particles: [], sparksAt: 0, zapReadyAt: new Map(), shake: 0, events: [],
+  };
+  document.getElementById("roundNo").textContent = n;
+  updateMess();
+}
+function addMess(kind, label) {
+  R.mess = Math.min(100, R.mess + HOUSE.mess.weights[kind]);
+  R.broken[label] = (R.broken[label] || 0) + 1;
+  R.events.push({ t: now(), kind, label });
+  updateMess();
+}
+function updateMess() {
+  const pct = Math.round(R.mess);
+  document.getElementById("messBar").style.width = pct + "%";
+  document.getElementById("messPct").textContent = pct + "%";
+  document.getElementById("messLabel").textContent = [...HOUSE.mess.labels].reverse().find(([v]) => pct >= v)[1];
+  document.getElementById("messList").innerHTML = Object.entries(R.broken).map(([k, v]) => `<li>${esc(k)}${v > 1 ? ` ×${v}` : ""}</li>`).join("") || "<li>Tudo no lugar.</li>";
+}
+
+/* ---------- Terreno (muda com o que tomba) ---------- */
+const isTipped = id => !!R.tipped[id]?.done;
+function plats() {
+  const out = [];
+  for (const F of furn) {
+    if (F.f.kind === "cadeira" && R.tipped[F.f.id]) continue;
+    for (const p of F.f.top || []) out.push({ r: px(F, p.rect), level: p.level, F });
+    for (const b of F.f.blocks || []) out.push({ r: px(F, b), level: 3, F });
+  }
+  return out;
+}
+function supportAt(x, y, max) {
+  let best = 0, plat = null;
+  for (const p of plats()) if (p.level <= max && p.level > best && inRect(p.r, x, y)) { best = p.level; plat = p; }
+  return { level: best, plat };
+}
+const higherAt = (x, y, L) => plats().some(p => p.level > L && inRect(p.r, x, y));
+const chairTippedRect = F => ({ x: F.f.rect[0] * T + F.dx, y: (F.f.rect[1] + 1) * T + F.dy, w: 4 * T, h: 2 * T });
+function floorSolids(who) {
+  const out = [];
+  for (const F of furn) {
+    for (const s of F.f.solid || []) out.push(px(F, s));
+    if (F.f.legs) {
+      if (R.tipped[F.f.id]) { out.push(chairTippedRect(F)); continue; }
+      const r = px(F, F.f.rect), l = F.f.legs * T;
+      for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) out.push({ x: r.x + 6 + ax * (r.w - 12 - l), y: r.y + 6 + ay * (r.h - 12 - l), w: l, h: l });
+    }
+    for (const u of F.f.under || []) if (u.blocks && u.blocks.includes(who)) out.push(px(F, u.rect));
+  }
+  if (R.tvBroken) out.push(px(furnOf("rack"), RACK.tip.fallen));
+  return out;
+}
+const potHit = (x, y) => { if (R.tipped.planta) return false; const [cx, cy, r] = PLANTA.pot; return Math.hypot(x - cx * T, (y - cy * T) * 1.6) < r * T; };
+function blockedFloor(x, y, who) {
+  if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return true;
+  if (potHit(x, y)) return true;
+  return floorSolids(who).some(r => inRect(r, x, y));
+}
+const inPlant = (x, y) => { if (R.tipped.planta) return false; const [cx, cy, r] = PLANTA.circle; return Math.hypot(x - cx * T, (y - cy * T) * 1.15) < r * T; };
+const zoneOf = (list, x, y) => furn.find(F => !(F.f.kind === "cadeira" && R.tipped[F.f.id]) && (F.f[list] || []).some(r => inRect(px(F, r.rect || r), x, y)));
+const inCone = (x, y) => inPoly(TV.cone.map(([a, b]) => [a * T, b * T]), x, y);
+const tocaRect = () => px(furnOf("toca"), TOCA.rect);
+const inPuddle = (x, y) => R.puddles.some(p => Math.hypot(x - p.x, (y - p.y) * 1.6) < p.r);
+const inHazard = (kind, x, y) => R.hazards.some(h => h.kind === kind && Math.hypot(x - h.x, (y - h.y) * 1.6) < h.r);
+
+/* ---------- Relógio da sala ---------- */
+let clockT = 0;
+const now = () => clockT;
+let doorStart = -30, doorPushed = new Set();
+function doorState() {
+  const t = ((now() - doorStart) % DOOR.cycleS + DOOR.cycleS) % DOOR.cycleS;
+  const s = DOOR.warnS, w = DOOR.sweepS, o = DOOR.openS;
+  if (t < s) return { phase: "warn", a: 0, t };
+  if (t < s + w) return { phase: "sweep", a: (t - s) / w, t };
+  if (t < s + w + o) return { phase: "open", a: 1, t };
+  if (t < s + w + o + w) return { phase: "close", a: 1 - (t - s - w - o) / w, t };
+  return { phase: "closed", a: 0, t, next: DOOR.cycleS - t };
+}
+let tvFlip = false, tvFlipCycle = -1;
+const tvCycle = () => Math.floor(now() / (TV.onS + TV.offS));
+function tvOn() {
+  if (R.tvBroken) return false;
+  if (tvFlipCycle !== tvCycle()) tvFlip = false;
+  return ((now() % (TV.onS + TV.offS)) < TV.onS) !== tvFlip;
+}
+function toggleTv(why) {
+  if (R.tvBroken) { log(`${why}, mas a TV está quebrada.`); return; }
+  tvFlip = !tvFlip; tvFlipCycle = tvCycle();
+  log(`${why}: TV <b>${tvOn() ? "ligada" : "desligada"}</b>.`);
+}
+function sunPoly() {
+  const j = HOUSE.openings.find(o => o.id === "janela");
+  const yc = (j.from + j.to) / 2 * T, half = SUN.width * T / 2, L = SUN.length * T;
+  const skew = Math.sin(now() / SUN.cycleS * Math.PI * 2) * SUN.swing * T / L;
+  const x0 = (FL.x + FL.w) * T;
+  return [[x0, yc - half], [x0, yc + half], [x0 - L, yc + half + skew * L], [x0 - L, yc - half + skew * L]];
+}
+
+let floats = [];
+const float = (x, y, text, color = "#2a2540") => floats.push({ x, y, text, color, t: 0 });
+
+/* ---------- Partículas e efeitos ---------- */
+function burst(x, y, z, n, colors, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = (o.speed || 60) * (0.4 + Math.random());
+    R.particles.push({ x, y, z, vx: Math.cos(a) * sp + (o.vx || 0), vy: Math.sin(a) * sp * 0.6 + (o.vy || 0), vz: (o.up || 70) * (0.5 + Math.random()),
+      color: colors[Math.floor(Math.random() * colors.length)], size: o.size || (Math.random() > 0.6 ? 2 : 1), life: o.life || 1.2, t: 0, stick: !!o.stick, glow: !!o.glow });
+  }
+}
+function updateParticles(dt) {
+  for (const p of R.particles) {
+    p.t += dt; p.vz -= 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.z <= 0) {
+      p.z = 0;
+      if (p.stick) { mctx.fillStyle = p.color; mctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size); p.t = 99; }
+      else { p.vz = -p.vz * 0.3; p.vx *= 0.6; p.vy *= 0.6; }
+    }
+  }
+  R.particles = R.particles.filter(p => p.t < p.life);
+}
+
+/* ---------- Gato ---------- */
+let cat;
+function newCat(id) {
+  const ch = DATA.characters.find(c => c.id === id);
+  const [sx, sy] = HOUSE.catSpawn[1];
+  cat = { id, ch, st: stat(ch), x: sx * T, y: sy * T, level: 0, baseZ: 0, z: 0, vx: 0, vy: 0, face: [0, 1], side: "right",
+    anim: "sit", t: 0, frame: 0, jump: null, jumpReadyAt: 0, attackReadyAt: 0, slotReady: { K: 0, L: 0, I: 0 }, hp: 0, stunUntil: 0, wetUntil: 0, inPuddle: false,
+    still: 0, revealUntil: 0, knock: null, swipe: null, shakeUntil: 0, saidTight: 0, swipes: 0, dash: null, tresUntil: 0, invisUntil: 0,
+    pawDirt: 0, pawWet: 0, printDist: 0, printSide: 1, hurtSaid: 0 };
+  cat.hp = cat.st.hp;
+  renderMoves();
+}
+function catStatus() {
+  const z0 = cat.level === 0 && !(cat.jump && cat.jump.t > 0.07);
+  const lit = tvOn() && inCone(cat.x, cat.y) && cat.level <= 1;
+  const tight = z0 && zoneOf("under", cat.x, cat.y);
+  const inside = z0 && zoneOf("inside", cat.x, cat.y);
+  const plant = z0 && inPlant(cat.x, cat.y);
+  const cover = tight || inside || plant || now() < cat.invisUntil;
+  const hidden = !!cover && !lit && now() >= cat.revealUntil;
+  const shade = z0 && !hidden && !!zoneOf("shade", cat.x, cat.y);
+  const sun = z0 && inPoly(sunPoly(), cat.x, cat.y);
+  const toca = inside && inside.f.id === "toca";
+  const mirante = cat.level === 2 && !cat.jump && supportAt(cat.x, cat.y, 2).plat?.F.f.id === "toca";
+  return { z0, lit, hidden, shade, sun, basking: sun && cat.still >= SUN.stillS, toca, plant, mirante, wet: now() < cat.wetUntil,
+    stunned: now() < cat.stunUntil, detect: hidden ? 0 : cat.st.detect * (shade ? 0.5 : 1),
+    coverName: (inside || tight || null)?.f.name || (plant ? "Planta" : now() < cat.invisUntil ? "Sumiço" : ""),
+    shards: z0 && inHazard("cacos", cat.x, cat.y) };
+}
+
+/* ---------- Itens pequenos ---------- */
+function itemSupportRect(it) {
+  const F = furnOf(it.on);
+  const p = (F.f.top || []).find(t => t.level === it.level);
+  return px(F, p.rect);
+}
+/** Derruba (ou chuta) um item pequeno. dir = direção de quem derrubou. */
+function knock(it, dir, who) {
+  let [dx, dy] = dir; const k = Math.hypot(dx, dy) || 1; dx /= k; dy /= k;
+  if (!dx && !dy) dy = 1;
+  if (it.kind === "chinelo") {
+    if (it.anim) return;
+    it.anim = { kind: "slide", t: 0, dur: 0.25, from: { x: it.x, y: it.y }, to: { x: clampX(it.x + dx * IK.chinelo.kick), y: clampY(it.y + dy * IK.chinelo.kick) }, rot0: it.rot, rot1: it.rot + (Math.random() - 0.5) * 3 };
+    if (!it.counted) { it.counted = true; addMess("chinelo", "Chinelos espalhados"); }
+    return;
+  }
+  if (it.down) {
+    // Controle no chão: pisar aperta o botão
+    if (it.kind === "controle" && now() >= it.readyAt) { it.readyAt = now() + IK.controle.toggleCooldown; float(it.x, it.y - 16, "clic!"); toggleTv(`${who} pisou no controle`); }
+    return;
+  }
+  // Cai da borda do móvel na direção do passo (o rack só tem a frente livre)
+  const r = itemSupportRect(it);
+  if (it.on === "rack" && dy >= 0) { dx = 0; dy = -1; }
+  let x = it.x, y = it.y;
+  while (inRect(r, x, y)) { x += dx * 3; y += dy * 3; }
+  const edge = { x, y };
+  x += dx * 10; y += dy * 10;
+  x = clampX(x); y = clampY(y);
+  it.down = true; it.dir = dx >= 0 ? 1 : -1;
+  it.anim = { kind: "fall", t: 0, dur: 0.35, from: { x: it.x, y: it.y, z: LZ[it.level] }, to: { x, y }, edge };
+  it.counted = true;
+  addMess(it.kind, it.kind === "copo" ? "Copos derrubados" : "Controles no chão");
+}
+const clampX = x => Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, x));
+const clampY = y => Math.max(BOUNDS.y0, Math.min(BOUNDS.y1, y));
+function landItem(it) {
+  const a = it.anim; it.x = a.to.x; it.y = a.to.y; it.level = 0; it.anim = null;
+  if (it.kind === "copo") {
+    float(it.x, it.y - 18, "Splash!", "#3a7bd5");
+    burst(it.x, it.y, 2, 14, ["#6eb4f0", "#9fd8ff", "#ffffff"], { speed: 50, up: 60, life: 0.6 });
+    const pd = { x: it.x + it.dir * 10, y: it.y + 4, r: 8, max: IK.copo.puddleRadius, born: now() };
+    R.puddles.push(pd);
+    R.drips.push({ x: a.edge.x, y: a.edge.y, z: LZ[HOUSE.items.find(i => i.id === it.id).level], until: now() + IK.copo.dripS, next: 0, pd });
+    log("Um <b>copo</b> caiu: a água escorre e a poça não seca.");
+  } else if (it.kind === "controle") {
+    float(it.x, it.y - 18, "clic!");
+    burst(it.x, it.y, 2, 4, ["#f5a623", "#2b2938"], { speed: 40, up: 50, life: 0.5 });
+    toggleTv("O controle caiu e apertou o botão");
+  }
+}
+
+/* ---------- Itens grandes: tombar ---------- */
+function tipRect(id) {
+  const F = furnOf(id);
+  if (F.f.kind === "cadeira") return px(F, F.f.rect);
+  if (id === "planta") { const [cx, cy, r] = PLANTA.pot; return { x: (cx - r) * T, y: (cy - r) * T, w: 2 * r * T, h: 1.4 * r * T }; }
+  if (id === "rack") return px(F, F.f.rect); // bater no rack derruba a TV
+  return null;
+}
+const TIPPABLE = HOUSE.furniture.filter(f => f.tip).map(f => f.id);
+/** Golpe físico: área circular. Tomba o que é grande e derruba o que é pequeno na mesma altura. */
+function physicalHit(x, y, r, level, srcName) {
+  for (const id of TIPPABLE) if (!R.tipped[id] && distRect(tipRect(id), x, y) <= r + PM.tipReach) tip(id, x, srcName);
+  for (const it of R.items) {
+    if (it.anim || (it.down && it.kind !== "chinelo")) continue;
+    if (it.level === level && Math.hypot(it.x - x, it.y - y) <= r + 6) knock(it, [it.x - x, it.y - y], srcName);
+  }
+}
+function tip(id, fromX, who) {
+  const F = furnOf(id), r = tipRect(id);
+  const dir = (r.x + r.w / 2) >= fromX ? 1 : -1;
+  R.tipped[id] = { t: now(), dir, done: false };
+  if (F.f.kind === "cadeira") {
+    F.tipSpr = chairTippedSprite(dir);
+    // Quem estava em cima cai
+    if (cat.level === 1 && inRect(px(F, F.f.rect), cat.x, cat.y)) { cat.level = 0; float(cat.x, cat.y - 40, "Opa!"); }
+  }
+  if (id === "planta") F.fallen = plantFallenSprite(dir);
+  if (id === "rack") F.fallen = tvFallenSprite(RACK.tip.fallen);
+}
+function finishTip(id) {
+  const st = R.tipped[id]; st.done = true;
+  const F = furnOf(id);
+  R.shake = 0.25;
+  if (F.f.kind === "cadeira") {
+    const r = chairTippedRect(F);
+    burst(r.x + r.w / 2, r.y + r.h, 0, 16, ["#d8d2e6", "#b9b2d6"], { speed: 50, up: 30, life: 0.6 });
+    float(r.x + r.w / 2, r.y - 10, "CRASH!", "#e8423a");
+    addMess("cadeira", "Cadeiras tombadas");
+    log("Uma <b>cadeira</b> tombou.");
+  }
+  if (id === "planta") {
+    const [cx, cy] = PLANTA.pot, t = PLANTA.tip;
+    const sx = (cx + st.dir * 0.8) * T, sy = cy * T;
+    paintDirt(mctx, sx + st.dir * 10, sy, t.dirt * T, 71);
+    paintShards(mctx, sx, sy, t.shards * T, CLAY, 72);
+    R.hazards.push({ kind: "terra", x: sx + st.dir * 10, y: sy, r: t.dirt * T }, { kind: "cacos", x: sx, y: sy, r: t.shards * T });
+    burst(sx, sy, 20, 26, CLAY, { speed: 90, up: 90, stick: true, size: 2 });
+    burst(sx, sy, 20, 30, ["#4a3222", "#6a4a32"], { speed: 70, up: 60, stick: true });
+    float(sx, sy - 40, "CRASH!", "#e8423a");
+    addMess("jarro", "Jarro espatifado");
+    log("O <b>jarro</b> se espatifou: cacos e terra no chão.");
+  }
+  if (id === "rack") {
+    R.tvBroken = true;
+    const [gx, gy, gr] = RACK.tip.shards;
+    paintShards(mctx, gx * T, gy * T, gr * T, GLASS, 81);
+    paintShards(mctx, gx * T - 90, gy * T + 4, gr * T * 0.6, GLASS, 82);
+    R.hazards.push({ kind: "cacos", x: gx * T, y: gy * T, r: gr * T });
+    burst(gx * T, gy * T, 10, 40, GLASS, { speed: 110, up: 80, stick: true });
+    burst(gx * T, gy * T, 10, 16, ["#ffd166", "#ffffff"], { speed: 90, up: 120, life: 0.5, glow: true });
+    float(gx * T, gy * T - 40, "CRASH!", "#e8423a");
+    addMess("tv", "TV quebrada");
+    log("A <b>TV</b> caiu e estourou: a luz acabou e ela solta faíscas.");
+  }
+}
+
+/* ---------- Baratas ---------- */
+let roaches = [];
+const ENTRY_NAME = { porta: "porta", janela: "janela", cozinha: "porta da cozinha" };
+function spawnRoach(entry) {
+  if (roaches.filter(r => r.state !== "dead").length >= 3) return;
+  const o = HOUSE.openings.find(x => x.id === entry);
+  const [ex, ey] = o.roachEntry;
+  const home = { porta: [8, 6.5], janela: [58, 16], cozinha: [5, 22] }[entry];
+  roaches.push({ x: ex * T, y: ey * T, level: 0, z: 0, home: { x: home[0] * T, y: home[1] * T }, state: "wander", side: "right", anim: "run",
+    frameT: 0, hp: ROACH.stats.hp, target: { x: home[0] * T, y: home[1] * T }, nextPick: 0, biteReadyAt: 0, windupUntil: 0, lostT: 0,
+    climbUntil: 0, flash: 0, knock: null, stunUntil: 0, deadAt: 0 });
+  log(`Uma <b>barata</b> entrou pela ${ENTRY_NAME[entry]}.`);
+  updateRoachCount();
+}
+function updateRoachCount() {
+  const alive = roaches.filter(r => r.state !== "dead").length;
+  document.getElementById("roachCount").textContent = `${alive}/3 na sala`;
+  document.querySelectorAll("[data-entry]").forEach(b => b.disabled = alive >= 3);
+}
+function killRoach(r, text) {
+  r.state = "dead"; r.deadAt = now(); r.hp = 0;
+  float(r.x, r.y - 20, text, "#e8423a");
+  updateRoachCount();
+}
+function hurtRoach(r, dmg) {
+  r.hp -= dmg; r.flash = 0.15;
+  float(r.x, r.y - 22 - LZ[r.level], String(Math.round(dmg)));
+  if (r.hp <= 0) { killRoach(r, "Derrotada"); log("<b>Barata</b> derrotada."); }
+  else if (r.state === "wander" || r.state === "investigate") r.state = "chase";
+}
+function roachMove(r, tx, ty, speed, dt) {
+  const dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy);
+  if (d < 1) { r.anim = "idle"; return "arrived"; }
+  const k = Math.min(d, speed * dt) / d;
+  let nx = r.x + dx * k, ny = r.y + dy * k;
+  if (r.level === 0 && inRect(tocaRect(), nx, ny)) { r.anim = "idle"; return "blocked"; }
+  if (r.level <= 1 && tvOn() && inCone(nx, ny) && !inCone(r.x, r.y)) { r.anim = "idle"; return "blocked"; }
+  nx = Math.max(BOUNDS.x0 - 20, Math.min(BOUNDS.x1 + 20, nx)); ny = Math.max(BOUNDS.y0 - 4, Math.min(BOUNDS.y1, ny));
+  r.x = nx; r.y = ny; r.anim = "run"; if (Math.abs(dx) > 0.5) r.side = dx > 0 ? "right" : "left";
+  if (r.level > 0) { const s = supportAt(r.x, r.y, r.level).level; if (s < r.level) r.level = s; }
+  return d <= speed * dt ? "arrived" : "moving";
+}
+function updateRoach(r, dt, S) {
+  r.frameT += dt; if (r.flash > 0) r.flash -= dt;
+  if (r.state === "dead") return;
+  if (r.knock && now() < r.knock.until) { r.x = clampX(r.x + r.knock.vx * dt); r.y = clampY(r.y + r.knock.vy * dt); return; }
+  if (now() < r.stunUntil) { r.anim = "hurt"; return; }
+  const mul = r.level === 0 && inPuddle(r.x, r.y) ? IK.copo.roachSpeed : 1;
+  if (r.level <= 1 && tvOn() && inCone(r.x, r.y)) {
+    if (r.state !== "chase") r.state = "wander";
+    const cx = (SOFA.rect[0] + SOFA.rect[2] / 2) * T;
+    roachMove(r, r.x < cx ? 35 * T : 58 * T, r.y, ROACH.stats.chaseSpeed * 1.3 * mul, dt);
+    if (!r.fleeSaid) { float(r.x, r.y - 22, "Luz!", "#3a7bd5"); r.fleeSaid = true; }
+    return;
+  }
+  r.fleeSaid = false;
+  if (r.state === "climb") { r.anim = "idle"; if (now() >= r.climbUntil) { r.level = r.climbTo; r.state = "chase"; } return; }
+  const dCat = Math.hypot(cat.x - r.x, cat.y - r.y);
+  if (r.state === "wander" || r.state === "investigate") {
+    if (S.detect > 0 && dCat < S.detect) { r.state = "chase"; float(r.x, r.y - 24, "?!", "#e8423a"); return; }
+    if (r.state === "investigate") {
+      const [pcx, pcy] = PLANTA.circle;
+      if (roachMove(r, pcx * T - 30, pcy * T, ROACH.stats.speed * mul, dt) !== "moving") {
+        if (S.plant && Math.hypot(cat.x - r.x, cat.y - r.y) < 90) { r.state = "chase"; cat.revealUntil = now() + 2; float(cat.x, cat.y - 40, "Achou!", "#e8423a"); }
+        else { r.state = "wander"; r.nextPick = 0; }
+      }
+      return;
+    }
+    if (now() >= r.nextPick) {
+      r.nextPick = now() + 1 + Math.random() * 1.5;
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 110;
+        const tx = r.home.x + Math.cos(a) * d, ty = r.home.y + Math.sin(a) * d * 0.7;
+        if (tx > BOUNDS.x0 && tx < BOUNDS.x1 && ty > BOUNDS.y0 && ty < BOUNDS.y1) { r.target = { x: tx, y: ty }; break; }
+      }
+    }
+    if (r.level > 0) r.level = 0;
+    if (roachMove(r, r.target.x, r.target.y, ROACH.stats.speed * mul, dt) !== "moving") r.nextPick = Math.min(r.nextPick, now() + 0.6);
+    return;
+  }
+  if (S.hidden || dCat > 220) {
+    r.lostT += dt;
+    if (S.hidden || r.lostT > 3) { r.state = "wander"; r.lostT = 0; r.home = { x: r.x, y: r.y }; float(r.x, r.y - 22, "?"); return; }
+  } else r.lostT = 0;
+  const catLevel = cat.jump ? cat.jump.from : cat.level;
+  if (catLevel > r.level) {
+    const s = supportAt(r.x, r.y, catLevel);
+    if (s.level > r.level && dCat < 140) { r.state = "climb"; r.climbTo = s.level; r.climbUntil = now() + 0.8; float(r.x, r.y - 22 - LZ[r.level], "escalando"); return; }
+  }
+  if (r.windupUntil) {
+    r.anim = "bite";
+    if (now() >= r.windupUntil) {
+      r.windupUntil = 0; r.biteReadyAt = now() + BITE.cooldown;
+      if (Math.hypot(cat.x - r.x, cat.y - r.y) < BITE.range + 10 && cat.level === r.level) hurtCat(Math.max(1, Math.round(BITE.damageBase * (1 - cat.st.red))));
+    }
+    return;
+  }
+  if (dCat < BITE.range + 4 && cat.level === r.level && now() >= r.biteReadyAt) { r.windupUntil = now() + BITE.windupMs / 1000; return; }
+  if (dCat > BITE.range) roachMove(r, cat.x, cat.y, ROACH.stats.chaseSpeed * mul, dt); else r.anim = "idle";
+}
+function hurtCat(dmg) {
+  cat.hp = Math.max(1, cat.hp - dmg); cat.revealUntil = now() + 1;
+  float(cat.x, cat.y - 34 - cat.z, `-${Math.round(dmg)}`, "#e8423a");
+}
+
+/* ---------- Entrada ---------- */
+const keys = new Set();
+let focused = false;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let started = false;
+cv.addEventListener("focus", () => {
+  focused = true; document.getElementById("focusHint").hidden = true;
+  if (!started) { started = true; log(`<b>Rodada ${R.n}</b> começou: a sala está arrumada.`); }
+});
+cv.addEventListener("blur", () => { focused = false; keys.clear(); document.getElementById("focusHint").hidden = false; });
+cv.addEventListener("mousedown", () => cv.focus());
+document.addEventListener("keydown", e => {
+  if (!focused) return;
+  const k = e.key.toLowerCase();
+  if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(k);
+  if (k === " ") jump();
+  if (k === "j") patada();
+  if (k === "k") useSlot("K");
+  if (k === "l") useSlot("L");
+  if (k === "i") useSlot("I");
+});
+document.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+function inputDir() {
+  let x = 0, y = 0;
+  if (keys.has("a") || keys.has("arrowleft")) x -= 1;
+  if (keys.has("d") || keys.has("arrowright")) x += 1;
+  if (keys.has("w") || keys.has("arrowup")) y -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) y += 1;
+  const k = Math.hypot(x, y) || 1;
+  return [x / k, y / k];
+}
+
+/* ---------- Ações do gato ---------- */
+const busy = () => cat.jump || cat.dash || now() < cat.stunUntil;
+function jump() {
+  if (busy() || now() < cat.jumpReadyAt) return;
+  const J = MV.jump.cats[cat.id];
+  const onSofa = cat.level > 0 && supportAt(cat.x, cat.y, cat.level).plat?.F.f.id === "sofa";
+  let [dx, dy] = inputDir(); if (!dx && !dy) [dx, dy] = cat.face;
+  const k = Math.hypot(dx, dy) || 1;
+  cat.jump = { t: 0, air: J.airMs / 1000 * (onSofa ? ALM.jumpAir : 1), dist: J.distance * (onSofa ? ALM.jumpDistance : 1), height: J.height * (onSofa ? ALM.jumpHeight : 1),
+    dir: [dx / k, dy / k], from: cat.level };
+  cat.jumpReadyAt = now() + cat.st.jumpCd;
+  if (onSofa) float(cat.x, cat.y - 40 - cat.z, "Boing!", "#3a7bd5");
+}
+function patada() {
+  if (busy() || now() < cat.attackReadyAt) return;
+  cat.attackReadyAt = now() + cat.st.interval;
+  cat.swipes++;
+  cat.swipe = { t: 0, boosted: cat.swipes % 3 === 0 };
+  cat.revealUntil = Math.max(cat.revealUntil, now() + 1);
+  const hx = cat.x + cat.face[0] * 14, hy = cat.y + cat.face[1] * 10;
+  // Itens pequenos na frente (mesma altura)
+  for (const it of R.items) if (!it.anim && it.level === cat.level && (!it.down || it.kind === "chinelo") && Math.hypot(it.x - hx, it.y - hy) < 18) { knock(it, cat.face, cat.ch.name); return; }
+  // Sapateira: chinelo
+  const s = px(furnOf("sapateira"), SAP.rect);
+  if (cat.level === 0 && cat.x < s.x + s.w + CHIN.reach && cat.y > s.y && cat.y < s.y + s.h) { dropChinelo(); return; }
+  let best = null, bd = 1e9;
+  for (const r of roaches) {
+    if (r.state === "dead" || r.level !== cat.level) continue;
+    const d = Math.hypot(r.x - cat.x, r.y - cat.y);
+    if (d < MV.basic.range + 6 && d < bd) { best = r; bd = d; }
+  }
+  if (best) hurtRoach(best, MV.basic.damageBase * cat.st.mul * (1 - roachRed) * (cat.swipe.boosted ? 1.5 : 1));
+}
+let falling = null;
+function dropChinelo() {
+  if (falling) return;
+  if (R.chineloStock <= 0) { float(cat.x, cat.y - 40, "acabaram os chinelos"); return; }
+  const s = px(furnOf("sapateira"), SAP.rect);
+  R.chineloStock--;
+  falling = { x: s.x + s.w + CHIN.dropAt, y: Math.max(s.y + 20, Math.min(s.y + s.h - 10, cat.y)), at: now(), landed: false };
+  log(`<b>${cat.ch.name}</b> derrubou um <b>chinelo</b> da sapateira (${R.chineloStock} sobrando).`);
+}
+
+// Golpes K, L e I de cada gato. Os físicos derrubam coisas; os outros só mostram que não derrubam.
+const SLOTS = {
+  chico:  { K: "barrigada", L: "miado-trovao", I: "muralha-de-pelos" },
+  nezuko: { K: "sumico", L: "unhada-na-sombra", I: "tempestade-de-pelos" },
+  neskau: { K: "arranque", L: "miau-miau-miau", I: "tres-da-manha" },
+};
+const isPhysical = id => PM.ids.includes(id);
+function useSlot(key) {
+  if (busy() || now() < cat.slotReady[key]) return;
+  const id = SLOTS[cat.id][key], m = moveById(id);
+  cat.slotReady[key] = now() + (key === "I" ? 6 : 1.5);
+  cat.revealUntil = Math.max(cat.revealUntil, now() + 1);
+  const dmgOf = () => (Array.isArray(m.damageBase) ? m.damageBase[0] : m.damageBase || 20) * cat.st.mul * (1 - roachRed);
+  const [fx, fy] = cat.face;
+  float(cat.x, cat.y - 46 - cat.z, m.name, isPhysical(id) ? "#e8423a" : "#7d76a0");
+  if (id === "barrigada" || id === "arranque") {
+    const dist = id === "barrigada" ? 96 : m.range;
+    cat.dash = { dir: [fx, fy], left: dist, speed: dist / (id === "barrigada" ? 0.28 : 0.18), width: m.width || 24, hit: new Set(), dmg: dmgOf(), stun: id === "barrigada" };
+    return;
+  }
+  if (id === "unhada-na-sombra") {
+    const target = roaches.filter(r => r.state !== "dead" && Math.hypot(r.x - cat.x, r.y - cat.y) < m.range).sort((a, b) => Math.hypot(a.x - cat.x, a.y - cat.y) - Math.hypot(b.x - cat.x, b.y - cat.y))[0];
+    let nx, ny;
+    if (target) { const d = Math.hypot(target.x - cat.x, target.y - cat.y) || 1; nx = target.x + (target.x - cat.x) / d * 14; ny = target.y + (target.y - cat.y) / d * 10; }
+    else { nx = cat.x + fx * 96; ny = cat.y + fy * 96; }
+    burst(cat.x, cat.y, 10, 10, ["#7440d0", "#a66bff"], { speed: 30, up: 30, life: 0.4 });
+    if (cat.level === 0 ? !blockedFloor(nx, ny, cat.id) : supportAt(nx, ny, cat.level).level === cat.level) { cat.x = nx; cat.y = ny; }
+    burst(cat.x, cat.y, 10, 10, ["#7440d0", "#a66bff"], { speed: 30, up: 30, life: 0.4 });
+    if (target) hurtRoach(target, dmgOf());
+    fx_slash(cat.x, cat.y - 12 - cat.z);
+    physicalHit(cat.x, cat.y, 32, cat.level, cat.ch.name);
+    return;
+  }
+  if (id === "tempestade-de-pelos") {
+    const cx = clampX(cat.x + fx * 100), cy = clampY(cat.y + fy * 100);
+    R.clouds = (R.clouds || []).concat([{ x: cx, y: cy, r: m.radius, until: now() + 3, tick: 0 }]);
+    physicalHit(cx, cy, m.radius, cat.level, cat.ch.name);
+    for (let i = 0; i < 3; i++) physicalHit(cx, cy, m.radius, i, cat.ch.name);
+    return;
+  }
+  if (id === "miau-miau-miau") {
+    const cx = cat.x + fx * 22, cy = cat.y + fy * 16;
+    for (let i = 0; i < 5; i++) setTimeout(() => { cat.swipe = { t: 0, boosted: false }; }, i * 120);
+    for (const r of roaches) if (r.state !== "dead" && r.level === cat.level && Math.hypot(r.x - cx, r.y - cy) < 30) hurtRoach(r, dmgOf() * 5);
+    physicalHit(cx, cy, 22, cat.level, cat.ch.name);
+    return;
+  }
+  if (id === "tres-da-manha") { cat.tresUntil = now() + 5; log("<b>Neskau</b> no Três da Manhã: tudo que ele encosta cai."); return; }
+  if (id === "sumico") { cat.invisUntil = now() + 3; }
+  float(cat.x, cat.y - 34 - cat.z, "(não é físico: não derruba nada)", "#7d76a0");
+}
+const fxs = [];
+const fx_slash = (x, y) => fxs.push({ kind: "slash", x, y, t: 0 });
+
+/** Tenta mover o gato em um eixo, respeitando a altura em que está. */
+function tryMove(nx, ny) {
+  if (cat.jump) {
+    const air = cat.jump.t > 0.07;
+    if (nx < BOUNDS.x0 || nx > BOUNDS.x1 || ny < BOUNDS.y0 || ny > BOUNDS.y1) return false;
+    if (higherAt(nx, ny, cat.jump.from + 1)) return false;
+    if (!air && cat.level === 0 && blockedFloor(nx, ny, cat.id)) return false;
+    cat.x = nx; cat.y = ny; return true;
+  }
+  if (cat.level === 0) {
+    if (blockedFloor(nx, ny, cat.id)) {
+      if (cat.id === "chico" && zoneOf("under", nx, ny) && now() > cat.saidTight) { float(cat.x, cat.y - 40, "Não cabe!"); cat.saidTight = now() + 2; }
+      return false;
+    }
+    cat.x = nx; cat.y = ny; return true;
+  }
+  if (nx < BOUNDS.x0 || nx > BOUNDS.x1 || ny < BOUNDS.y0 || ny > BOUNDS.y1) return false;
+  if (higherAt(nx, ny, cat.level)) return false;
+  cat.x = nx; cat.y = ny;
+  const s = supportAt(nx, ny, cat.level).level;
+  if (s < cat.level) {
+    if (s === 0) for (let i = 0; i < 30 && blockedFloor(cat.x, cat.y, cat.id); i++) { cat.x += cat.face[0] * 2; cat.y += cat.face[1] * 2; }
+    cat.level = s;
+  }
+  return true;
+}
+
+/* ---------- Pegadas ---------- */
+function stepPrints(moved) {
+  if (cat.level !== 0 || cat.jump || (!cat.pawDirt && !cat.pawWet)) return;
+  cat.printDist += moved;
+  if (cat.printDist < 12) return;
+  cat.printDist = 0; cat.printSide *= -1;
+  const [fx, fy] = cat.face, ox = -fy * 3 * cat.printSide, oy = fx * 3 * cat.printSide;
+  if (cat.pawDirt > 0) { mctx.globalAlpha = 0.75; paintPaw(mctx, cat.x + ox, cat.y + oy, "#6a4a32"); mctx.globalAlpha = 1; }
+  else if (cat.pawWet > 0) R.wetPrints.push({ x: cat.x + ox, y: cat.y + oy, born: now() });
+}
+
+/* ---------- Atualização ---------- */
+function update(dt) {
+  clockT += dt;
+  const S = catStatus();
+
+  // Porta
+  const d = doorState();
+  if (d.phase === "warn" && d.t < dt * 1.5) { log("A <b>porta</b> vai abrir!"); doorPushed = new Set(); }
+  if (d.phase === "sweep") {
+    const [hx, hy] = DOOR.hinge, ang = d.a * Math.PI / 2 + 0.12;
+    const push = (o, isCat) => {
+      if (doorPushed.has(o) || o.level !== 0 || (isCat && cat.jump && cat.jump.t > 0.07)) return;
+      const ddx = o.x - hx * T, ddy = o.y - hy * T, r = Math.hypot(ddx, ddy), phi = Math.atan2(ddy, ddx);
+      if (r < DOOR.radius + 8 && phi >= -0.05 && phi <= ang) {
+        doorPushed.add(o);
+        o.knock = { vx: -Math.sin(phi) * DOOR.push / 0.15, vy: Math.cos(phi) * DOOR.push / 0.15, until: now() + 0.15 };
+        float(o.x, o.y - 36, "Porta!", "#b8860b");
+      }
+    };
+    push(cat, true); roaches.forEach(r => r.state !== "dead" && push(r, false));
+  }
+
+  // Gato
+  cat.t += dt;
+  const [ix, iy] = busy() ? [0, 0] : inputDir();
+  if (ix || iy) { cat.face = [ix, iy]; if (ix) cat.side = ix > 0 ? "right" : "left"; cat.still = 0; } else cat.still += dt;
+  const ox = cat.x, oy = cat.y;
+  if (cat.knock && now() < cat.knock.until) {
+    tryMove(cat.x + cat.knock.vx * dt, cat.y); tryMove(cat.x, cat.y + cat.knock.vy * dt);
+  } else if (cat.dash) {
+    const D = cat.dash, step = Math.min(D.left, D.speed * dt);
+    const a = tryMove(cat.x + D.dir[0] * step, cat.y), b = tryMove(cat.x, cat.y + D.dir[1] * step);
+    D.left -= step;
+    burst(cat.x, cat.y, 2, 1, ["#b9b2d6", "#8a83a8"], { speed: 10, up: 10, life: 0.3 });
+    for (const r of roaches) if (r.state !== "dead" && !D.hit.has(r) && r.level === cat.level && Math.hypot(r.x - cat.x, r.y - cat.y) < D.width / 2 + 8) {
+      D.hit.add(r); hurtRoach(r, D.dmg); if (D.stun) r.stunUntil = now() + 0.8;
+    }
+    physicalHit(cat.x, cat.y, D.width / 2, cat.level, cat.ch.name);
+    if (D.left <= 0 || (!a && !b)) cat.dash = null;
+  } else if (cat.jump) {
+    const J = cat.jump, before = Math.min(1, Math.max(0, (J.t - 0.07) / J.air));
+    J.t += dt;
+    const u = Math.min(1, Math.max(0, (J.t - 0.07) / J.air));
+    const step = (u - before) * J.dist;
+    tryMove(cat.x + J.dir[0] * step, cat.y); tryMove(cat.x, cat.y + J.dir[1] * step);
+    const target = supportAt(cat.x, cat.y, J.from + 1).level;
+    cat.baseZ += (LZ[target] - cat.baseZ) * Math.min(1, dt * 14);
+    cat.frame = J.t < 0.07 ? 0 : u < 0.25 ? 1 : u < 0.55 ? 2 : u < 1 ? 3 : 4;
+    cat.z = cat.baseZ + (u > 0 && u < 1 ? J.height * 4 * u * (1 - u) : 0);
+    if (J.t >= 0.07 + J.air) {
+      const land = supportAt(cat.x, cat.y, J.from + 1);
+      cat.level = land.level;
+      if (cat.level === 0 && blockedFloor(cat.x, cat.y, cat.id)) for (let i = 0; i < 40 && blockedFloor(cat.x, cat.y, cat.id); i++) { cat.x -= J.dir[0] * 2; cat.y -= J.dir[1] * 2; }
+      if (J.from !== cat.level) float(cat.x, cat.y - 40 - LZ[cat.level], LNAME[cat.level], cat.level > J.from ? "#2e8b57" : "#7d76a0");
+      if (land.plat?.F.f.id === "sapateira") dropChinelo();
+      burst(cat.x, cat.y - LZ[cat.level], LZ[cat.level], cat.id === "chico" ? 8 : 4, ["#8a83a8", "#b9b2d6"], { speed: 25, up: 15, life: 0.35 });
+      cat.jump = null;
+    }
+  } else {
+    const sp = cat.st.speed * (S.wet ? IK.copo.wetSpeed : 1) * (now() < cat.tresUntil ? 1.5 : 1) * (now() < cat.invisUntil ? 1.2 : 1);
+    const onPuddle = cat.level === 0 && inPuddle(cat.x, cat.y);
+    if (onPuddle) {
+      const g = 1 - Math.pow(1 - IK.copo.grip, dt * 60);
+      cat.vx += (ix * sp - cat.vx) * g; cat.vy += (iy * sp - cat.vy) * g;
+      if (!cat.inPuddle) float(cat.x, cat.y - 40, "Escorregando!", "#3a7bd5");
+    } else { cat.vx = ix * sp; cat.vy = iy * sp; }
+    if (cat.inPuddle && !onPuddle) { cat.wetUntil = now() + IK.copo.wetS; cat.pawWet = HZ.agua.pawS; cat.pawDirt = 0; float(cat.x, cat.y - 40, "Molhado", "#3a7bd5"); }
+    cat.inPuddle = onPuddle;
+    if (!tryMove(cat.x + cat.vx * dt, cat.y) && onPuddle) cat.vx *= -0.3;
+    if (!tryMove(cat.x, cat.y + cat.vy * dt) && onPuddle) cat.vy *= -0.3;
+    if (S.plant && Math.hypot(cat.x - ox, cat.y - oy) > 0.2) cat.shakeUntil = now() + 0.3;
+    cat.baseZ += (LZ[cat.level] - cat.baseZ) * Math.min(1, dt * 16);
+    cat.z = cat.baseZ;
+  }
+  const moved = Math.hypot(cat.x - ox, cat.y - oy);
+  if (moved > 0.1) { cat.pawDirt = Math.max(0, cat.pawDirt - dt); cat.pawWet = Math.max(0, cat.pawWet - dt); }
+  if (cat.level === 0 && !cat.jump && inHazard("terra", cat.x, cat.y)) { cat.pawDirt = HZ.terra.pawS; cat.pawWet = 0; }
+  stepPrints(moved);
+  cat.anim = cat.jump ? `jump_${cat.side}` : (moved > 0.3 ? (Math.abs(cat.face[0]) >= Math.abs(cat.face[1]) ? `run_${cat.side}` : cat.face[1] < 0 ? "run_up" : "run_down") : (cat.still > 2 ? "sit" : "stand"));
+  if (cat.swipe) { cat.swipe.t += dt; if (cat.swipe.t > 0.2) cat.swipe = null; }
+
+  // Passar por cima derruba itens pequenos (pular não derruba)
+  const grounded = !(cat.jump && cat.jump.t > 0.07);
+  if (grounded && moved > 0.3) for (const it of R.items) {
+    if (it.anim || it.level !== cat.level) continue;
+    const near = Math.hypot(it.x - cat.x, it.y - cat.y) < IK[it.kind].touch + 6;
+    if (near && !it.touching) knock(it, [cat.x - ox, cat.y - oy], cat.ch.name);
+    it.touching = near;
+  }
+  // Três da Manhã: tudo que o Neskau encosta cai
+  if (now() < cat.tresUntil) {
+    physicalHit(cat.x, cat.y, 20, cat.level, cat.ch.name);
+    if (Math.random() < 0.5) R.particles.push({ x: cat.x, y: cat.y, z: cat.z, vx: 0, vy: 0, vz: 0, color: "ghost", size: 1, life: 0.3, t: 0, ghost: { anim: cat.anim, frame: cat.frame, t: cat.t } });
+  }
+
+  // Cura, cacos, faíscas
+  if (S.toca) cat.hp = Math.min(cat.st.hp, cat.hp + cat.st.hp * TOCA.mechanic.healPctPerS / 100 * dt);
+  if (S.basking) cat.hp = Math.min(cat.st.hp, cat.hp + cat.st.hp * SUN.healPctPerS / 100 * dt);
+  if (S.shards && moved > 0.3) { cat.hp = Math.max(1, cat.hp - HZ.cacos.damagePerS * dt); if (now() > cat.hurtSaid) { float(cat.x, cat.y - 40, "Ai! Cacos", "#e8423a"); cat.hurtSaid = now() + 1.2; } }
+  if (R.tvBroken) {
+    const fr = px(furnOf("rack"), RACK.tip.fallen);
+    if (now() > R.sparksAt) {
+      R.sparksAt = now() + 0.3 + Math.random() * 0.6;
+      burst(fr.x + Math.random() * fr.w, fr.y + Math.random() * fr.h, 8, 6, ["#ffd166", "#ffffff", "#9fd8ff"], { speed: 50, up: 80, life: 0.4, glow: true });
+    }
+    const zap = (o, isCat) => {
+      if ((R.zapReadyAt.get(o) || 0) > now() || o.level !== 0 || distRect(fr, o.x, o.y) > HZ.faisca.radius) return;
+      R.zapReadyAt.set(o, now() + HZ.faisca.everyS);
+      burst(o.x, o.y, 12, 8, ["#ffd166", "#ffffff"], { speed: 40, up: 60, life: 0.35, glow: true });
+      if (isCat) { hurtCat(HZ.faisca.damage); cat.stunUntil = now() + HZ.faisca.stunMs / 1000; float(cat.x, cat.y - 48, "Choque!", "#b8860b"); }
+      else { o.stunUntil = now() + HZ.faisca.stunMs / 1000; hurtRoach(o, HZ.faisca.damage); }
+    };
+    if (!(cat.jump && cat.jump.t > 0.07)) zap(cat, true);
+    roaches.forEach(r => r.state !== "dead" && zap(r, false));
+  }
+
+  // Folhas tremendo chamam baratas
+  if (now() < cat.shakeUntil) for (const r of roaches) {
+    const [pcx, pcy] = PLANTA.circle;
+    if (r.state === "wander" && Math.hypot(r.x - pcx * T, r.y - pcy * T) < PLANTA.mechanic.shakeAlertPx + PLANTA.circle[2] * T) { r.state = "investigate"; float(r.x, r.y - 22, "?", "#b8860b"); }
+  }
+
+  // Chinelo da sapateira caindo
+  if (falling) {
+    const t = now() - falling.at;
+    if (!falling.landed && t >= CHIN.windupMs / 1000) {
+      falling.landed = true;
+      float(falling.x, falling.y - 30, "PÁ!", "#e8423a");
+      R.shake = 0.12;
+      let n = 0;
+      for (const r of roaches) if (r.state !== "dead" && r.level === 0 && Math.hypot(r.x - falling.x, (r.y - falling.y) * 1.4) < CHIN.radius) { killRoach(r, "Esmagada!"); n++; }
+      if (n) log(`O chinelo esmagou <b>${n}</b> barata${n > 1 ? "s" : ""}.`);
+      if (cat.level === 0 && !(cat.jump && cat.jump.t > 0.07) && Math.hypot(cat.x - falling.x, (cat.y - falling.y) * 1.4) < CHIN.radius) {
+        cat.stunUntil = now() + CHIN.catStunMs / 1000; float(cat.x, cat.y - 44, "Atordoado", "#3a7bd5");
+      }
+      R.items.push({ id: `chinelo-s${R.chineloStock}`, kind: "chinelo", x: falling.x, y: falling.y, level: 0, down: true, rot: Math.random() * 2 - 1, dir: 1, counted: true, anim: null, readyAt: 0, on: null });
+      addMess("chinelo", "Chinelos espalhados");
+      falling = null;
+    }
+  }
+
+  // Animações dos itens, gotas, nuvens, móveis tombando
+  for (const it of R.items) if (it.anim) {
+    const a = it.anim; a.t += dt; const u = Math.min(1, a.t / a.dur);
+    if (a.kind === "slide") { const e = 1 - (1 - u) ** 2; it.x = a.from.x + (a.to.x - a.from.x) * e; it.y = a.from.y + (a.to.y - a.from.y) * e; it.rot = a.rot0 + (a.rot1 - a.rot0) * e; if (u >= 1) it.anim = null; }
+    else if (u >= 1) landItem(it);
+  }
+  for (const dr of R.drips) {
+    if (now() > dr.until) continue;
+    if (now() > dr.next) { dr.next = now() + 0.12; R.particles.push({ x: dr.x + (Math.random() - 0.5) * 6, y: dr.y, z: dr.z, vx: 0, vy: 0, vz: 0, color: "#6eb4f0", size: 2, life: 1, t: 0 }); }
+    dr.pd.r = Math.min(dr.pd.max, dr.pd.r + (dr.pd.max - 8) / IK.copo.dripS * dt);
+  }
+  R.drips = R.drips.filter(d => now() <= d.until);
+  for (const c of R.clouds || []) {
+    if (now() > c.tick) {
+      c.tick = now() + 1;
+      for (const r of roaches) if (r.state !== "dead" && Math.hypot(r.x - c.x, r.y - c.y) < c.r) hurtRoach(r, 20 * (1 - roachRed));
+    }
+    if (Math.random() < 0.6) burst(c.x + (Math.random() - 0.5) * c.r, c.y + (Math.random() - 0.5) * c.r * 0.6, 10, 1, ["#a07a52", "#d2c0a0", "#f0e2c8"], { speed: 30, up: 20, life: 0.8, stick: Math.random() < 0.15 });
+  }
+  R.clouds = (R.clouds || []).filter(c => now() < c.until);
+  for (const [id, st] of Object.entries(R.tipped)) if (!st.done && now() - st.t > 0.35) finishTip(id);
+  R.wetPrints = R.wetPrints.filter(p => now() - p.born < HZ.agua.dryS);
+  R.shake = Math.max(0, R.shake - dt);
+
+  for (const r of roaches) updateRoach(r, dt, S);
+  roaches = roaches.filter(r => r.state !== "dead" || now() - r.deadAt < 2);
+  updateParticles(dt);
+  floats.forEach(f => f.t += dt); floats = floats.filter(f => f.t < 1);
+  fxs.forEach(f => f.t += dt); for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t > 0.3) fxs.splice(i, 1);
+  return S;
+}
+
+/* ---------- Desenho ---------- */
+const room = document.createElement("canvas"); room.width = HW; room.height = HH; drawRoom(room.getContext("2d"));
+const sprCache = {};
+function spr(kind, id, anim, f) {
+  const k = `${kind}:${id}:${anim}:${f}`;
+  if (!sprCache[k]) {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    if (kind === "cat") drawSprite(c, FRAMES[id][anim][f], CHARS[id].pal); else drawMobSprite(c, MOB_FRAMES[id][anim][f], MOB_PAL[id]);
+    sprCache[k] = c;
+  }
+  return sprCache[k];
+}
+let showAreas = false, whole = false, zoom = 2, camX = 0, camY = 0;
+
+function draw(S) {
+  const W = cv.width, H = cv.height, n = now();
+  const targetZoom = whole ? Math.min(W / HW, H / HH) : S.mirante ? 1.25 : 2;
+  zoom += (targetZoom - zoom) * 0.12; if (Math.abs(zoom - targetZoom) < 0.002) zoom = targetZoom;
+  const vw = W / zoom, vh = H / zoom;
+  const tx = cat.x - vw / 2, ty = cat.y - cat.z - 16 - vh / 2;
+  camX = vw >= HW ? (HW - vw) / 2 : Math.max(0, Math.min(HW - vw, tx));
+  camY = vh >= HH ? (HH - vh) / 2 : Math.max(0, Math.min(HH - vh, ty));
+  const sk = R.shake > 0 ? (Math.random() - 0.5) * 6 * R.shake / 0.25 : 0, sk2 = R.shake > 0 ? (Math.random() - 0.5) * 6 * R.shake / 0.25 : 0;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#0b0a14"; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(zoom, 0, 0, zoom, -Math.round((camX + sk) * zoom), -Math.round((camY + sk2) * zoom));
+  ctx.drawImage(room, 0, 0);
+  ctx.drawImage(messLayer, 0, 0);
+
+  const d = doorState();
+  drawDoor(ctx, d.a);
+  if (d.phase === "warn" && Math.floor(n * 8) % 2) bang(DOOR.hinge[0] * T + 110, 60, "!", "#ffd166");
+
+  // Chão: poças, pegadas molhadas, sol, luz da TV, sombra do chinelo caindo
+  for (const p of R.puddles) {
+    ctx.fillStyle = "rgba(110, 180, 240, 0.42)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r / 1.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(70, 140, 210, 0.5)"; ctx.lineWidth = 1; ctx.stroke();
+    const rr = (n * 14 + p.born * 7) % p.r;
+    ctx.strokeStyle = `rgba(230, 245, 255, ${0.5 * (1 - rr / p.r)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, rr, rr / 1.6, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)"; ctx.fillRect(Math.round(p.x - p.r * 0.4), Math.round(p.y - p.r * 0.25), Math.round(p.r * 0.3), 2);
+  }
+  for (const w of R.wetPrints) { ctx.globalAlpha = 0.6 * (1 - (n - w.born) / HZ.agua.dryS); paintPaw(ctx, w.x, w.y, "#4a8fd0"); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(255, 214, 120, 0.32)"; poly(sunPoly()); ctx.fill();
+  if (tvOn()) {
+    const flick = 0.15 + 0.03 * Math.sin(n * 23) + 0.02 * Math.sin(n * 7);
+    ctx.fillStyle = `rgba(150, 205, 255, ${flick})`; poly(TV.cone.map(([a, b]) => [a * T, b * T])); ctx.fill();
+  }
+  if (falling) {
+    const u = Math.min(1, (n - falling.at) / (CHIN.windupMs / 1000));
+    ctx.fillStyle = `rgba(42, 37, 64, ${0.2 + 0.3 * u})`; ctx.beginPath(); ctx.ellipse(falling.x, falling.y, CHIN.radius * (0.3 + 0.7 * u), CHIN.radius * (0.3 + 0.7 * u) / 1.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Coisas ordenadas pelo pé
+  const things = [];
+  for (const F of furn) {
+    const st = R.tipped[F.f.id];
+    if (F.f.kind === "cadeira") {
+      if (st && st.done) { const r = chairTippedRect(F); things.push({ y: r.y + r.h, draw: () => ctx.drawImage(F.tipSpr.c, r.x + F.tipSpr.ox, r.y + F.tipSpr.oy) }); continue; }
+      things.push({ y: footBottom(F), draw: () => {
+        const x = F.f.rect[0] * T + F.dx, y = F.f.rect[1] * T + F.dy + F.spr.oy;
+        if (st) { const u = Math.min(1, (n - st.t) / 0.35), w = F.spr.c.width, h = F.spr.c.height;
+          ctx.save(); ctx.translate(x + w / 2, y + h); ctx.rotate(st.dir * u * u * Math.PI / 2); ctx.drawImage(F.spr.c, -w / 2, -h); ctx.restore(); }
+        else ctx.drawImage(F.spr.c, x, y);
+      } });
+      continue;
+    }
+    if (F.f.id === "planta") {
+      if (st && st.done) {
+        const [cx, cy] = PLANTA.pot, fl = F.fallen, lx = (cx + st.dir * PLANTA.tip.lie * 0.5) * T;
+        things.push({ y: cy * T, draw: () => ctx.drawImage(fl.c, Math.round(lx - fl.bx), Math.round(cy * T - fl.by)) });
+        continue;
+      }
+      things.push({ y: PLANTA.pot[1] * T, draw: () => {
+        const x = F.f.rect[0] * T, y = F.f.rect[1] * T + F.spr.oy;
+        if (st) { const u = Math.min(1, (n - st.t) / 0.35), [cx, cy] = PLANTA.pot;
+          ctx.save(); ctx.translate(cx * T, cy * T); ctx.rotate(st.dir * u * u * Math.PI / 2); ctx.drawImage(F.spr.c, x - cx * T, y - cy * T); ctx.restore(); return; }
+        const shake = n < cat.shakeUntil ? Math.round(Math.sin(n * 60)) : 0;
+        ctx.drawImage(F.spr.c, x + shake, y);
+      } });
+      continue;
+    }
+    things.push({ y: F.f.id === "planta" ? PLANTA.pot[1] * T : footBottom(F), draw: () => ctx.drawImage(F.spr.c, F.f.rect[0] * T + F.dx, F.f.rect[1] * T + F.dy + F.spr.oy) });
+  }
+  // TV: em pé no rack, caindo ou caída no chão
+  const rackF = furnOf("rack"), tvSt = R.tipped.rack;
+  if (!tvSt) things.push({ y: footBottom(rackF) + 2, draw: () => {
+    const tv = rackF.spr.tv; ctx.drawImage(tv.c, tv.x, tv.y);
+    if (tvOn()) { ctx.fillStyle = `rgba(159, 216, 255, ${0.5 + 0.2 * Math.sin(n * 23)})`; ctx.fillRect(tv.x + 2, tv.y - 2, tv.c.width - 4, 2); }
+  } });
+  else if (!tvSt.done) things.push({ y: footBottom(rackF) + 2, draw: () => {
+    const tv = rackF.spr.tv, u = Math.min(1, (n - tvSt.t) / 0.35);
+    ctx.save(); ctx.translate(tv.x + tv.c.width / 2, tv.y + tv.c.height); ctx.rotate(-u * u * 0.9); ctx.translate(0, -u * 50); ctx.drawImage(tv.c, -tv.c.width / 2, -tv.c.height); ctx.restore();
+  } });
+  else { const fr = px(rackF, RACK.tip.fallen); things.push({ y: fr.y + fr.h, draw: () => ctx.drawImage(rackF.fallen.c, fr.x, fr.y + rackF.fallen.oy) }); }
+
+  // Estoque de chinelos em cima da sapateira
+  const sapF = furnOf("sapateira");
+  things.push({ y: footBottom(sapF) + 0.5, draw: () => {
+    const s = px(sapF, SAP.rect);
+    for (let i = 0; i < R.chineloStock; i++) ITEM_DRAW.chinelo(ctx, s.x + s.w / 2, s.y + 40 + i * 22 - LZ[1], false, 0);
+  } });
+
+  // Itens pequenos
+  const sortOf = (o, level) => { if (level > 0) { const sp = supportAt(o.x, o.y, level).plat; return sp ? footBottom(sp.F) + 1 : o.y; } return o.y; };
+  for (const it of R.items) {
+    if (it.anim && it.anim.kind === "fall") {
+      const a = it.anim, u = Math.min(1, a.t / a.dur);
+      const x = a.from.x + (a.to.x - a.from.x) * u, y = a.from.y + (a.to.y - a.from.y) * u, z = a.from.z * (1 - u) + 18 * 4 * u * (1 - u);
+      things.push({ y: 1e5, draw: () => ITEM_DRAW[it.kind](ctx, x, y - z, u > 0.5, it.dir) });
+      continue;
+    }
+    const z = LZ[it.level];
+    things.push({ y: sortOf(it, it.level) + 0.5, draw: () => ITEM_DRAW[it.kind](ctx, it.x, it.y - z, it.down, it.kind === "chinelo" ? it.rot : it.dir) });
+  }
+
+  const catSort = cat.jump ? Math.max(cat.y, sortOf(cat, cat.jump.from + 1)) + 1 : sortOf(cat, cat.level);
+  if (!S.hidden) things.push({ y: catSort + 0.7, draw: () => drawCat(S, 1) });
+  for (const r of roaches) things.push({ y: sortOf(r, r.level) + 0.6, draw: () => drawRoach(r, n) });
+  things.sort((a, b) => a.y - b.y).forEach(t => t.draw());
+
+  // Nuvem de pelos, chinelo caído no impacto, partículas
+  for (const c of R.clouds || []) {
+    const a = Math.min(1, (c.until - n) / 0.5) * 0.35;
+    for (let i = 0; i < 9; i++) {
+      const ang = i / 9 * Math.PI * 2 + n * 0.8, rr = c.r * (0.45 + 0.25 * Math.sin(n * 3 + i));
+      ctx.fillStyle = `rgba(160, 122, 82, ${a})`; ctx.beginPath(); ctx.ellipse(c.x + Math.cos(ang) * rr * 0.6, c.y - 10 + Math.sin(ang) * rr * 0.35, 18, 11, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (falling && !falling.landed) {
+    const u = Math.min(1, (n - falling.at) / (CHIN.windupMs / 1000));
+    ITEM_DRAW.chinelo(ctx, falling.x, falling.y - (1 - u) * 120, false, u * 6);
+  }
+  for (const p of R.particles) {
+    if (p.ghost) { ctx.globalAlpha = 0.35 * (1 - p.t / p.life); ctx.drawImage(spr("cat", cat.id, p.ghost.anim, 0), Math.round(p.x - 16), Math.round(p.y - 32 - p.z)); ctx.globalAlpha = 1; continue; }
+    ctx.fillStyle = p.color; ctx.globalAlpha = p.glow ? 1 - p.t / p.life : 1;
+    ctx.fillRect(Math.round(p.x), Math.round(p.y - p.z), p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+  for (const f of fxs) if (f.kind === "slash") {
+    ctx.globalAlpha = 1 - f.t / 0.3; ctx.strokeStyle = "#7440d0"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(f.x - 8, f.y - 8); ctx.lineTo(f.x + 8, f.y + 8); ctx.moveTo(f.x + 8, f.y - 8); ctx.lineTo(f.x - 8, f.y + 8); ctx.stroke();
+    ctx.strokeStyle = "#e8423a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(f.x - 6, f.y - 6); ctx.lineTo(f.x + 6, f.y + 6); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  if (S.hidden) drawCat(S, 0.4);
+  if (tvOn()) { ctx.fillStyle = "rgba(150, 205, 255, 0.05)"; poly(TV.cone.map(([a, b]) => [a * T, b * T - 10])); ctx.fill(); }
+  if (showAreas) drawAreas();
+
+  ctx.textAlign = "center"; ctx.font = "bold 10px ui-monospace, monospace";
+  for (const f of floats) {
+    ctx.globalAlpha = 1 - f.t;
+    ctx.fillStyle = "#ffffff"; for (const [ddx, ddy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(f.text, f.x + ddx, f.y - f.t * 18 + ddy);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t * 18);
+  }
+  ctx.globalAlpha = 1;
+  if (S.basking && Math.floor(n * 2) % 2) { ctx.fillStyle = "#b8860b"; ctx.fillText("z", cat.x + 12, cat.y - 30 - cat.z); }
+
+  // Minimapa
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!whole) {
+    const mw = 220, mh = mw * HH / HW, mx = W - mw - 10, my = 10, k = mw / HW;
+    ctx.globalAlpha = 0.85; ctx.drawImage(room, mx, my, mw, mh); ctx.drawImage(messLayer, mx, my, mw, mh); ctx.globalAlpha = 1;
+    for (const F of furn) { const r = px(F, F.f.rect); ctx.fillStyle = "rgba(42,37,64,.55)"; ctx.fillRect(mx + r.x * k, my + r.y * k, r.w * k, r.h * k); }
+    for (const p of R.puddles) { ctx.fillStyle = "#4a8fd0"; ctx.fillRect(mx + p.x * k - 2, my + p.y * k - 1, 4, 3); }
+    ctx.strokeStyle = "#f2ecff"; ctx.lineWidth = 1; ctx.strokeRect(mx + camX * k + 0.5, my + camY * k + 0.5, vw * k, vh * k);
+    for (const r of roaches) if (r.state !== "dead") { ctx.fillStyle = "#f26368"; ctx.fillRect(mx + r.x * k - 2, my + r.y * k - 2, 4, 4); }
+    ctx.fillStyle = "#ffd166"; ctx.fillRect(mx + cat.x * k - 3, my + cat.y * k - 3, 6, 6);
+    ctx.strokeStyle = "#3a3458"; ctx.lineWidth = 2; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2);
+  }
+}
+function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+function bang(x, y, t, c) { ctx.font = "bold 14px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#0b0a14"; ctx.fillText(t, x + 1, y + 1); ctx.fillStyle = c; ctx.fillText(t, x, y); }
+function shadow(x, y, w, z) { const s = Math.max(0.5, 1 - z / 50); ctx.fillStyle = "rgba(42,37,64,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 1, w * s, 3 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+function drawCat(S, alpha) {
+  const under = cat.jump ? supportAt(cat.x, cat.y, cat.jump.from + 1).level : cat.level;
+  shadow(cat.x, cat.y - LZ[under], 9, cat.z - LZ[under]);
+  const anim = cat.anim, frames = FRAMES[cat.id][anim];
+  const f = anim.startsWith("jump") ? Math.min(frames.length - 1, cat.frame) : Math.floor(cat.t * (anim.startsWith("run") ? 10 : 4)) % frames.length;
+  ctx.globalAlpha = alpha * (S.stunned && Math.floor(now() * 12) % 2 ? 0.6 : 1);
+  ctx.drawImage(spr("cat", cat.id, anim, f), Math.round(cat.x - 16), Math.round(cat.y - 32 - cat.z));
+  ctx.globalAlpha = 1;
+  if (alpha < 1) { ctx.fillStyle = "#b48cff"; ctx.fillRect(Math.round(cat.x - 2), Math.round(cat.y - 42 - cat.z), 4, 4); }
+  if (cat.swipe) {
+    // Arranhão vermelho (3ª patada azul e maior), com contorno escuro para aparecer no piso branco
+    const a = Math.atan2(cat.face[1], cat.face[0]), big = cat.swipe.boosted, r0 = big ? 15 : 11;
+    const cx = cat.x + cat.face[0] * 12, cy = cat.y - 10 - cat.z + cat.face[1] * 8;
+    for (const [col, w] of [["#2a2540", big ? 4 : 3], [big ? "#3a7bd5" : "#e8423a", big ? 2 : 1]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(cx, cy, r0 + i * 3, a - 0.9, a + 0.9); ctx.stroke(); }
+    }
+  }
+}
+function drawRoach(r, n) {
+  const A = MOB_ANIMS.barata;
+  const anim = r.state === "dead" ? "dead" : r.flash > 0 ? "hurt" : (r.anim || "idle");
+  const frames = MOB_FRAMES.barata[`${anim}_${r.side}`];
+  const f = anim === "dead" ? Math.min(frames.length - 1, Math.floor((n - r.deadAt) * A.dead.fps)) : anim === "hurt" ? 0 : Math.floor(r.frameT * A[anim].fps) % frames.length;
+  const z = r.state === "climb" ? LZ[r.level] + (LZ[r.climbTo] - LZ[r.level]) * (1 - (r.climbUntil - n) / 0.8) : LZ[r.level];
+  shadow(r.x, r.y - z, 8, 0);
+  ctx.globalAlpha = r.state === "dead" ? Math.max(0, 1 - (n - r.deadAt) / 2) : 1;
+  ctx.drawImage(spr("mob", "barata", `${anim}_${r.side}`, f), Math.round(r.x - 16), Math.round(r.y - 30 - z));
+  ctx.globalAlpha = 1;
+  if (r.state !== "dead") {
+    ctx.fillStyle = "#0b0a14"; ctx.fillRect(Math.round(r.x - 9), Math.round(r.y - 26 - z), 18, 4);
+    ctx.fillStyle = "#f26368"; ctx.fillRect(Math.round(r.x - 8), Math.round(r.y - 25 - z), Math.max(0, Math.round(16 * r.hp / ROACH.stats.hp)), 2);
+  }
+  if (r.windupUntil && Math.floor(n * 8) % 2) bang(r.x, r.y - 30 - z, "!", "#e8423a");
+}
+const AREA = { l1: "rgba(95, 174, 122, .45)", l2: "rgba(245, 166, 35, .45)", hide: "rgba(180, 140, 255, .45)", shade: "rgba(90, 85, 120, .45)", solid: "rgba(242, 99, 104, .6)", tip: "rgba(232, 66, 58, 1)", item: "rgba(58, 123, 213, 1)" };
+function drawAreas() {
+  const box = (r, c, dz = 0, dash = false) => {
+    ctx.fillStyle = c; ctx.fillRect(r.x, r.y - dz, r.w, r.h);
+    ctx.strokeStyle = c.replace(/[\d.]+\)$/, "1)"); ctx.lineWidth = 1; ctx.setLineDash(dash ? [4, 3] : []); ctx.strokeRect(r.x + 0.5, r.y - dz + 0.5, r.w - 1, r.h - 1); ctx.setLineDash([]);
+  };
+  for (const F of furn) {
+    if (F.f.kind === "cadeira" && R.tipped[F.f.id]) continue;
+    for (const s of F.f.shade || []) box(px(F, s), AREA.shade);
+    for (const s of F.f.inside || []) box(px(F, s), AREA.hide, 0, true);
+    for (const u of F.f.under || []) box(px(F, u.rect), AREA.hide, 0, true);
+  }
+  if (!R.tipped.planta) { const [pcx, pcy, pr] = PLANTA.circle; ctx.fillStyle = AREA.hide; ctx.beginPath(); ctx.ellipse(pcx * T, pcy * T, pr * T, pr * T / 1.15, 0, 0, Math.PI * 2); ctx.fill(); }
+  for (const p of plats()) box(p.r, p.level === 1 ? AREA.l1 : p.level === 2 ? AREA.l2 : AREA.solid, p.level === 3 ? LZ[1] : LZ[p.level]);
+  for (const s of floorSolids(cat.id)) box(s, AREA.solid);
+  ctx.setLineDash([6, 4]); ctx.lineWidth = 1;
+  ctx.strokeStyle = "#3a7bd5"; poly(TV.cone.map(([a, b]) => [a * T, b * T])); ctx.stroke();
+  ctx.strokeStyle = "#b8860b"; poly(sunPoly()); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(DOOR.hinge[0] * T, DOOR.hinge[1] * T); ctx.arc(DOOR.hinge[0] * T, DOOR.hinge[1] * T, DOOR.radius, 0, Math.PI / 2); ctx.closePath(); ctx.stroke();
+  for (const h of R.hazards) { ctx.strokeStyle = h.kind === "cacos" ? "#e8423a" : "#8a6a4a"; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r / 1.6, 0, 0, Math.PI * 2); ctx.stroke(); }
+  // Tombáveis (vermelho) e itens pequenos (azul)
+  ctx.strokeStyle = AREA.tip; ctx.lineWidth = 2;
+  for (const id of TIPPABLE) if (!R.tipped[id]) { const r = tipRect(id); ctx.strokeRect(r.x - PM.tipReach, r.y - PM.tipReach, r.w + 2 * PM.tipReach, r.h + 2 * PM.tipReach); }
+  ctx.setLineDash([]); ctx.lineWidth = 1;
+  for (const it of R.items) { ctx.strokeStyle = AREA.item; ctx.beginPath(); ctx.arc(it.x, it.y - LZ[it.level] - 4, IK[it.kind].touch + 4, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "center";
+  for (const o of HOUSE.openings) if (o.roachEntry) {
+    const [x, y] = o.roachEntry; ctx.fillStyle = "#f26368"; ctx.beginPath(); ctx.arc(x * T, y * T, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0b0a14"; ctx.fillText("B", x * T, y * T + 4);
+  }
+  for (const [x, y] of HOUSE.catSpawn) { ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(x * T, y * T, 5, 0, Math.PI * 2); ctx.fill(); }
+}
+
+/* ---------- HUD ---------- */
+function hud(S) {
+  const chips = [];
+  chips.push(`<span class="chip">${esc(LNAME[cat.jump ? cat.jump.from : cat.level])}</span>`);
+  if (cat.jump) chips.push(`<span class="chip">no ar</span>`);
+  if (S.hidden) chips.push(`<span class="chip hide">Escondido · ${esc(S.coverName)}</span>`);
+  else if (S.coverName && S.lit) chips.push(`<span class="chip light">Na luz da TV: aparece</span>`);
+  else if (S.coverName && now() < cat.revealUntil) chips.push(`<span class="chip bad">Revelado</span>`);
+  if (S.shade) chips.push(`<span class="chip">Sombra · detecção ${Math.round(S.detect)} px</span>`);
+  if (S.lit && !S.coverName) chips.push(`<span class="chip light">Na luz da TV</span>`);
+  if (S.basking) chips.push(`<span class="chip sun">Tomando sol</span>`); else if (S.sun) chips.push(`<span class="chip sun">No sol</span>`);
+  if (S.toca) chips.push(`<span class="chip sun">Na toca: recuperando</span>`);
+  if (S.mirante) chips.push(`<span class="chip light">Mirante</span>`);
+  if (S.wet) chips.push(`<span class="chip light">Molhado</span>`);
+  if (cat.pawDirt > 0) chips.push(`<span class="chip dirt">Patas sujas</span>`);
+  if (S.shards) chips.push(`<span class="chip bad">Nos cacos</span>`);
+  if (now() < cat.tresUntil) chips.push(`<span class="chip sun">Três da Manhã ${fmt(cat.tresUntil - now())} s</span>`);
+  if (S.stunned) chips.push(`<span class="chip bad">Atordoado</span>`);
+  const jr = cat.jumpReadyAt - now();
+  document.getElementById("hud").innerHTML = `HP <span class="bar"><i style="width:${cat.hp / cat.st.hp * 100}%"></i></span> ${Math.ceil(cat.hp)}/${cat.st.hp}
+    · salto ${jr > 0 ? fmt(jr) + " s" : "pronto"} ${chips.join(" ")}`;
+
+  let hint = "";
+  const s = px(furnOf("sapateira"), SAP.rect);
+  const nearTip = TIPPABLE.find(id => !R.tipped[id] && distRect(tipRect(id), cat.x, cat.y) < 40);
+  if (cat.level === 0 && cat.x < s.x + s.w + CHIN.reach && cat.y > s.y && cat.y < s.y + s.h) hint = R.chineloStock ? `J: derrubar um chinelo (${R.chineloStock} na sapateira)` : "Acabaram os chinelos da rodada";
+  else if (nearTip) hint = `Golpe físico aqui tomba: ${nearTip === "rack" ? "a TV" : nearTip === "planta" ? "o jarro" : "a cadeira"}`;
+  else if (S.mirante) hint = "Mirante: a câmera se afasta";
+  else if (cat.level === 1 && supportAt(cat.x, cat.y, 1).plat?.F.f.id === "sofa") hint = "Espaço: salto de almofada (vai mais longe)";
+  else if (!cat.jump) {
+    const ahead = supportAt(cat.x + cat.face[0] * 30, cat.y + cat.face[1] * 30, cat.level + 1);
+    if (ahead.level === cat.level + 1) hint = `Espaço: subir (${LNAME[ahead.level].toLowerCase()})`;
+    else if (cat.level === 0 && higherAt(cat.x + cat.face[0] * 30, cat.y + cat.face[1] * 30, 1)) hint = "Alto demais daqui: suba por um móvel baixo";
+  }
+  document.getElementById("hint").textContent = hint;
+
+  const d = doorState();
+  document.getElementById("clock").innerHTML = `
+    <span>Porta: <b>${d.phase === "closed" ? `abre em ${fmt(d.next, 0)} s` : d.phase === "warn" ? "vai abrir!" : "aberta"}</b></span>
+    <span>TV: <b>${R.tvBroken ? "quebrada" : tvOn() ? "ligada" : "desligada"}</b>${tvFlip && !R.tvBroken ? " (controle)" : ""}</span>
+    <span>Chinelos na sapateira: <b>${R.chineloStock}/${CHIN.stock}</b></span>
+    <span>Poças: <b>${R.puddles.length}</b> · cacos: <b>${R.hazards.filter(h => h.kind === "cacos").length}</b></span>`;
+}
+let logLines = [];
+function log(html) { logLines.unshift(html); logLines = logLines.slice(0, 8); document.getElementById("log").innerHTML = logLines.map(l => `<li>${l}</li>`).join(""); }
+function renderMoves() {
+  const el = document.getElementById("moves"); if (!el) return;
+  el.innerHTML = Object.entries(SLOTS[cat.id]).map(([k, id]) => `<kbd>${k}</kbd> ${esc(moveById(id).name)} ${isPhysical(id) ? '<span class="f">· físico</span>' : "· não derruba"}`).join("<br>");
+}
+
+/* ---------- Laço ---------- */
+let last = performance.now();
+function tick(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  const S = update(dt);
+  draw(S); hud(S);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Painéis ---------- */
+function setupUi() {
+  const cats = document.getElementById("cats");
+  cats.innerHTML = DATA.characters.map(c => `<button class="small" data-cat="${c.id}" aria-pressed="false">${esc(c.name)}</button>`).join("");
+  const pick = id => { newCat(id); cats.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === id)); log(`<b>${cat.ch.name}</b> saiu da toca.`); cv.focus(); };
+  cats.addEventListener("click", e => e.target.dataset.cat && pick(e.target.dataset.cat));
+  document.querySelectorAll("[data-entry]").forEach(b => b.addEventListener("click", () => { spawnRoach(b.dataset.entry); cv.focus(); }));
+  document.getElementById("openDoor").onclick = () => { doorStart = now(); doorPushed = new Set(); log("A <b>porta</b> vai abrir!"); cv.focus(); };
+  document.getElementById("toggleTv").onclick = () => { toggleTv("Debug"); cv.focus(); };
+  document.getElementById("newRound").onclick = () => {
+    newRound(R.n + 1); roaches = []; updateRoachCount(); falling = null; newCat(cat.id);
+    log(`<b>Rodada ${R.n}</b>: a sala está arrumada de novo.`); cv.focus();
+  };
+  const tog = (id, fn) => { const b = document.getElementById(id); b.onclick = () => { const v = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", v); fn(v); cv.focus(); }; };
+  tog("showAreas", v => { showAreas = v; document.getElementById("legend").hidden = !v; });
+  tog("wholeMap", v => whole = v);
+  document.getElementById("legend").hidden = true;
+  document.getElementById("legend").innerHTML = [["Móvel baixo", AREA.l1], ["Móvel alto", AREA.l2], ["Esconderijo", AREA.hide], ["Sombra", AREA.shade], ["Sólido no chão", AREA.solid],
+    ["Tomba com golpe físico", AREA.tip], ["Item pequeno", AREA.item], ["Cacos", "#e8423a"], ["Terra", "#8a6a4a"], ["Luz da TV", "#3a7bd5"], ["Sol / arco da porta", "#b8860b"], ["Entrada de barata", "#f26368"], ["Nascimento dos gatos", "#ffd166"]]
+    .map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join("");
+
+  const tagsOf = f => {
+    const t = [];
+    for (const p of f.top || []) t.push(`<span class="tag l${p.level}">${esc(LNAME[p.level])}</span>`);
+    if ((f.inside || []).length || f.id === "planta") t.push(`<span class="tag h">Esconde dentro</span>`);
+    for (const u of f.under || []) t.push(`<span class="tag h">Esconde embaixo${u.blocks ? " (Chico não cabe)" : ""}</span>`);
+    if ((f.shade || []).length) t.push(`<span class="tag s">Sombra embaixo</span>`);
+    if (f.tip) t.push(`<span class="tag t">Tomba com golpe físico</span>`);
+    const its = HOUSE.items.filter(i => i.on === f.id);
+    if (its.length) t.push(`<span class="tag i">${its.map(i => IK[i.kind].name).join(", ")}</span>`);
+    return t.join("");
+  };
+  const cards = [], seen = new Set();
+  for (const f of HOUSE.furniture) {
+    if (f.kind === "cadeira") {
+      if (seen.has("cadeira")) continue; seen.add("cadeira");
+      cards.push(`<div class="card"><h4>Cadeiras (4)</h4><div class="mech">Degrau, tomba</div><p>Móvel baixo: o degrau para subir na mesa. Embaixo é Sombra. Um golpe físico perto derruba a cadeira de lado: quem estava em cima cai, ela deixa de ser degrau e vira um obstáculo baixo no chão (dá para pular por cima).</p><div class="tags">${tagsOf(f)}</div></div>`);
+      continue;
+    }
+    cards.push(`<div class="card"><h4>${esc(f.name)}</h4><div class="mech">${esc(f.mechanic.name)}</div><p>${esc(f.mechanic.description)}</p><div class="tags">${tagsOf(f)}</div></div>`);
+  }
+  const itemCards = Object.entries(IK).map(([k, v]) => `<div class="card"><h4>${esc(v.name)} ×${HOUSE.items.filter(i => i.kind === k).length + (k === "chinelo" ? CHIN.stock : 0)}</h4><div class="mech">Item pequeno · bagunça ${HOUSE.mess.weights[k]} cada</div><p>${esc(v.description)}</p></div>`);
+  const hzCards = Object.values(HZ).map(v => `<div class="card"><h4>${esc(v.name)}</h4><div class="mech">Sujeira e perigo</div><p>${esc(v.description)}</p></div>`);
+  const evCards = HOUSE.events.map(e => `<div class="card"><h4>${esc(e.name)}</h4><div class="mech">${e.id === "grade" ? "Entrada de barata" : "Evento por relógio"}</div><p>${esc(e.description)}</p></div>`);
+  document.getElementById("cards").innerHTML =
+    `<h4 class="grp">Móveis</h4><div class="cards">${cards.join("")}</div>` +
+    `<h4 class="grp">Itens pequenos (caem ao passar por cima)</h4><div class="cards">${itemCards.join("")}</div>` +
+    `<h4 class="grp">Sujeira, cacos e faíscas (ficam até o fim da rodada)</h4><div class="cards">${hzCards.join("")}</div>` +
+    `<h4 class="grp">Eventos</h4><div class="cards">${evCards.join("")}</div>` +
+    `<h4 class="grp">Medidor de bagunça</h4><p class="sub">${esc(HOUSE.mess.note)} Faixas: ${HOUSE.mess.labels.map(([v, l]) => `${v}% ${esc(l)}`).join(" · ")}.</p>`;
+  document.getElementById("rules").innerHTML = Object.values(HOUSE.rules).map(r => `<p style="margin:0 0 8px">${esc(r)}</p>`).join("");
+
+  const across = FL.w * T, down = FL.h * T;
+  document.getElementById("sizes").innerHTML = `<tr><th>Gato</th><th>Velocidade</th><th>Atravessar a sala (${across} px)</th><th>De cima a baixo (${down} px)</th><th>Salto</th><th>Salto de almofada</th></tr>` +
+    DATA.characters.map(c => { const s = stat(c), J = MV.jump.cats[c.id];
+      return `<tr><td>${esc(c.name)}</td><td>${fmt(s.speed, 0)} px/s</td><td>${fmt(across / s.speed)} s</td><td>${fmt(down / s.speed)} s</td><td>${J.distance} px</td><td>${fmt(J.distance * ALM.jumpDistance, 0)} px</td></tr>`; }).join("") +
+    `<tr><td colspan="6" class="sub">Praça atual: 36×24 tiles (1152×768 px). Sala: 64×30 tiles (2048×960 px), ${fmt(HW * HH / (1152 * 768))}× a área. A câmera mostra cerca de 480×270 px no zoom 2 (640×360 no zoom 3 de um monitor Full HD). No preview, as recargas de K e L são 1,5 s e a do especial 6 s, sem Energia.</td></tr>`;
+}
+
+newRound(1);
+setupUi();
+newCat("nezuko");
+document.querySelector('[data-cat="nezuko"]').setAttribute("aria-pressed", "true");
+updateRoachCount();
+log("Clique no mapa e explore. <b>Áreas</b> mostra alturas, esconderijos e o que tomba.");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

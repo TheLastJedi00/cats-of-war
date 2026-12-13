@@ -3,12 +3,14 @@ import { getCharacter, type AnimId } from "../data/characters";
 import { CATS, type CatId } from "../net/MatchService";
 import { PositionSender } from "../net/positionSender";
 import type { RoomChannel, RoomPlayer } from "../net/RoomChannel";
+import { CAT_SPAWNS, ROOM_H, ROOM_W } from "../data/house";
 import { speedFor, velocityFor } from "./movement";
-import { buildPlaza, followCamera, makeLabel, playAnim, preloadCats, puff } from "./plaza";
+import { CatRoom } from "./catRoom";
+import { HouseMap } from "./HouseMap";
+import { followCamera, makeLabel, playAnim, preloadCats, puff, setupShared } from "./scene";
 import { isTyping, releaseButtonFocus } from "./input";
 import { PlayerCat } from "./PlayerCat";
 import { RemoteCat } from "./RemoteCat";
-import { SPAWN, spawnFor } from "./world";
 
 export interface LobbyNet {
   channel: RoomChannel;
@@ -20,8 +22,10 @@ export interface LobbyData {
   playerName: string;
   /** Multiplayer: canal da sala. Sem ele, o lobby é solo. */
   net?: LobbyNet;
-  /** Chamado quando a praça termina de montar. */
+  /** Chamado quando a sala termina de montar. */
   onReady?: () => void;
+  /** Relógio em ms para os eventos da sala (porta, TV, sol). No multi, o do servidor: todos veem igual. */
+  clock?: () => number;
 }
 
 export { animKey } from "./cat";
@@ -29,6 +33,8 @@ export { animKey } from "./cat";
 export class LobbyScene extends Phaser.Scene {
   private data_!: LobbyData;
   private player!: PlayerCat;
+  private map!: HouseMap;
+  private room!: CatRoom;
   private keys!: Record<"up" | "down" | "left" | "right" | "w" | "a" | "s" | "d", Phaser.Input.Keyboard.Key>;
   private remotes = new Map<string, RemoteCat>();
   /** Posições que chegaram antes do jogador aparecer na lista. */
@@ -49,20 +55,23 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   create(): void {
-    const obstacles = buildPlaza(this);
+    setupShared(this);
+    const clock = this.data_.clock ?? (() => Date.now());
+    this.map = new HouseMap(this, { eventTime: () => clock() / 1000, mess: false });
 
-    // Jogador (no multi, cada gato nasce num ponto da praça)
+    // Jogador: cada gato nasce num ponto na frente da toca.
     const net = this.data_.net;
     const char = getCharacter(this.data_.characterId);
-    const spawn = net ? spawnFor(CATS.indexOf(char.id as CatId)) : SPAWN;
-    this.player = new PlayerCat(this, spawn.x, spawn.y, char, this.data_.playerName, "#ffd166", obstacles);
+    const spawn = CAT_SPAWNS[net ? CATS.indexOf(char.id as CatId) : 1];
+    this.player = new PlayerCat(this, spawn.x, spawn.y, char, this.data_.playerName, "#ffd166", this.map);
     this.player.onLand = () => {
       if (this.player.char.id === "chico") this.puff(this.player.x, this.player.y - 4);
     };
 
     if (net) this.connect(net);
 
-    const offZoom = followCamera(this, this.player.feet);
+    const cam = followCamera(this, this.player.feet, ROOM_W, ROOM_H);
+    this.room = new CatRoom(this.map, this.player, cam);
 
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
@@ -72,17 +81,18 @@ export class LobbyScene extends Phaser.Scene {
     space.on("down", () => {
       if (isTyping()) return;
       releaseButtonFocus();
-      this.player.jump(performance.now() / 1000);
+      this.player.jump(performance.now() / 1000, this.map.jumpScale(this.player));
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      offZoom();
+      cam.off();
       this.offs.splice(0).forEach((off) => off());
     });
     this.data_.onReady?.();
   }
 
   update(_time: number, delta: number): void {
+    const now = performance.now() / 1000;
     const k = this.keys;
     const keys = {
       up: k.up.isDown || k.w.isDown,
@@ -90,8 +100,12 @@ export class LobbyScene extends Phaser.Scene {
       left: k.left.isDown || k.a.isDown,
       right: k.right.isDown || k.d.isDown,
     };
-    const { vx, vy } = velocityFor(keys, speedFor(this.player.char.stats.agilidade));
+    const want = velocityFor(keys, speedFor(this.player.char.stats.agilidade));
+    const { vx, vy } = this.room.velocity(want.vx, want.vy, delta / 1000, now);
     this.player.update(delta, vx, vy);
+    this.room.after(now, delta / 1000);
+    this.player.sprite.setAlpha(this.player.hidden ? 0.4 : 1);
+    this.map.update(now, delta / 1000);
 
     const net = this.data_.net;
     if (net) {
@@ -127,7 +141,7 @@ export class LobbyScene extends Phaser.Scene {
         existing.setCharacter(p.character);
         continue;
       }
-      const remote = new RemoteCat(this, p.uid, p.name, p.character, spawnFor(CATS.indexOf(p.character)));
+      const remote = new RemoteCat(this, p.uid, p.name, p.character, CAT_SPAWNS[CATS.indexOf(p.character)], this.map);
       const early = this.pending.get(p.uid);
       if (early) remote.push(early, performance.now());
       this.pending.delete(p.uid);

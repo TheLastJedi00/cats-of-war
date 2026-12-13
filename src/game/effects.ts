@@ -13,16 +13,28 @@ function fade(scene: Phaser.Scene, obj: Phaser.GameObjects.GameObject & { setAlp
 
 const angleOf = (f: Point) => Math.atan2(f.y, f.x);
 
-/** Patada: arco de três riscos à frente. A terceira (potencializada) sai dourada e maior. */
+/** Contorno escuro por baixo dos riscos, para aparecer no piso branco. */
+const OUTLINE = 0x2a2540;
+/** Patada vermelha; a terceira (potencializada) sai azul e maior (spec 008: o branco sumia no piso). */
+export const SWIPE_COLOR = 0xe8423a;
+export const SWIPE_BOOSTED = 0x3a7bd5;
+
+/** Patada: arco de três riscos à frente, com contorno escuro. */
 export function swipe(scene: Phaser.Scene, x: number, y: number, face: Point, boosted: boolean): void {
   const g = scene.add.graphics().setDepth(FX_DEPTH);
   const a = angleOf(face);
   const r = boosted ? 16 : 12;
-  g.lineStyle(boosted ? 2 : 1, boosted ? 0xffd166 : 0xf2ecff, 1);
-  for (let i = -1; i <= 1; i++) {
-    g.beginPath();
-    g.arc(x, y, r + i * 3, a - 0.9, a + 0.9);
-    g.strokePath();
+  const w = boosted ? 2 : 1;
+  for (const [width, color] of [
+    [w + 2, OUTLINE],
+    [w, boosted ? SWIPE_BOOSTED : SWIPE_COLOR],
+  ] as const) {
+    g.lineStyle(width, color, 1);
+    for (let i = -1; i <= 1; i++) {
+      g.beginPath();
+      g.arc(x, y, r + i * 3, a - 0.9, a + 0.9);
+      g.strokePath();
+    }
   }
   fade(scene, g, 180);
 }
@@ -64,7 +76,7 @@ export function cone(scene: Phaser.Scene, x: number, y: number, face: Point, ran
   g.fillStyle(0xf5a623, 0.35);
   g.slice(x, y, range, a - half, a + half, false);
   g.fillPath();
-  g.lineStyle(1, 0xffd166, 1);
+  g.lineStyle(1, 0xb8860b, 1);
   g.slice(x, y, range, a - half, a + half, false);
   g.strokePath();
   fade(scene, g, 120);
@@ -80,7 +92,7 @@ export function cloud(scene: Phaser.Scene, x: number, y: number, radius: number)
     for (let i = 0; i < 70; i++) {
       const a = i * 2.39996 + t * 0.6;
       const d = Math.sqrt((i + 0.5) / 70) * radius;
-      g.fillStyle(i % 3 ? 0xc9c3e6 : 0x9b6bdf, 0.7);
+      g.fillStyle(i % 3 ? 0x8a83a8 : 0x7440d0, 0.7);
       g.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.65), 2, 2);
     }
   };
@@ -93,10 +105,13 @@ export function cloud(scene: Phaser.Scene, x: number, y: number, radius: number)
 /** Corte em X (Unhada na Sombra). */
 export function slash(scene: Phaser.Scene, x: number, y: number): void {
   const g = scene.add.graphics().setDepth(FX_DEPTH);
-  g.lineStyle(2, 0xc9a0ff, 1);
+  g.lineStyle(4, OUTLINE, 1);
   g.lineBetween(x - 8, y - 8, x + 8, y + 8);
   g.lineBetween(x + 8, y - 8, x - 8, y + 8);
-  g.lineStyle(1, 0xf2ecff, 1);
+  g.lineStyle(2, 0x7440d0, 1);
+  g.lineBetween(x - 8, y - 8, x + 8, y + 8);
+  g.lineBetween(x + 8, y - 8, x - 8, y + 8);
+  g.lineStyle(1, SWIPE_COLOR, 1);
   g.lineBetween(x - 6, y - 6, x + 6, y + 6);
   fade(scene, g, 250);
 }
@@ -107,7 +122,7 @@ export function dust(scene: Phaser.Scene, x: number, y: number, big: boolean): v
   const n = big ? 8 : 4;
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? 1 : -1;
-    g.fillStyle(0xb9b2d6, 0.8);
+    g.fillStyle(0x8a83a8, 0.8);
     g.fillRect(x + side * (4 + (i >> 1) * 3), y - 2 - (i % 3), 2, 2);
   }
   fade(scene, g, 350, { y: -3 });

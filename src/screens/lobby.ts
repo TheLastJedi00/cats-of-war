@@ -239,13 +239,13 @@ export const lobbyScreen: Screen = async (root, route) => {
     pixelArt: true,
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
-    physics: { default: "arcade", arcade: { debug: false } },
     banner: false,
   });
   const net: LobbyNet | undefined = channel && auth?.user() ? { channel, uid: auth.user()!.id } : undefined;
   // Em dev, o jogo fica acessível no console para testes no navegador.
   if (import.meta.env.DEV) (window as unknown as { __cowGame?: unknown }).__cowGame = game;
-  game.scene.add("lobby", LobbyScene, true, { characterId: char.id, playerName, net, onReady: () => loading.remove() });
+  // A porta, a TV e o sol seguem o relógio do servidor: todos veem a sala igual.
+  game.scene.add("lobby", LobbyScene, true, { characterId: char.id, playerName, net, clock: serverTime, onReady: () => loading.remove() });
 
   return () => {
     cleanup();

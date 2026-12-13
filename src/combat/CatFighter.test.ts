@@ -207,3 +207,29 @@ describe("Muralha de Pelos e Três da Manhã", () => {
     expect(k.cd.ready("miau-miau-miau", 5)).toBe(true);
   });
 });
+
+describe("salto nas almofadas do sofá (spec 008)", () => {
+  it("vai mais longe, fica mais no ar e sobe mais", () => {
+    const normal = new CatFighter(getCharacter("neskau"));
+    const sofa = new CatFighter(getCharacter("neskau"));
+    normal.startJump({ x: 1, y: 0 }, 0);
+    sofa.startJump({ x: 1, y: 0 }, 0, { distance: 1.5, air: 1.25, height: 1.6 });
+    const run = (f: CatFighter) => {
+      let dx = 0;
+      let top = 0;
+      let steps = 0;
+      while (f.jumping) {
+        const { step } = f.stepJump(1 / 120);
+        dx += step!.dx;
+        top = Math.max(top, step!.z);
+        steps++;
+      }
+      return { dx, top, steps };
+    };
+    const a = run(normal);
+    const b = run(sofa);
+    expect(b.dx).toBeCloseTo(a.dx * 1.5, 0);
+    expect(b.top).toBeCloseTo(a.top * 1.6, 0);
+    expect(b.steps).toBeGreaterThan(a.steps);
+  });
+});

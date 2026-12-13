@@ -1,3 +1,4 @@
+import type { Level } from "../data/house";
 import { mobAttack, type Mob, type MobAnim, type MobAttack, type MobSide } from "../data/mobs";
 import { HIT_PAD, inLine, inMelee, type Point } from "./shapes";
 
@@ -11,7 +12,36 @@ export interface CatView {
   hidden: boolean;
   /** No ar durante o salto. */
   airborne: boolean;
+  /** Altura do gato na sala (0 se não informada). */
+  level?: Level;
+  /** Folhas da planta tremendo aqui (o gato andou na folhagem). */
+  shake?: Point | null;
+  /** O gato está entre as folhas da planta. */
+  inPlant?: boolean;
 }
+
+/** O que a barata sabe da sala (spec 008). Sem sala, tudo é chão livre. */
+export interface RoachWorld {
+  /** Altura do que está embaixo de (x, y), até `max`. */
+  supportAt(x: number, y: number, max: number): Level;
+  /** Não entra aqui (a toca). */
+  blocked(x: number, y: number): boolean;
+  /** Na luz da TV ligada. */
+  lit(x: number, y: number, level: number): boolean;
+  /** Na poça: anda na metade. */
+  puddle(x: number, y: number): boolean;
+}
+
+export const OPEN_WORLD: RoachWorld = { supportAt: () => 0, blocked: () => false, lit: () => false, puddle: () => false };
+
+/** Escalar um móvel, s. */
+export const CLIMB_S = 0.8;
+/** Distância da planta em que a folha tremendo chama a barata, px. */
+export const INVESTIGATE_PX = 200;
+/** Na poça anda nesta fração da velocidade. */
+const PUDDLE_SPEED = 0.5;
+/** Fugindo da luz: mais rápida que perseguindo. */
+const FLEE_SPEED = 1.3;
 
 export type RoachEvent =
   | { type: "aggro" }
@@ -20,9 +50,14 @@ export type RoachEvent =
   | { type: "bite"; base: number }
   | { type: "charge_hit"; base: number; dir: Point; knockback: number }
   | { type: "dodge" }
-  | { type: "respawn" };
+  | { type: "respawn" }
+  | { type: "climb"; to: Level }
+  | { type: "flee" }
+  | { type: "investigate"; at: Point }
+  /** Chegou na planta e o gato ainda estava lá: revela. */
+  | { type: "found" };
 
-export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "dead";
+export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "dead";
 export type RoachStatus = "stun" | "blind" | "taunt";
 
 export interface Lane {
@@ -46,6 +81,8 @@ export class RoachAI {
   readonly charge: MobAttack;
   x: number;
   y: number;
+  /** Altura na sala: 0 chão, 1 móvel baixo, 2 móvel alto. */
+  level: Level = 0;
   hp: number;
   state: RoachState = "wander";
   aggro = false;
@@ -63,16 +100,22 @@ export class RoachAI {
   private hurtUntil = 0;
   private lastNow = 0;
   private readonly until = new Map<RoachStatus, number>();
+  private world: RoachWorld = OPEN_WORLD;
+  private climbTo: Level = 0;
+  private fleeing = false;
+  private lookAt: Point | null = null;
 
   constructor(
     readonly mob: Mob,
     readonly home: Point,
     private readonly rng: () => number = Math.random,
+    /** Onde aparece (na entrada da sala); sem isso, em casa. */
+    readonly entry: Point = home,
   ) {
     this.bite = mobAttack(mob, "mordida");
     this.charge = mobAttack(mob, "investida");
-    this.x = home.x;
-    this.y = home.y;
+    this.x = entry.x;
+    this.y = entry.y;
     this.hp = mob.stats.hp;
     this.wanderTo = { ...home };
   }
@@ -85,6 +128,7 @@ export class RoachAI {
     if (this.state === "dead") return "dead";
     if (this.lastNow < this.hurtUntil) return "hurt";
     if (this.state === "bite_windup") return "bite";
+    if (this.state === "climb") return "idle";
     if (this.state === "windup") return "windup";
     if (this.state === "charge") return "charge";
     return this.moving ? "run" : "idle";
@@ -121,7 +165,8 @@ export class RoachAI {
     this.y += (dy / k) * px;
   }
 
-  step(now: number, dt: number, cat: CatView): RoachEvent[] {
+  step(now: number, dt: number, cat: CatView, world: RoachWorld = OPEN_WORLD): RoachEvent[] {
+    this.world = world;
     this.lastNow = now;
     this.moving = false;
     const ev: RoachEvent[] = [];
@@ -145,7 +190,52 @@ export class RoachAI {
       return ev;
     }
 
+    // Luz da TV: foge para o lado mais perto que está no escuro.
+    if (world.lit(this.x, this.y, this.level)) {
+      if (!this.fleeing) ev.push({ type: "flee" });
+      this.fleeing = true;
+      if (this.state === "windup" || this.state === "charge") this.chargeReadyAt = now + this.charge.cooldown;
+      this.lane = null;
+      if (this.state !== "chase") this.state = "wander";
+      this.move({ x: this.fleeSide(), y: 0 }, this.mob.stats.chaseSpeed * FLEE_SPEED * dt, true);
+      return ev;
+    }
+    this.fleeing = false;
+
+    if (this.state === "climb") {
+      if (now - this.t0 >= CLIMB_S - 1e-9) {
+        this.level = this.climbTo;
+        this.state = "chase";
+      }
+      return ev;
+    }
+
     this.updateAwareness(now, dt, d, touching, cat, ev);
+
+    if (this.state === "wander" && !this.aggro && cat.shake && dist(this, cat.shake) <= INVESTIGATE_PX) {
+      this.state = "investigate";
+      this.lookAt = { ...cat.shake };
+      ev.push({ type: "investigate", at: this.lookAt });
+    }
+    if (this.state === "investigate") {
+      if (this.aggro) {
+        // Encostou no gato entre as folhas: achou.
+        if (cat.inPlant) ev.push({ type: "found" });
+        this.state = "chase";
+        this.lookAt = null;
+      } else {
+        const to = this.lookAt!;
+        const dd = dist(this, to);
+        if (dd > 4) this.move({ x: (to.x - this.x) / dd, y: (to.y - this.y) / dd }, Math.min(this.mob.stats.speed * dt, dd));
+        else {
+          if (cat.inPlant && dist(this, cat) < 90) ev.push({ type: "found" });
+          this.state = "wander";
+          this.wanderAt = 0;
+          this.lookAt = null;
+        }
+        return ev;
+      }
+    }
 
     switch (this.state) {
       case "wander":
@@ -163,7 +253,7 @@ export class RoachAI {
       case "bite_windup":
         if (now - this.t0 >= this.bite.windupMs / 1000 - 1e-9) {
           this.biteReadyAt = now + this.bite.cooldown;
-          if (inMelee(this, cat, this.bite.range + 2)) ev.push({ type: "bite", base: this.bite.damageBase });
+          if (inMelee(this, cat, this.bite.range + 2) && (cat.level ?? 0) === this.level) ev.push({ type: "bite", base: this.bite.damageBase });
           this.state = "chase";
         }
         break;
@@ -218,14 +308,27 @@ export class RoachAI {
 
   private chase(now: number, d: number, touching: boolean, cat: CatView, ev: RoachEvent[], dt = 0): void {
     const toward = { x: (cat.x - this.x) / (d || 1), y: (cat.y - this.y) / (d || 1) };
-    if (touching && now >= this.biteReadyAt) {
+    const catLevel = cat.level ?? 0;
+    // Gato em cima de um móvel: chega embaixo e escala.
+    if (catLevel > this.level && d < 140) {
+      const s = this.world.supportAt(this.x, this.y, catLevel);
+      if (s > this.level) {
+        this.state = "climb";
+        this.t0 = now;
+        this.climbTo = s;
+        ev.push({ type: "climb", to: s });
+        return;
+      }
+    }
+    const same = catLevel === this.level;
+    if (touching && same && now >= this.biteReadyAt) {
       this.state = "bite_windup";
       this.t0 = now;
       this.face(toward.x);
       return;
     }
     const minR = this.charge.minRange ?? 0;
-    if (d >= minR && d <= this.charge.range && now >= this.chargeReadyAt) {
+    if (same && d >= minR && d <= this.charge.range && now >= this.chargeReadyAt) {
       this.state = "windup";
       this.t0 = now;
       this.face(toward.x);
@@ -241,9 +344,16 @@ export class RoachAI {
     const lane = this.lane!;
     const p = Math.min(1, (now - this.t0) / ((this.charge.dashMs ?? 300) / 1000));
     const prev = { x: this.x, y: this.y };
-    this.x = lane.from.x + (lane.to.x - lane.from.x) * p;
-    this.y = lane.from.y + (lane.to.y - lane.from.y) * p;
-    if (!this.resolved && (inLine(prev, this, this.charge.width ?? 16, cat) || dist(this, cat) <= (this.charge.width ?? 16) / 2 + HIT_PAD)) {
+    const nx = lane.from.x + (lane.to.x - lane.from.x) * p;
+    const ny = lane.from.y + (lane.to.y - lane.from.y) * p;
+    const w = this.world;
+    const stop = (this.level === 0 && w.blocked(nx, ny)) || (w.lit(nx, ny, this.level) && !w.lit(this.x, this.y, this.level));
+    if (!stop) {
+      this.x = nx;
+      this.y = ny;
+      this.settle();
+    }
+    if (!this.resolved && (cat.level ?? 0) === this.level && (inLine(prev, this, this.charge.width ?? 16, cat) || dist(this, cat) <= (this.charge.width ?? 16) / 2 + HIT_PAD)) {
       this.resolved = true;
       if (cat.airborne) ev.push({ type: "dodge" });
       else {
@@ -256,7 +366,7 @@ export class RoachAI {
         });
       }
     }
-    if (p >= 1) {
+    if (p >= 1 || stop) {
       this.state = "recover";
       this.t0 = now;
       this.lane = null;
@@ -280,12 +390,36 @@ export class RoachAI {
     this.move({ x: z.x / k, y: z.y / k }, Math.min(this.mob.stats.speed * dt, d));
   }
 
-  private move(dir: Point, px: number): void {
+  /** Anda: não entra na toca nem na luz, anda devagar na poça e cai da borda. */
+  private move(dir: Point, px: number, fleeing = false): void {
     if (px <= 0) return;
-    this.x += dir.x * px;
-    this.y += dir.y * px;
-    this.moving = true;
+    const w = this.world;
+    if (this.level === 0 && w.puddle(this.x, this.y)) px *= PUDDLE_SPEED;
+    const nx = this.x + dir.x * px;
+    const ny = this.y + dir.y * px;
     this.face(dir.x);
+    if (this.level === 0 && w.blocked(nx, ny)) return;
+    if (!fleeing && w.lit(nx, ny, this.level) && !w.lit(this.x, this.y, this.level)) return;
+    this.x = nx;
+    this.y = ny;
+    this.moving = true;
+    this.settle();
+  }
+
+  private settle(): void {
+    if (this.level === 0) return;
+    const s = this.world.supportAt(this.x, this.y, this.level);
+    if (s < this.level) this.level = s;
+  }
+
+  /** Lado mais perto fora da luz: -1 esquerda, 1 direita. */
+  private fleeSide(): number {
+    const w = this.world;
+    for (let d = 20; d <= 600; d += 20) {
+      if (!w.lit(this.x - d, this.y, this.level)) return -1;
+      if (!w.lit(this.x + d, this.y, this.level)) return 1;
+    }
+    return -1;
   }
 
   private face(dx: number): void {
@@ -293,8 +427,9 @@ export class RoachAI {
   }
 
   private respawn(now: number): void {
-    this.x = this.home.x;
-    this.y = this.home.y;
+    this.x = this.entry.x;
+    this.y = this.entry.y;
+    this.level = 0;
     this.hp = this.mob.stats.hp;
     this.state = "wander";
     this.aggro = false;

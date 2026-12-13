@@ -153,6 +153,9 @@ const rules = {
           seq: number,
           z: { ".validate": `newData.isNumber() && newData.val() >= 0 && newData.val() <= ${MAX_Z}` },
           anim: { ".validate": oneOf("newData.val()", ANIMS) },
+          // Spec 008: altura na sala (chão, móvel baixo, móvel alto) e se está escondido.
+          level: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
+          hidden: { ".validate": "newData.isBoolean()" },
           $other: deny,
         },
       },

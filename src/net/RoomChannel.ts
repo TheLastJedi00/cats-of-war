@@ -17,6 +17,10 @@ export interface PosUpdate {
   vy: number;
   /** Altura do salto (0 no chão). Opcional: versões antigas não mandam. */
   z?: number;
+  /** Altura na sala: 0 chão, 1 móvel baixo, 2 móvel alto (spec 008). */
+  level?: 0 | 1 | 2;
+  /** Escondido num móvel: os outros não veem o gato. */
+  hidden?: boolean;
   anim: AnimId;
   seq: number;
 }

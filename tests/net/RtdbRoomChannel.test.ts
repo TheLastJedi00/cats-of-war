@@ -71,6 +71,17 @@ describe("RtdbRoomChannel", () => {
     await ready;
   });
 
+  it("leva a altura na sala e o esconderijo (spec 008)", async () => {
+    const alice = await player("Alice");
+    const bob = await player("Bob");
+    const room = await alice.match.createRoom("chico");
+    await bob.match.joinByCode(room.code, "nezuko");
+    const received = next<[string, PosUpdate | null]>((cb) => channel(bob, room.roomId).onPosition((u, p) => cb([u, p])), ([, p]) => p?.seq === 3);
+    await channel(alice, room.roomId).sendPosition(pos({ seq: 3, level: 2, hidden: true }));
+    const [, p] = await received;
+    expect(p).toMatchObject({ level: 2, hidden: true });
+  });
+
   it("entrega a posição dos outros, mas não a própria", async () => {
     const alice = await player("Alice");
     const bob = await player("Bob");
@@ -86,7 +97,7 @@ describe("RtdbRoomChannel", () => {
     await aliceCh.sendPosition(pos({ x: 120.456, vx: 155.7, anim: "run_right", seq: 2 }));
     const [uid, p] = await received;
     expect(uid).toBe(alice.uid);
-    expect(p).toEqual({ x: 120.5, y: 80, vx: 156, vy: 0, z: 0, anim: "run_right", seq: 2 });
+    expect(p).toEqual({ x: 120.5, y: 80, vx: 156, vy: 0, z: 0, anim: "run_right", seq: 2, level: 0, hidden: false });
     expect(seen).not.toContain(alice.uid);
   });
 
