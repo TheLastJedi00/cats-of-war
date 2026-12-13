@@ -195,8 +195,8 @@ const RECIPES = {
   },
   atk_critico: {
     priority: P.attack,
-    pulse1: { duty: 0.125, vibrato: { depth: 0.2, rate: 12 }, steps: [["E7", 12, 3], ["B7", 11, 26, "B7", 0]] },
-    pulse2: { duty: 0.25, delay: 3, steps: [["E7", 7, 26, "E7", 0]] },
+    pulse1: { duty: 0.25, vibrato: { depth: 0.2, rate: 12 }, steps: [["E6", 15, 3], ["B6", 15, 26, "B6", 0]] },
+    pulse2: { duty: 0.5, delay: 3, steps: [["E7", 10, 26, "E7", 0]] },
   },
   atk_tempestade_de_pelos: {
     priority: P.attack,
