@@ -75,9 +75,6 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
-.verify__dev {
-  font-size: var(--text-sm);
-}
 @media (max-width: 640px) {
   .auth {
     align-items: flex-start;

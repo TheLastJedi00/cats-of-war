@@ -1,5 +1,5 @@
 import { auth } from "../auth";
-import { navigate, buildHash, type Screen } from "../router";
+import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
@@ -57,6 +57,29 @@ export const verifyScreen: Screen = (root) => {
     if (resend.disabled) timer = window.setInterval(tick, 1000);
   }
 
+  // Confirmou o e-mail (nesta ou em outra aba/aparelho): busca o estado da conta de novo.
+  async function checkConfirmed(showPending: boolean): Promise<void> {
+    const status = await service.reload();
+    if (status === "verified") return navigate("/menu");
+    if (showPending) {
+      msg.replaceChildren(Alert("info", "Ainda não recebemos a confirmação. Abra o link do e-mail e tente de novo."));
+    }
+  }
+
+  const confirmed = Button({ label: "Já confirmei", block: true });
+  confirmed.addEventListener("click", async () => {
+    msg.replaceChildren();
+    confirmed.setLoading(true, "Verificando");
+    await checkConfirmed(true);
+    confirmed.setLoading(false);
+  });
+
+  // Voltou para esta aba depois de abrir o link: confere sozinho.
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void checkConfirmed(false);
+  };
+  document.addEventListener("visibilitychange", onVisible);
+
   const back = Button({
     label: "Usar outra conta",
     variant: "ghost",
@@ -66,15 +89,6 @@ export const verifyScreen: Screen = (root) => {
       navigate("/login");
     },
   });
-
-  const offlineLink =
-    service.provider === "offline"
-      ? h(
-          "a",
-          { class: "verify__dev", href: buildHash("/auth/callback", { offline: email }) },
-          "Modo offline: simular o clique no link do e-mail",
-        )
-      : null;
 
   const cats = LedgeCats(["nezuko"], "sit");
 
@@ -87,17 +101,17 @@ export const verifyScreen: Screen = (root) => {
           { class: "verify__text" },
           "Enviamos um link para ",
           h("strong", {}, email || "o seu e-mail"),
-          ". Abra o link para liberar sua entrada.",
+          ". Abra o link e depois volte aqui.",
         ),
         msg,
-        h("div", { class: "form" }, resend, back),
-        offlineLink,
+        h("div", { class: "form" }, confirmed, resend, back),
       ),
     ),
     cats.el,
   );
 
   return () => {
+    document.removeEventListener("visibilitychange", onVisible);
     clearInterval(timer);
     cats.destroy();
   };

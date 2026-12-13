@@ -1,15 +1,12 @@
+import { firebase } from "../firebase";
 import type { AuthService } from "./AuthService";
-import { OfflineAuthService } from "./OfflineAuthService";
-import { SupabaseAuthService } from "./SupabaseAuthService";
+import { FirebaseAuthService } from "./FirebaseAuthService";
 
-/** Escolhe o provedor: Supabase se configurado; senão, modo offline só em dev. */
-function createAuthService(): AuthService | null {
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  if (url && key) return new SupabaseAuthService(url, key);
-  if (import.meta.env.DEV) return new OfflineAuthService();
-  return null;
-}
+/** Login do app (Firebase Auth), ou null se o Firebase não estiver configurado. */
+export const auth: AuthService | null = firebase
+  ? new FirebaseAuthService(firebase.auth, firebase.firestore, {
+      continueUrl: () => `${location.origin}/#/auth/callback`,
+    })
+  : null;
 
-export const auth = createAuthService();
 export type { AuthService, AuthUser, AuthStatus } from "./AuthService";
