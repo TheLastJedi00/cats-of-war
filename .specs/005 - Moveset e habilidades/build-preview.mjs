@@ -1,6 +1,6 @@
 // Gera preview.html da spec 005.
 // Reaproveita o gerador de sprites da spec 001 (mesmo trecho que scripts/export-sprites.mjs usa)
-// e junta characters.json + moves.json (rascunho desta spec).
+// e junta characters.json + src/data/moves.json.
 // Uso: node build-preview.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +15,7 @@ if (start < 0 || end < 0) throw new Error("Marcadores do gerador não encontrado
 
 const safe = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 const chars = JSON.parse(readFileSync(join(root, "src/data/characters.json"), "utf8"));
-const moves = JSON.parse(readFileSync(join(dir, "moves.json"), "utf8"));
+const moves = JSON.parse(readFileSync(join(root, "src/data/moves.json"), "utf8"));
 const html = readFileSync(join(dir, "preview.template.html"), "utf8")
   .replace("__CHARS__", () => safe(chars))
   .replace("__MOVES__", () => safe(moves))

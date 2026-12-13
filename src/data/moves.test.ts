@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { getCharacter } from "./characters";
+import { jumpStats, moveIn, movesFor, SLOTS, type FighterId } from "./moves";
+
+const CATS: FighterId[] = ["chico", "nezuko", "neskau"];
+
+describe("moves.json", () => {
+  it.each(CATS)("%s tem os 4 slots, com a Patada como padrão", (cat) => {
+    const moves = movesFor(cat);
+    expect(moves.map((m) => m.slot)).toEqual(SLOTS);
+    expect(moves[0].id).toBe("patada");
+    expect(moves[0].cat).toBe(cat);
+  });
+
+  it.each(CATS)("os golpes 1, 2 e especial de %s são as habilidades ativas da spec 001", (cat) => {
+    const abilities = getCharacter(cat)
+      .abilities.filter((a) => a.type !== "Passiva")
+      .map((a) => a.name);
+    const names = movesFor(cat)
+      .slice(1)
+      .map((m) => m.ability);
+    expect(names).toEqual(abilities);
+  });
+
+  it("todo especial é carregado por Energia", () => {
+    for (const cat of CATS) expect(moveIn(cat, "especial").recharge.type).toBe("energia");
+  });
+
+  it("cada gato tem os números do salto", () => {
+    for (const cat of CATS) {
+      const j = jumpStats(cat);
+      expect(j.height).toBeGreaterThan(0);
+      expect(j.height).toBeLessThanOrEqual(32);
+      expect(j.airMs).toBeGreaterThan(0);
+    }
+  });
+});
