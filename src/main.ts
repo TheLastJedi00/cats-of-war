@@ -20,12 +20,15 @@ import { menuScreen } from "./screens/menu";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
+import { mountRotateOverlay } from "./ui/RotateOverlay";
 import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
 bindAudioUnlock();
 // O beforeinstallprompt chega cedo: guarda antes de qualquer tela (spec 012).
 bindInstall();
+// O jogo é deitado: no celular em pé, um aviso cobre todas as telas (spec 012).
+mountRotateOverlay();
 
 const routes: Record<string, Screen> = {
   "/login": loginScreen,

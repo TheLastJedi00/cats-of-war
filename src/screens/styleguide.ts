@@ -8,6 +8,7 @@ import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Overlay } from "../ui/Overlay";
 import { Panel } from "../ui/Panel";
+import { RotatePhone } from "../ui/RotateOverlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { StatBar } from "../ui/StatBar";
 import { Tabs } from "../ui/Tabs";
@@ -95,6 +96,9 @@ export const styleguideScreen: Screen = (root) => {
         ),
       ),
       Panel({ title: "Cards de personagem" }, cards),
+      Panel({ title: "Aviso de girar o aparelho" },
+        h("div", { class: "sg-rotate" }, RotatePhone(), h("p", { class: "rotate__title" }, "Gire o aparelho"), h("p", { class: "rotate__text" }, "O Cats of War é jogado com o celular deitado.")),
+      ),
       Panel({ title: "Overlay" },
         Button({
           label: "Abrir overlay",
