@@ -68,6 +68,13 @@ export const trainingScreen: Screen = async (root) => {
   });
   roach.title = "Solta uma barata do bueiro: ela persegue, morde e investe. Pule quando ela empinar.";
 
+  // Bagunça da rodada: medidor, faixa, o que quebrou e "Nova rodada".
+  const mess = Meter("Bagunça", "mess");
+  const messList = h("ul", { class: "training__mess" });
+  const newRound = Button({ label: "Nova rodada", variant: "secondary", onClick: () => scene?.newRound() });
+  newRound.title = "Arruma a sala: copos de volta, cadeiras em pé, jarro e TV inteiros.";
+  let messKey = "";
+
   const panel = h(
     "div",
     { class: "lobby__who panel training__panel" },
@@ -79,6 +86,9 @@ export const trainingScreen: Screen = async (root) => {
     passive,
     hurt,
     roach,
+    mess.el,
+    messList,
+    newRound,
   );
   const hud = h("div", { class: "lobby__hud" }, panel, Button({ label: "Sair do treino", variant: "secondary", onClick: exit }));
   const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta · Esc sai");
@@ -144,6 +154,13 @@ export const trainingScreen: Screen = async (root) => {
         if (camo.textContent !== camoText) camo.textContent = camoText;
         camo.classList.toggle("is-on", s.invisible || s.camo);
         panel.classList.toggle("is-muralha", s.muralha);
+        const m = scene.messView();
+        mess.set(m.pct / 100, `${m.pct}% ${m.label}`);
+        const key = m.broken.map((b) => `${b.label}${b.count}`).join("|");
+        if (key !== messKey) {
+          messKey = key;
+          messList.replaceChildren(...(m.broken.length ? m.broken.map((b) => h("li", {}, b.count > 1 ? `${b.label} ×${b.count}` : b.label)) : [h("li", {}, "Tudo no lugar.")]));
+        }
       };
       frame();
     },

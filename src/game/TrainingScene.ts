@@ -266,6 +266,18 @@ export class TrainingScene extends Phaser.Scene {
     return view;
   }
 
+  /** Medidor de bagunça para o painel. */
+  messView(): { pct: number; label: string; broken: { label: string; count: number }[] } {
+    const m = this.map.mess;
+    return { pct: m.pct, label: m.label, broken: m.broken() };
+  }
+
+  /** Nova rodada: a sala volta arrumada. */
+  newRound(): void {
+    this.map.newRound();
+    this.log("<b>Nova rodada</b>: a sala está arrumada.");
+  }
+
   jumpView(): { ready: boolean; left: number; total: number } {
     return this.player.fighter.jumpView(this.now());
   }
