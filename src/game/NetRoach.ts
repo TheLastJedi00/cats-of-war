@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { mobAttackSoundId, playSfx } from "../audio/sounds";
 import type { Level } from "../data/house";
 import { mobAttack, mobReduction, type Mob, type MobAnim } from "../data/mobs";
 import type { RoachSnap, SimStatus } from "../match/sim";
@@ -86,6 +87,15 @@ export class NetRoach implements Target {
   /** Estado novo vindo do anfitrião. */
   receive(snap: RoachSnap, now: number): void {
     if (snap.h < this.target.h) this.hurtUntil = now + HURT_S;
+    if (snap.s !== this.target.s) {
+      if (snap.s === "charge") {
+        const id = mobAttackSoundId(this.mob.id, "investida");
+        if (id) playSfx(id, { gain: 0.75 });
+      } else if (snap.s === "bite_windup") {
+        const id = mobAttackSoundId(this.mob.id, "mordida");
+        if (id) playSfx(id, { gain: 0.65 });
+      }
+    }
     // O HP só cai: o previsto fica com o menor entre o que este jogador já bateu e o recebido.
     this.predicted = Math.min(this.predicted, snap.h);
     // Prevista derrotada, mas o anfitrião segue mandando: ela não caiu (golpe perdido). Volta.
