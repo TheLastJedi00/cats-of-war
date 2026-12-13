@@ -1,7 +1,10 @@
+import { install } from "../app/install";
 import { auth } from "../auth";
 import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
+import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { Logo } from "./layout";
 
@@ -21,6 +24,8 @@ export const menuScreen: Screen = (root) => {
     { label: "Treino", hint: "Teste os golpes e o salto nos arranhadores.", action: () => navigate("/play", { mode: "training" }) },
     { label: "Multiplayer", hint: "Busque uma partida com outros gatos.", action: () => navigate("/play", { mode: "multi" }) },
     { label: "Dex", hint: "Fichas dos gatos e dos mobs hostis.", action: () => navigate("/dex") },
+    // Spec 012: só aparece quando dá para instalar (pedido nativo ou passo a passo do iOS).
+    { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
     {
       label: "Sair",
       hint: "Encerra a sessão neste navegador.",
@@ -30,6 +35,34 @@ export const menuScreen: Screen = (root) => {
       },
     },
   ];
+
+  const INSTALL = items.findIndex((it) => it.label === "Instalar app");
+  async function installApp(): Promise<void> {
+    if (!install) return;
+    if (install.state === "prompt") {
+      await install.prompt();
+      return;
+    }
+    const close = () => {
+      overlay.close();
+      buttons[INSTALL]?.focus();
+    };
+    const overlay = Overlay(
+      "Instalar no iPhone ou iPad",
+      [
+        h("h2", { class: "search__title" }, "Instalar no iPhone ou iPad"),
+        h(
+          "ol",
+          { class: "install-guide" },
+          h("li", {}, "No Safari, toque em ", h("b", {}, "Compartilhar"), " ", h("span", { class: "install-guide__share", "aria-hidden": "true" }), "."),
+          h("li", {}, "Escolha ", h("b", {}, "Adicionar à Tela de Início"), " e toque em ", h("b", {}, "Adicionar"), "."),
+        ),
+        h("p", { class: "install-guide__note" }, "O Cats of War abre em tela cheia, como um app."),
+        Button({ label: "Entendi", block: true, onClick: close }),
+      ],
+      close,
+    );
+  }
 
   const hint = h("p", { class: "menu__hint", "aria-live": "polite" });
   const buttons = items.map((it, i) => {
@@ -50,12 +83,16 @@ export const menuScreen: Screen = (root) => {
 
   const list = h("nav", { class: "menu__list", "aria-label": "Menu principal" }, ...buttons);
   list.addEventListener("keydown", (e) => {
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const shown = buttons.filter((b) => !b.hidden);
+    const i = shown.indexOf(document.activeElement as HTMLButtonElement);
     const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!d || i < 0) return;
     e.preventDefault();
-    buttons[(i + d + buttons.length) % buttons.length].focus();
+    shown[(i + d + shown.length) % shown.length].focus();
   });
+  const showInstall = () => (buttons[INSTALL].hidden = (install?.state ?? "hidden") === "hidden");
+  showInstall();
+  const offInstall = install?.onChange(showInstall);
 
   const sprite = SpriteAnimator(cat.id, "sit", 5);
 
@@ -76,5 +113,8 @@ export const menuScreen: Screen = (root) => {
   );
   focus(0);
   queueMicrotask(() => buttons[0].focus());
-  return () => sprite.destroy();
+  return () => {
+    offInstall?.();
+    sprite.destroy();
+  };
 };
