@@ -81,6 +81,20 @@ describe("posições (roomPos)", () => {
     await assertFails(ref.set(pos({ anim: "jump_right", z: 33 })));
     await assertFails(ref.set(pos({ anim: "jump_right", z: "alto" })));
   });
+
+  it("aceita a altura na sala (0, 1 ou 2) e se está escondido (spec 008)", async () => {
+    const ref = dbAs(env, "alice").ref("roomPos/r1/alice");
+    await assertSucceeds(ref.set(pos({ level: 0, hidden: false })));
+    await assertSucceeds(ref.set(pos({ level: 2, hidden: true, seq: 2 })));
+  });
+
+  it("recusa altura fora de 0 a 2, quebrada ou esconderijo que não seja sim/não", async () => {
+    const ref = dbAs(env, "alice").ref("roomPos/r1/alice");
+    await assertFails(ref.set(pos({ level: 3 })));
+    await assertFails(ref.set(pos({ level: -1 })));
+    await assertFails(ref.set(pos({ level: 1.5 })));
+    await assertFails(ref.set(pos({ hidden: "sim" })));
+  });
 });
 
 describe("resumo da sala e sala atual", () => {
