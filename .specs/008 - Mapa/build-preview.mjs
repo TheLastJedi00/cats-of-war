@@ -1,5 +1,5 @@
 // Gera preview.html da spec 008.
-// Junta o gerador de sprites dos gatos (spec 001), o dos mobs (scripts/sprites/mobs.js), o desenho da sala (house.js)
+// Junta o gerador de sprites dos gatos (spec 001), o dos mobs (scripts/sprites/mobs.js), o desenho da sala (scripts/sprites/house.js)
 // e os dados: characters.json, moves.json, mobs.json e house.json.
 // Uso: node build-preview.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +22,6 @@ const html = readFileSync(join(dir, "preview.template.html"), "utf8")
   .replace("__HOUSE__", () => safe(read(join(root, "src/data/house.json"))))
   .replace("/*__SPRITES__*/", () => t001.slice(start, end))
   .replace("/*__MOB_SPRITES__*/", () => readFileSync(join(root, "scripts/sprites/mobs.js"), "utf8"))
-  .replace("/*__HOUSE_DRAW__*/", () => readFileSync(join(dir, "house.js"), "utf8"));
+  .replace("/*__HOUSE_DRAW__*/", () => readFileSync(join(root, "scripts/sprites/house.js"), "utf8"));
 writeFileSync(join(dir, "preview.html"), html);
 console.log("preview.html gerado");

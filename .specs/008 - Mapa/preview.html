@@ -795,10 +795,10 @@ function drawMobSprite(canvas, grid, pal, ox = 0) {
 
 
 /*
- * Gerador do mapa da sala (spec 008): chão, paredes, aberturas e móveis em pixel art, desenhados em canvas.
- * Rascunho para o preview; na execução vira scripts/sprites/house.js e o export-sprites gera os PNGs.
- * Entrada: HOUSE (house.json). Vista de cima em 3/4, como a praça: o "pé" de cada coisa fica no chão e
- * o que tem altura z é desenhado z px acima. Um móvel é um bloco: tampo (subido z px) + frente (z px de altura).
+ * Gerador da arte da sala (spec 008): chão, paredes, aberturas, móveis, estados quebrados e itens em pixel art,
+ * desenhados em canvas. O mesmo código desenha o preview da spec e as texturas do jogo (src/game/houseArt.ts).
+ * Entrada: HOUSE (src/data/house.json). Vista de cima em 3/4: o "pé" de cada coisa fica no chão e o que tem
+ * altura z é desenhado z px acima. Um móvel é um bloco: tampo (subido z px) + frente (z px de altura).
  */
 const HT = HOUSE.tile;
 const HW = HOUSE.size.w * HT, HH = HOUSE.size.h * HT;
