@@ -78,7 +78,7 @@ describe("ocupar vaga", () => {
         .ref()
         .update({
           "rooms/r1/slots/garfield": "bob",
-          "roomPlayers/r1/bob": { name: "bob", character: "garfield", ready: false, joinedAt: TS() },
+          "roomPlayers/r1/bob": { username: "bob", character: "garfield", ready: false, joinedAt: TS() },
           "userRoom/bob": "r1",
         }),
     );

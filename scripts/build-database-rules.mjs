@@ -136,8 +136,8 @@ const rules = {
         ".read": MEMBER,
         $uid: {
           ".write": and(VERIFIED, "auth.uid == $uid"),
-          ".validate": "newData.hasChildren(['name', 'character', 'ready', 'joinedAt'])",
-          name: { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16" },
+          ".validate": "newData.hasChildren(['username', 'character', 'ready', 'joinedAt'])",
+          username: { ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_]{3,16}$/)" },
           character: {
             ".validate": `newData.isString() && ${newRoot(4)}.child('rooms/' + $roomId + '/slots/' + newData.val()).val() == $uid`,
           },

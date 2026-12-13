@@ -4,7 +4,7 @@
 export interface AuthUser {
   id: string;
   email: string;
-  displayName: string;
+  username: string;
 }
 
 export type AuthStatus = "anon" | "unverified" | "verified";
@@ -14,6 +14,8 @@ export type AuthErrorCode =
   | "email_invalid"
   | "email_not_confirmed"
   | "user_already_exists"
+  | "username_taken"
+  | "username_invalid"
   | "weak_password"
   | "rate_limited"
   | "network"
@@ -31,7 +33,7 @@ export interface AuthService {
   status(): AuthStatus;
   /** E-mail aguardando confirmação (após cadastro ou login sem confirmar). */
   pendingEmail(): string | null;
-  signUp(displayName: string, email: string, password: string): Promise<AuthResult>;
+  signUp(username: string, email: string, password: string): Promise<AuthResult>;
   signIn(email: string, password: string): Promise<AuthResult>;
   signOut(): Promise<void>;
   resendConfirmation(email: string): Promise<AuthResult>;

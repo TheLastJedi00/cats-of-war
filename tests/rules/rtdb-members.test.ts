@@ -29,12 +29,15 @@ describe("integrantes (roomPlayers)", () => {
 
   it("não se coloca na lista sem ocupar uma vaga", async () => {
     await assertFails(
-      dbAs(env, "carol").ref("roomPlayers/r1/carol").set({ name: "carol", character: "neskau", ready: false, joinedAt: 1 }),
+      dbAs(env, "carol").ref("roomPlayers/r1/carol").set({ username: "carol", character: "neskau", ready: false, joinedAt: 1 }),
     );
   });
 
-  it("nome com 3 a 16 caracteres e ready booleano", async () => {
-    await assertFails(dbAs(env, "alice").ref("roomPlayers/r1/alice/name").set("Al"));
+  it("username válido (3 a 16 chars, sem espaços/acentos) e ready booleano", async () => {
+    await assertFails(dbAs(env, "alice").ref("roomPlayers/r1/alice/username").set("Al"));
+    await assertFails(dbAs(env, "alice").ref("roomPlayers/r1/alice/username").set("Gato Um"));
+    await assertFails(dbAs(env, "alice").ref("roomPlayers/r1/alice/username").set("Gatão"));
+    await assertSucceeds(dbAs(env, "alice").ref("roomPlayers/r1/alice/username").set("Alice_01"));
     await assertFails(dbAs(env, "alice").ref("roomPlayers/r1/alice/ready").set("sim"));
   });
 

@@ -12,7 +12,7 @@ const room = (extra: Partial<RoomSummary> = {}): RoomSummary => ({
   slots: { chico: "a", nezuko: "b", neskau: "c" },
   ...extra,
 });
-const player = (uid: string, character: RoomPlayer["character"], ready = true): RoomPlayer => ({ uid, name: uid, character, ready, joinedAt: 1 });
+const player = (uid: string, character: RoomPlayer["character"], ready = true): RoomPlayer => ({ uid, username: uid, character, ready, joinedAt: 1 });
 const all = (ready = true) => [player("a", "chico", ready), player("b", "nezuko", ready), player("c", "neskau", ready)];
 
 describe("leaderUid", () => {

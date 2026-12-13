@@ -13,7 +13,7 @@ interface Item {
 
 export const menuScreen: Screen = (root) => {
   const service = auth!;
-  const name = service.user()?.displayName ?? "gato";
+  const name = service.user()?.username ?? "gato";
   const cat = selectedCharacter();
 
   const items: Item[] = [

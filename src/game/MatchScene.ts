@@ -226,8 +226,8 @@ export class MatchScene extends TrainingScene {
   /** Placar final e quem jogou com cada gato (para o resultado). */
   result(): { score: ScoreJSON; players: Partial<Record<CatId, string>>; messPct: number } {
     const players: Partial<Record<CatId, string>> = { [this.player.char.id as CatId]: this.data_.playerName };
-    for (const { player } of this.remotes.values()) players[player.character] = player.name;
-    for (const p of this.members) players[p.character] = p.name;
+    for (const { player } of this.remotes.values()) players[player.character] = player.username;
+    for (const p of this.members) players[p.character] = p.username;
     return { score: Scoreboard.from(this.score).toJSON(), players, messPct: this.map.mess.pct };
   }
 
@@ -273,7 +273,7 @@ export class MatchScene extends TrainingScene {
         }),
       );
     } else {
-      this.members = [{ uid: this.md.uid, name: this.data_.playerName, character: this.player.char.id as CatId, ready: true, joinedAt: 0 }];
+      this.members = [{ uid: this.md.uid, username: this.data_.playerName, character: this.player.char.id as CatId, ready: true, joinedAt: 0 }];
       this.checkHost();
     }
   }
@@ -357,7 +357,7 @@ export class MatchScene extends TrainingScene {
   /** Bagunça de outro jogador: aplica e desenha. */
   private onNetMess(e: NetMess): void {
     const now = this.now();
-    const who = this.members.find((p) => p.uid === e.uid)?.name ?? "Alguém";
+    const who = this.members.find((p) => p.uid === e.uid)?.username ?? "Alguém";
     this.map.handle(this.map.props.applyNet(e, now), now, who);
   }
 
@@ -368,11 +368,11 @@ export class MatchScene extends TrainingScene {
       const r = this.remotes.get(p.uid);
       if (r) {
         r.player = p;
-        r.cat.setName(p.name);
+        r.cat.setName(p.username);
         r.cat.setCharacter(p.character);
         continue;
       }
-      const cat = new RemoteCat(this, p.uid, p.name, p.character, this.spawnOf(p.character), this.map);
+      const cat = new RemoteCat(this, p.uid, p.username, p.character, this.spawnOf(p.character), this.map);
       const early = this.early.get(p.uid);
       if (early) cat.push(early, performance.now());
       this.early.delete(p.uid);
@@ -382,7 +382,7 @@ export class MatchScene extends TrainingScene {
       if (players.some((p) => p.uid === uid)) continue;
       r.cat.remove();
       this.remotes.delete(uid);
-      this.log(`<b>${r.player.name}</b> saiu. A noite continua.`);
+      this.log(`<b>${r.player.username}</b> saiu. A noite continua.`);
     }
   }
 

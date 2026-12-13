@@ -12,6 +12,11 @@ describe("authError", () => {
     expect(authError({ code: "auth/too-many-requests" }).code).toBe("rate_limited");
     expect(authError({ code: "auth/network-request-failed" }).code).toBe("network");
     expect(authError({ code: "email_not_confirmed" }).code).toBe("email_not_confirmed");
+    expect(authError({ code: "username_taken" })).toMatchObject({
+      code: "username_taken",
+      message: "Esse username já está em uso.",
+    });
+    expect(authError({ code: "username_invalid" }).code).toBe("username_invalid");
   });
 
   it("reconhece erro de rede", () => {

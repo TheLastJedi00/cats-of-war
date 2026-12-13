@@ -1,4 +1,5 @@
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const USERNAME_RE = /^[a-zA-Z0-9_]{3,16}$/;
 
 export function validateEmail(v: string): string | null {
   if (!v) return "Digite seu e-mail.";
@@ -11,8 +12,8 @@ export function validatePassword(v: string, isNew: boolean): string | null {
   return null;
 }
 
-export function validateName(v: string): string | null {
-  if (v.length < 3 || v.length > 16) return "O nome precisa ter de 3 a 16 caracteres.";
-  if (!/^[\p{L}\p{N}_ ]+$/u.test(v)) return "Use só letras, números, espaço e _.";
+export function validateUsername(v: string): string | null {
+  if (v.length < 3 || v.length > 16) return "O username precisa ter de 3 a 16 caracteres.";
+  if (!USERNAME_RE.test(v)) return "Use só letras, números e _, sem espaços.";
   return null;
 }
