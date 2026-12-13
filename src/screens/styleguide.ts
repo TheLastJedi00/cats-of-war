@@ -73,7 +73,7 @@ export const styleguideScreen: Screen = (root) => {
       ),
       Panel({ title: "Campos" },
         h("div", { class: "sg-stack" },
-          TextField({ label: "Nome de jogador", name: "n", hint: "De 3 a 16 caracteres." }).el,
+          TextField({ label: "Username", name: "n", placeholder: "gato_br", hint: "De 3 a 16 caracteres: letras, números e _." }).el,
           err.el,
           TextField({ label: "Senha", name: "p", type: "password" }).el,
         ),

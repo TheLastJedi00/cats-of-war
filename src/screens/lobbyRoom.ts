@@ -54,7 +54,7 @@ export function RoomPanel(joined: JoinedRoom, myUid: string) {
       row.classList.toggle("is-ready", !!p?.ready);
       row.replaceChildren(
         h("span", { class: "room__cat" }, c.name, " ", Badge(c.class)),
-        h("span", { class: "room__who" }, p ? (p.uid === myUid ? `${p.name} (você)` : p.name) : "Vaga livre"),
+        h("span", { class: "room__who" }, p ? (p.uid === myUid ? `${p.username} (você)` : p.username) : "Vaga livre"),
         h("span", { class: "room__state" }, p ? (p.ready ? "Pronto" : "Esperando") : ""),
       );
     }

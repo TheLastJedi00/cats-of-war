@@ -1,5 +1,5 @@
 import { auth } from "../auth";
-import { validateEmail, validateName, validatePassword } from "../auth/validation";
+import { validateEmail, validatePassword, validateUsername } from "../auth/validation";
 import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -41,19 +41,26 @@ export const loginScreen: Screen = (root, route) => {
   });
 
   // ---------- Criar conta ----------
-  const upName = TextField({ label: "Nome de jogador", name: "name", autocomplete: "nickname", maxlength: 16, hint: "É como os outros gatos vão te ver. De 3 a 16 caracteres." });
+  const upUsername = TextField({
+    label: "Username",
+    name: "username",
+    autocomplete: "username",
+    maxlength: 16,
+    placeholder: "gato_br",
+    hint: "Único e fixo. De 3 a 16 caracteres: letras, números e _.",
+  });
   const upEmail = TextField({ label: "E-mail", name: "email", type: "email", autocomplete: "email", placeholder: "voce@exemplo.com" });
   const upPass = TextField({ label: "Senha", name: "new-password", type: "password", autocomplete: "new-password", hint: "Pelo menos 8 caracteres." });
   const upPass2 = TextField({ label: "Repita a senha", name: "confirm-password", type: "password", autocomplete: "new-password" });
   const upMsg = h("div", { class: "form__msg", "aria-live": "polite" });
   const upSubmit = Button({ label: "Criar conta", type: "submit", block: true });
-  const signUpForm = h("form", { class: "form", novalidate: true }, upName.el, upEmail.el, upPass.el, upPass2.el, upMsg, upSubmit);
+  const signUpForm = h("form", { class: "form", novalidate: true }, upUsername.el, upEmail.el, upPass.el, upPass2.el, upMsg, upSubmit);
 
   signUpForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     upMsg.replaceChildren();
     const errs: [TextField, string | null][] = [
-      [upName, validateName(upName.value())],
+      [upUsername, validateUsername(upUsername.value())],
       [upEmail, validateEmail(upEmail.value())],
       [upPass, validatePassword(upPass.input.value, true)],
       [upPass2, upPass2.input.value === upPass.input.value ? null : "As senhas não são iguais."],
@@ -63,9 +70,14 @@ export const loginScreen: Screen = (root, route) => {
     if (first) return first[0].input.focus();
 
     upSubmit.setLoading(true, "Criando conta");
-    const r = await service.signUp(upName.value(), upEmail.value(), upPass.input.value);
+    const r = await service.signUp(upUsername.value(), upEmail.value(), upPass.input.value);
     upSubmit.setLoading(false);
     if (r.ok) return navigate("/verify");
+    if (r.code === "username_taken" || r.code === "username_invalid") {
+      upUsername.setError(r.message);
+      upUsername.input.focus();
+      return;
+    }
     upMsg.replaceChildren(Alert("error", r.message));
   });
 
@@ -94,6 +106,6 @@ export const loginScreen: Screen = (root, route) => {
     ),
     cats.el,
   );
-  queueMicrotask(() => (initial === "signup" ? upName : inEmail).input.focus());
+  queueMicrotask(() => (initial === "signup" ? upUsername : inEmail).input.focus());
   return cats.destroy;
 };
