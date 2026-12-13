@@ -31,12 +31,19 @@ const MEMBER = and(VERIFIED, isMember());
 const noOtherPlayers = and(
   ...CATS.map((c) => `!data.child('slots/${c}').exists() || data.child('slots/${c}').val() == auth.uid`),
 );
-// Os 3 gatos ocupados e todos com "Pronto" (lido no estado atual, de status → sala).
+// Pelo menos 2 gatos ocupados e todos os ocupados com "Pronto" (lido no estado atual, de status → sala).
+const slotExists = (c) => `data.parent().child('slots/${c}').exists()`;
+const atLeastTwo = or(
+  and(slotExists("chico"), slotExists("nezuko")),
+  and(slotExists("chico"), slotExists("neskau")),
+  and(slotExists("nezuko"), slotExists("neskau")),
+);
 const allReady = and(
+  atLeastTwo,
   ...CATS.map(
     (c) =>
-      `data.parent().child('slots/${c}').exists() && ` +
-      `root.child('roomPlayers/' + $roomId + '/' + data.parent().child('slots/${c}').val() + '/ready').val() == true`,
+      `(!${slotExists(c)} || ` +
+      `root.child('roomPlayers/' + $roomId + '/' + data.parent().child('slots/${c}').val() + '/ready').val() == true)`,
   ),
 );
 const startsAtInRange =

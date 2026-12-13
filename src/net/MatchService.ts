@@ -64,7 +64,7 @@ export interface MatchService {
   rejoin(roomId: string, character: CatId): Promise<JoinedRoom>;
   changeCharacter(room: JoinedRoom, to: CatId): Promise<JoinedRoom>;
   setReady(roomId: string, ready: boolean): Promise<void>;
-  /** Começa a contagem (só com 3/3 prontos). */
+  /** Começa a contagem (com pelo menos 2 jogadores e todos prontos). */
   startCountdown(roomId: string): Promise<void>;
   cancelCountdown(roomId: string): Promise<void>;
   /** Marca a partida como começada (depois do startsAt). */

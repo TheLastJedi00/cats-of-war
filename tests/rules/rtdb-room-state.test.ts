@@ -51,8 +51,13 @@ describe("códigos de sala", () => {
 });
 
 describe("estado da sala", () => {
-  it("contagem só começa com as 3 vagas ocupadas e os 3 prontos", async () => {
+  it("contagem começa com 3 vagas ocupadas e todos prontos", async () => {
     await seedRoom(env, { id: "r1", players: FULL, ready: true });
+    await assertSucceeds(dbAs(env, "bob").ref("rooms/r1").update(start()));
+  });
+
+  it("contagem começa com apenas 2 vagas ocupadas e ambos prontos", async () => {
+    await seedRoom(env, { id: "r1", players: { chico: "alice", nezuko: "bob" }, ready: true });
     await assertSucceeds(dbAs(env, "bob").ref("rooms/r1").update(start()));
   });
 
@@ -62,11 +67,17 @@ describe("estado da sala", () => {
       await ctx.database().ref("roomPlayers/r1/carol/ready").set(false);
     });
     await assertFails(dbAs(env, "bob").ref("rooms/r1").update(start()));
+
+    await seedRoom(env, { id: "r2", code: "WXYZ", players: { chico: "alice", nezuko: "bob" }, ready: true });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.database().ref("roomPlayers/r2/bob/ready").set(false);
+    });
+    await assertFails(dbAs(env, "alice").ref("rooms/r2").update(start()));
   });
 
-  it("não começa com vaga livre", async () => {
-    await seedRoom(env, { id: "r1", players: { chico: "alice", nezuko: "bob" }, ready: true });
-    await assertFails(dbAs(env, "bob").ref("rooms/r1").update(start()));
+  it("não começa com apenas 1 jogador", async () => {
+    await seedRoom(env, { id: "r1", players: { chico: "alice" }, ready: true });
+    await assertFails(dbAs(env, "alice").ref("rooms/r1").update(start()));
   });
 
   it("startsAt fica a ~3 s do horário do servidor", async () => {

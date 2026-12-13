@@ -23,24 +23,35 @@ describe("leaderUid", () => {
 });
 
 describe("nextRoomAction", () => {
-  it("3/3 prontos: o líder começa a contagem", () => {
+  it("2/3 ou 3/3 prontos: o líder começa a contagem", () => {
     expect(nextRoomAction(room(), all(), "a", 0)).toBe("start");
     expect(nextRoomAction(room(), all(), "b", 0)).toBeNull();
+    expect(nextRoomAction(room({ slots: { chico: "a", nezuko: "b" } }), all().slice(0, 2), "a", 0)).toBe("start");
+    expect(nextRoomAction(room({ slots: { chico: "a", nezuko: "b" } }), all().slice(0, 2), "b", 0)).toBeNull();
   });
 
-  it("não começa com alguém esperando ou com vaga livre", () => {
+  it("não começa com apenas 1 jogador ou com alguém esperando", () => {
     const ps = all();
     ps[2].ready = false;
     expect(nextRoomAction(room(), ps, "a", 0)).toBeNull();
-    expect(nextRoomAction(room({ slots: { chico: "a", nezuko: "b" } }), all().slice(0, 2), "a", 0)).toBeNull();
+    expect(nextRoomAction(room({ slots: { chico: "a" } }), [player("a", "chico", true)], "a", 0)).toBeNull();
+    expect(
+      nextRoomAction(room({ slots: { chico: "a", nezuko: "b" } }), [player("a", "chico", true), player("b", "nezuko", false)], "a", 0),
+    ).toBeNull();
   });
 
-  it("contagem com menos de 3 ou alguém sem Pronto: o líder cancela", () => {
-    const starting = room({ status: "starting", startsAt: 5000, slots: { chico: "a", nezuko: "b" } });
-    expect(nextRoomAction(starting, all().slice(0, 2), "a", 0)).toBe("cancel");
+  it("contagem com menos de 2 ou alguém sem Pronto: o líder cancela", () => {
+    const startingOne = room({ status: "starting", startsAt: 5000, slots: { chico: "a" } });
+    expect(nextRoomAction(startingOne, [player("a", "chico", true)], "a", 0)).toBe("cancel");
     const ps = all();
     ps[1].ready = false;
     expect(nextRoomAction(room({ status: "starting", startsAt: 5000 }), ps, "a", 0)).toBe("cancel");
+  });
+
+  it("contagem com 2/3 prontos continua até o startsAt", () => {
+    const startingTwo = room({ status: "starting", startsAt: 5000, slots: { chico: "a", nezuko: "b" } });
+    expect(nextRoomAction(startingTwo, all().slice(0, 2), "a", 4999)).toBeNull();
+    expect(nextRoomAction(startingTwo, all().slice(0, 2), "a", 5000)).toBe("markStarted");
   });
 
   it("depois do startsAt, o líder marca a partida como começada", () => {

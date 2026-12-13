@@ -128,6 +128,16 @@ describe("RtdbMatchService", () => {
     expect(await readAsAdmin(`rooms/${room.roomId}/status`)).toBe("started");
   });
 
+  it("contagem: também começa com apenas 2 jogadores prontos", async () => {
+    const [alice, bob] = await Promise.all(["Alice", "Bob"].map(player));
+    const room = await alice.match.createRoom("chico");
+    await bob.match.joinByCode(room.code, "nezuko");
+    await Promise.all([alice, bob].map((p) => p.match.setReady(room.roomId, true)));
+
+    await alice.match.startCountdown(room.roomId);
+    expect(await readAsAdmin(`rooms/${room.roomId}/status`)).toBe("starting");
+  });
+
   it("sair libera a vaga; o último a sair apaga a sala e o código", async () => {
     const [alice, bob] = await Promise.all(["Alice", "Bob"].map(player));
     const room = await alice.match.createRoom("chico");
