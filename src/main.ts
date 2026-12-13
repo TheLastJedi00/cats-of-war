@@ -44,6 +44,10 @@ if (import.meta.env.DEV) {
     const { styleguideScreen } = await import("./screens/styleguide");
     return styleguideScreen(root, route);
   };
+  routes["/sons"] = async (root, route) => {
+    const { soundsScreen } = await import("./screens/sounds");
+    return soundsScreen(root, route);
+  };
 }
 
 async function start(): Promise<void> {
