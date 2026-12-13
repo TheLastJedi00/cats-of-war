@@ -243,10 +243,11 @@ export class RtdbMatchService implements MatchService {
     return uid;
   }
 
-  private name(): string {
+  private username(): string {
     const u = this.auth.currentUser!;
-    const name = (u.displayName || u.email?.split("@")[0] || "Gato").slice(0, 16);
-    return name.length >= 3 ? name : name.padEnd(3, ".");
+    const raw = u.displayName || u.email?.split("@")[0] || "Gato";
+    const clean = raw.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 16);
+    return clean.length >= 3 ? clean : clean.padEnd(3, "_");
   }
 
   private async room(roomId: string): Promise<RoomSummary | null> {
@@ -296,7 +297,7 @@ export class RtdbMatchService implements MatchService {
     const uid = this.uid();
     await update(ref(this.db), {
       [`rooms/${room.id}/slots/${character}`]: uid,
-      [`roomPlayers/${room.id}/${uid}`]: { name: this.name(), character, ready: false, joinedAt: serverTimestamp() },
+      [`roomPlayers/${room.id}/${uid}`]: { username: this.username(), character, ready: false, joinedAt: serverTimestamp() },
       [`userRoom/${uid}`]: room.id,
     });
     const joined = { roomId: room.id, code: room.code, character };
@@ -320,7 +321,7 @@ export class RtdbMatchService implements MatchService {
             slots: { [character]: uid },
           },
           [`codes/${code}`]: roomId,
-          [`roomPlayers/${roomId}/${uid}`]: { name: this.name(), character, ready: false, joinedAt: serverTimestamp() },
+          [`roomPlayers/${roomId}/${uid}`]: { username: this.username(), character, ready: false, joinedAt: serverTimestamp() },
           [`userRoom/${uid}`]: roomId,
         });
         const joined = { roomId, code, character };

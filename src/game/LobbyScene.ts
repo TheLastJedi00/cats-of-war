@@ -137,11 +137,11 @@ export class LobbyScene extends Phaser.Scene {
     for (const p of others) {
       const existing = this.remotes.get(p.uid);
       if (existing) {
-        existing.setName(p.name);
+        existing.setName(p.username);
         existing.setCharacter(p.character);
         continue;
       }
-      const remote = new RemoteCat(this, p.uid, p.name, p.character, CAT_SPAWNS[CATS.indexOf(p.character)], this.map);
+      const remote = new RemoteCat(this, p.uid, p.username, p.character, CAT_SPAWNS[CATS.indexOf(p.character)], this.map);
       const early = this.pending.get(p.uid);
       if (early) remote.push(early, performance.now());
       this.pending.delete(p.uid);
