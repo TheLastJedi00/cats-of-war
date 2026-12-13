@@ -73,7 +73,7 @@ export const playScreen: Screen = (root, route) => {
   }
 
   // ---------- Ação ----------
-  const goToRoom = (room: JoinedRoom) => navigate("/lobby", { mode: "multi", room: room.roomId });
+  const goToRoom = (room: JoinedRoom) => navigate("/lobby", { mode: "multi", room: room.roomId, cat: room.character });
   const cat = (): CatId => (isCat(current.id) ? current.id : "chico");
   const errorText = (e: unknown) => (e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown"));
 

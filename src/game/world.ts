@@ -247,14 +247,6 @@ export function drawGlow(ctx: Ctx, size: number): void {
     }
 }
 
-/** Pontos livres para os NPCs passearem (centro da praça e caminhos). */
-export function randomWalkTarget(random: () => number = Math.random): { x: number; y: number } {
-  return {
-    x: (PLAZA.x0 + 1 + random() * (PLAZA.x1 - PLAZA.x0 - 2)) * TILE,
-    y: (PLAZA.y0 + 1.5 + random() * (PLAZA.y1 - PLAZA.y0 - 3)) * TILE,
-  };
-}
-
 export const SPAWN = { x: 18 * TILE, y: 12.5 * TILE };
 
 /** Ponto de entrada de cada gato na sala, lado a lado, para não nascerem um em cima do outro. */
