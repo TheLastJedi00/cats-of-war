@@ -439,6 +439,54 @@ body:has(#app[data-route="lobby"]) {
 .room__slot.is-ready .room__state {
   color: var(--color-success);
 }
+/* Ações da sala, embaixo no centro */
+.lobby__actions {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-3);
+}
+.lobby:has(.lobby__actions) .lobby__hint {
+  bottom: calc(var(--space-6) + 72px);
+}
+
+/* Trocar gato */
+.overlay__panel.picker {
+  width: min(100%, 640px);
+}
+.picker__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+.picker__cards .char-card__tops {
+  display: none;
+}
+.picker__cards .char-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.picker__cards .char-card[aria-busy="true"] {
+  pointer-events: none;
+}
+.picker__taken {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+@media (max-width: 640px) {
+  .picker__cards .char-card__name {
+    font-size: var(--text-d-xs);
+  }
+  .lobby__actions {
+    width: calc(100% - var(--space-8));
+  }
+  .lobby__actions .btn {
+    flex: 1;
+  }
+}
 .lobby__error {
   width: min(100%, 420px);
   display: grid;

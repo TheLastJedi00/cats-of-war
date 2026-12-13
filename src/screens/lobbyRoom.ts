@@ -1,8 +1,11 @@
 import { getCharacter } from "../data/characters";
 import { CATS, type CatId, type JoinedRoom, type RoomPlayer, type RoomSummary } from "../net";
+import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { CharacterCard } from "../ui/CharacterCard";
 import { h } from "../ui/dom";
+import { SpriteAnimator } from "../ui/SpriteAnimator";
 
 /** Painel da sala: código para chamar amigos e as 3 vagas (uma por gato). */
 export function RoomPanel(joined: JoinedRoom, myUid: string) {
@@ -58,4 +61,49 @@ export function RoomPanel(joined: JoinedRoom, myUid: string) {
   }
 
   return { el, update };
+}
+
+export interface CatPickerOptions {
+  current: CatId;
+  /** Gatos ocupados por outros jogadores. */
+  taken: CatId[];
+  onPick: (id: CatId) => Promise<string | null>;
+}
+
+/** Overlay para trocar de gato: os 3 cards, com os ocupados desabilitados. Devolve o elemento do conteúdo. */
+export function CatPicker(o: CatPickerOptions, close: () => void): { content: Node[]; destroy: () => void } {
+  const animators: ReturnType<typeof SpriteAnimator>[] = [];
+  const msg = h("div", { class: "form__msg", "aria-live": "polite" });
+  const cards = h("div", { class: "picker__cards", role: "radiogroup", "aria-label": "Gatos" });
+
+  for (const id of CATS) {
+    const c = getCharacter(id);
+    const taken = o.taken.includes(id);
+    const anim = SpriteAnimator(id, id === o.current ? "stand" : "sit", 2);
+    animators.push(anim);
+    const card = CharacterCard({ character: c, sprite: anim.el, selected: id === o.current });
+    card.disabled = taken;
+    if (taken) card.append(h("span", { class: "picker__taken" }, "Ocupado"));
+    card.addEventListener("click", async () => {
+      if (id === o.current) return close();
+      msg.replaceChildren();
+      cards.querySelectorAll("button").forEach((b) => b.setAttribute("aria-busy", "true"));
+      const error = await o.onPick(id);
+      cards.querySelectorAll("button").forEach((b) => b.removeAttribute("aria-busy"));
+      if (error) msg.replaceChildren(Alert("error", error));
+      else close();
+    });
+    cards.append(card);
+  }
+
+  return {
+    content: [
+      h("h2", { class: "search__title" }, "Trocar gato"),
+      h("p", { class: "search__status" }, "Trocar de gato tira o seu Pronto."),
+      cards,
+      msg,
+      Button({ label: "Cancelar", variant: "ghost", onClick: close }),
+    ],
+    destroy: () => animators.forEach((a) => a.destroy()),
+  };
 }

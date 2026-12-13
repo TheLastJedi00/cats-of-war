@@ -2,15 +2,17 @@ import { auth } from "../auth";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
-import { isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
-import { navigate, type Screen } from "../router";
+import { CATS, isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
+import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
-import { RoomPanel } from "./lobbyRoom";
+import { Overlay } from "../ui/Overlay";
+import { selectCharacter } from "../game/selection";
+import { CatPicker, RoomPanel } from "./lobbyRoom";
 
 export const lobbyScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
@@ -84,7 +86,42 @@ export const lobbyScreen: Screen = async (root, route) => {
       ),
     Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit }),
   );
-  lobby.append(hud, hint);
+  // ---------- Ações da sala ----------
+  const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
+  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat) : null;
+  lobby.append(hud, hint, ...(actions ? [actions] : []));
+
+  function openPicker(): void {
+    if (!joined || !match || !myUid) return;
+    const service = match;
+    const taken = CATS.filter((c) => room?.slots[c] && room.slots[c] !== myUid);
+    const picker = CatPicker(
+      {
+        current: joined.character,
+        taken,
+        onPick: async (id) => {
+          try {
+            joined = await service.changeCharacter(joined!, id);
+            selectCharacter(id);
+            // A URL guarda o gato desta aba (volta com ele ao recarregar).
+            history.replaceState(null, "", buildHash("/lobby", { mode: "multi", room: joined.roomId, cat: id }));
+            return null;
+          } catch (e) {
+            return e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown");
+          }
+        },
+      },
+      () => close(),
+    );
+    const overlay = Overlay("Trocar gato", picker.content, () => close());
+    overlay.panel.classList.add("picker");
+    function close(): void {
+      picker.destroy();
+      overlay.close();
+    }
+    overlayCleanups.push(close);
+  }
+  const overlayCleanups: (() => void)[] = [];
 
   // Estado da sala alimenta o painel.
   let room: RoomSummary | null = null;
@@ -118,12 +155,14 @@ export const lobbyScreen: Screen = async (root, route) => {
   });
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") exit();
+    // Com um overlay aberto, o Esc é dele (fecha o overlay).
+    if (e.key === "Escape" && !document.querySelector(".overlay")) exit();
   };
   document.addEventListener("keydown", onKey);
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 5000);
 
   const cleanup = () => {
+    overlayCleanups.splice(0).forEach((fn) => fn());
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     channel?.close();
