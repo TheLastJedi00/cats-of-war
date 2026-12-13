@@ -15,6 +15,8 @@ export interface PosUpdate {
   y: number;
   vx: number;
   vy: number;
+  /** Altura do salto (0 no chão). Opcional: versões antigas não mandam. */
+  z?: number;
   anim: AnimId;
   seq: number;
 }

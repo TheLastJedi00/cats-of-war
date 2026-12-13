@@ -11,6 +11,8 @@ export interface LocalState {
   y: number;
   vx: number;
   vy: number;
+  /** Altura do salto (0 no chão). */
+  z: number;
   anim: AnimId;
 }
 
@@ -25,7 +27,7 @@ export class PositionSender {
 
   /** Chamado a cada quadro. Devolve a posição a enviar agora, ou null. */
   next(state: LocalState, now: number): PosUpdate | null {
-    const moving = state.vx !== 0 || state.vy !== 0;
+    const moving = state.vx !== 0 || state.vy !== 0 || state.z > 0;
     const last = this.lastSent;
     const due =
       !last ||
