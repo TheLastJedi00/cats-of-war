@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateEmail, validateName, validatePassword } from "./validation";
+import { validateEmail, validatePassword, validateUsername } from "./validation";
 
 describe("validação dos campos de login", () => {
   it("e-mail", () => {
@@ -15,10 +15,15 @@ describe("validação dos campos de login", () => {
     expect(validatePassword("", false)).toMatch(/Digite/);
   });
 
-  it("nome de jogador de 3 a 16 caracteres, com acentos", () => {
-    expect(validateName("Jo")).toMatch(/3 a 16/);
-    expect(validateName("a".repeat(17))).toMatch(/3 a 16/);
-    expect(validateName("Gatão_123")).toBeNull();
-    expect(validateName("gato<script>")).toMatch(/letras/);
+  it("username de 3 a 16 caracteres, só letras ASCII, números e _ (sem espaços nem acentos)", () => {
+    expect(validateUsername("Jo")).toMatch(/3 a 16/);
+    expect(validateUsername("a".repeat(17))).toMatch(/3 a 16/);
+    expect(validateUsername("Gato_123")).toBeNull();
+    expect(validateUsername("Chico")).toBeNull();
+    expect(validateUsername("chico")).toBeNull();
+    expect(validateUsername("Gato Um")).toMatch(/espaços/);
+    expect(validateUsername("Gatão_123")).toMatch(/letras/);
+    expect(validateUsername("gato-1")).toMatch(/letras/);
+    expect(validateUsername("gato<script>")).toMatch(/letras/);
   });
 });

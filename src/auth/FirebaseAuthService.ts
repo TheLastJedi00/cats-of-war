@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
   reload,
   sendEmailVerification,
@@ -9,9 +10,10 @@ import {
   type Auth,
   type User,
 } from "firebase/auth";
-import { doc, serverTimestamp, setDoc, type Firestore } from "firebase/firestore";
+import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
 import type { AuthResult, AuthService, AuthStatus, AuthUser } from "./AuthService";
 import { authError } from "./errors";
+import { validateUsername } from "./validation";
 
 export interface FirebaseAuthOptions {
   /** Para onde o link do e-mail de verificação volta depois de confirmar. */
@@ -41,7 +43,8 @@ export class FirebaseAuthService implements AuthService {
     const u = this.auth.currentUser;
     if (!u) return null;
     const email = u.email ?? "";
-    return { id: u.uid, email, displayName: u.displayName || email.split("@")[0] };
+    const fallback = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 16) || "Gato";
+    return { id: u.uid, email, username: u.displayName || fallback };
   }
 
   status(): AuthStatus {
@@ -55,15 +58,48 @@ export class FirebaseAuthService implements AuthService {
     return u && !u.emailVerified ? u.email : null;
   }
 
-  async signUp(displayName: string, email: string, password: string): Promise<AuthResult> {
+  /**
+   * Reserva `usernames/{username}` e cria `users/{uid}` atomicamente.
+   * Idempotente: se o mesmo `uid` já reservou este `username`, conclui sem erro.
+   */
+  async reserveUsername(uid: string, username: string): Promise<void> {
+    await runTransaction(this.firestore, async (tx) => {
+      const usernameRef = doc(this.firestore, "usernames", username);
+      const userRef = doc(this.firestore, "users", uid);
+      const [usernameSnap, userSnap] = await Promise.all([tx.get(usernameRef), tx.get(userRef)]);
+
+      if (usernameSnap.exists()) {
+        if (usernameSnap.data().uid !== uid) {
+          throw { code: "username_taken" };
+        }
+        if (!userSnap.exists()) {
+          tx.set(userRef, { username, createdAt: serverTimestamp(), lastCharacter: null });
+        }
+        return;
+      }
+
+      const now = serverTimestamp();
+      tx.set(usernameRef, { uid, createdAt: now });
+      if (!userSnap.exists()) {
+        tx.set(userRef, { username, createdAt: now, lastCharacter: null });
+      }
+    });
+  }
+
+  async signUp(username: string, email: string, password: string): Promise<AuthResult> {
+    if (validateUsername(username)) return authError({ code: "username_invalid" });
     try {
+      const existing = await getDoc(doc(this.firestore, "usernames", username));
+      if (existing.exists()) return authError({ code: "username_taken" });
+
       const { user } = await createUserWithEmailAndPassword(this.auth, email, password);
-      await updateProfile(user, { displayName });
-      await setDoc(doc(this.firestore, "users", user.uid), {
-        displayName,
-        createdAt: serverTimestamp(),
-        lastCharacter: null,
-      });
+      try {
+        await this.reserveUsername(user.uid, username);
+      } catch (e) {
+        await deleteUser(user).catch(() => {});
+        throw e;
+      }
+      await updateProfile(user, { displayName: username });
       await this.sendVerification(user);
       this.emit();
       return { ok: true };
