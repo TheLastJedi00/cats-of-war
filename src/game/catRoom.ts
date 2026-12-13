@@ -1,3 +1,4 @@
+import { playSfx } from "../audio/sounds";
 import { furniture, HAZARDS, ITEM_KINDS, pxRect, distRect, type Point } from "../data/house";
 import { floatText } from "./effects";
 import { doorPush, inSun, SUN } from "./houseEvents";
@@ -29,6 +30,8 @@ export type CatRoomEvent = { type: "heal"; pct: number } | { type: "hurt"; amoun
 export class CatRoom {
   /** Revelado (atacou ou tomou dano) até este tempo. */
   revealUntil = 0;
+  /** Chamado ao entrar numa poça e escorregar (para sincronizar o som na partida). */
+  onSlip?: () => void;
   private knock: { vx: number; vy: number; until: number } | null = null;
   private doorCycle = -1;
   private vel = { x: 0, y: 0 };
@@ -75,6 +78,7 @@ export class CatRoom {
       if (p) {
         this.doorCycle = 1;
         this.knock = { vx: p.x / DOOR_PUSH_S, vy: p.y / DOOR_PUSH_S, until: now + DOOR_PUSH_S };
+        playSfx("collision");
         floatText(c.sprite.scene, c.x, c.y - 36, "Porta!", "#b8860b");
       }
     }
@@ -86,7 +90,11 @@ export class CatRoom {
       const g = 1 - Math.pow(1 - ITEM_KINDS.copo.grip, dt * 60);
       this.vel.x += (vx - this.vel.x) * g;
       this.vel.y += (vy - this.vel.y) * g;
-      if (!this.inPuddle) floatText(c.sprite.scene, c.x, c.y - 40, "Escorregando!", "#3a7bd5");
+      if (!this.inPuddle) {
+        playSfx("slip");
+        this.onSlip?.();
+        floatText(c.sprite.scene, c.x, c.y - 40, "Escorregando!", "#3a7bd5");
+      }
     } else this.vel = { x: vx, y: vy };
     if (this.inPuddle && !onPuddle) {
       this.wetUntil = now + ITEM_KINDS.copo.wetS;

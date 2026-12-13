@@ -142,6 +142,7 @@ export class LobbyScene extends Phaser.Scene {
         continue;
       }
       const remote = new RemoteCat(this, p.uid, p.username, p.character, CAT_SPAWNS[CATS.indexOf(p.character)], this.map);
+      remote.jumpSfx = true;
       const early = this.pending.get(p.uid);
       if (early) remote.push(early, performance.now());
       this.pending.delete(p.uid);
