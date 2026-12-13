@@ -121,11 +121,14 @@ export interface PropDef {
   draw: (ctx: Ctx) => void;
   /** Caixa de colisão relativa ao pé do objeto (x centralizado, y pra cima). */
   body: { w: number; h: number };
+  /** Baixo: o gato passa por cima saltando. Alto (barraca, poste): bloqueia sempre. */
+  low: boolean;
 }
 
 export const PROPS: Record<string, PropDef> = {
   crate: {
     key: "prop-crate",
+    low: true,
     w: 28,
     h: 28,
     body: { w: 28, h: 14 },
@@ -142,6 +145,7 @@ export const PROPS: Record<string, PropDef> = {
   },
   bench: {
     key: "prop-bench",
+    low: true,
     w: 56,
     h: 26,
     body: { w: 54, h: 10 },
@@ -159,6 +163,7 @@ export const PROPS: Record<string, PropDef> = {
   },
   lamp: {
     key: "prop-lamp",
+    low: false,
     w: 14,
     h: 64,
     body: { w: 8, h: 6 },
@@ -173,6 +178,7 @@ export const PROPS: Record<string, PropDef> = {
   },
   bush: {
     key: "prop-bush",
+    low: true,
     w: 34,
     h: 24,
     body: { w: 30, h: 10 },
@@ -186,6 +192,7 @@ export const PROPS: Record<string, PropDef> = {
   },
   stall: {
     key: "prop-stall",
+    low: false,
     w: 72,
     h: 58,
     body: { w: 70, h: 18 },

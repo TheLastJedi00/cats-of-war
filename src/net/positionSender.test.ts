@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { IDLE_EVERY_MS, MOVING_EVERY_MS, PositionSender } from "./positionSender";
 
-const moving = { x: 10, y: 20, vx: 150, vy: 0, anim: "run_right" as const };
-const still = { x: 10, y: 20, vx: 0, vy: 0, anim: "stand" as const };
+const moving = { x: 10, y: 20, vx: 150, vy: 0, z: 0, anim: "run_right" as const };
+const still = { x: 10, y: 20, vx: 0, vy: 0, z: 0, anim: "stand" as const };
 
 describe("PositionSender", () => {
   it("envia a primeira posição na hora", () => {
@@ -47,5 +47,23 @@ describe("PositionSender", () => {
 
   it("começa do seq informado (para continuar depois de voltar à sala)", () => {
     expect(new PositionSender(41).next(still, 0)!.seq).toBe(42);
+  });
+
+  it("envia a altura z do salto junto com a posição", () => {
+    const s = new PositionSender();
+    expect(s.next({ ...still, z: 12, anim: "jump_right" }, 0)).toMatchObject({ z: 12, anim: "jump_right" });
+  });
+
+  it("salto parado no lugar conta como movimento: 8 envios por segundo", () => {
+    const s = new PositionSender();
+    let sent = 0;
+    for (let t = 0; t <= 480; t += 16) if (s.next({ ...still, z: 8, anim: "jump_right" }, t)) sent++;
+    expect(sent).toBeGreaterThanOrEqual(4);
+  });
+
+  it("ao pousar, envia na hora", () => {
+    const s = new PositionSender();
+    s.next({ ...still, z: 8, anim: "jump_right" }, 0);
+    expect(s.next(still, 20)).toMatchObject({ z: 0 });
   });
 });

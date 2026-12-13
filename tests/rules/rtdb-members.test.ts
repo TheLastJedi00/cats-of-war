@@ -67,6 +67,20 @@ describe("posições (roomPos)", () => {
     await assertFails(dbAs(env, "alice").ref("roomPos/r1/alice").set({ x: 1, y: 2 }));
     await assertSucceeds(dbAs(env, "alice").ref("roomPos/r1/alice").set(pos({ anim: "run_left", vx: -120, seq: 9 })));
   });
+
+  it("aceita o salto: animação jump_* e altura z entre 0 e 32", async () => {
+    const ref = dbAs(env, "alice").ref("roomPos/r1/alice");
+    await assertSucceeds(ref.set(pos({ anim: "jump_right", z: 14, seq: 2 })));
+    await assertSucceeds(ref.set(pos({ anim: "jump_left", z: 0, seq: 3 })));
+    await assertSucceeds(ref.set(pos({ anim: "jump_left", z: 32, seq: 4 })));
+  });
+
+  it("recusa z fora de 0 a 32 ou que não seja número", async () => {
+    const ref = dbAs(env, "alice").ref("roomPos/r1/alice");
+    await assertFails(ref.set(pos({ anim: "jump_right", z: -1 })));
+    await assertFails(ref.set(pos({ anim: "jump_right", z: 33 })));
+    await assertFails(ref.set(pos({ anim: "jump_right", z: "alto" })));
+  });
 });
 
 describe("resumo da sala e sala atual", () => {

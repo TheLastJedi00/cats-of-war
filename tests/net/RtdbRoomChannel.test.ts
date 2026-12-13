@@ -86,8 +86,22 @@ describe("RtdbRoomChannel", () => {
     await aliceCh.sendPosition(pos({ x: 120.456, vx: 155.7, anim: "run_right", seq: 2 }));
     const [uid, p] = await received;
     expect(uid).toBe(alice.uid);
-    expect(p).toEqual({ x: 120.5, y: 80, vx: 156, vy: 0, anim: "run_right", seq: 2 });
+    expect(p).toEqual({ x: 120.5, y: 80, vx: 156, vy: 0, z: 0, anim: "run_right", seq: 2 });
     expect(seen).not.toContain(alice.uid);
+  });
+
+  it("entrega o salto: altura z e animação jump_*", async () => {
+    const alice = await player("Alice");
+    const bob = await player("Bob");
+    const room = await alice.match.createRoom("neskau");
+    await bob.match.joinByCode(room.code, "chico");
+    const received = next<[string, PosUpdate | null]>(
+      (cb) => channel(bob, room.roomId).onPosition((u, p) => cb([u, p])),
+      ([, p]) => p?.seq === 3,
+    );
+    await channel(alice, room.roomId).sendPosition(pos({ z: 13.27, anim: "jump_left", seq: 3 }));
+    const [, p] = await received;
+    expect(p).toMatchObject({ z: 13.3, anim: "jump_left" });
   });
 
   it("avisa quando um jogador sai (posição vira null)", async () => {
