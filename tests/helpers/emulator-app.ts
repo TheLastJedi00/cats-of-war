@@ -3,6 +3,7 @@ import { connectAuthEmulator, inMemoryPersistence, initializeAuth, type Auth } f
 import { connectDatabaseEmulator, getDatabase, type Database } from "firebase/database";
 import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
 import { EMULATOR_HOST, EMULATOR_PORTS, EMULATOR_PROJECT_ID } from "../../src/firebase.config";
+import { DB_URL, TEST_DB_NS, TEST_PROJECT_ID, uniqueEmail } from "./test-project";
 
 const AUTH_URL = `http://${EMULATOR_HOST}:${EMULATOR_PORTS.auth}`;
 let count = 0;
@@ -20,8 +21,8 @@ export function emulatorClient(): EmulatorClient {
   const app = initializeApp(
     {
       apiKey: "demo-api-key",
-      projectId: EMULATOR_PROJECT_ID,
-      databaseURL: `http://${EMULATOR_HOST}:${EMULATOR_PORTS.database}?ns=${EMULATOR_PROJECT_ID}-default-rtdb`,
+      projectId: TEST_PROJECT_ID,
+      databaseURL: `${DB_URL}?ns=${TEST_DB_NS}`,
     },
     `cliente-${++count}`,
   );
@@ -34,11 +35,6 @@ export function emulatorClient(): EmulatorClient {
   return { app, auth, firestore, database, close: () => deleteApp(app) };
 }
 
-/** Apaga todas as contas do emulador de Auth. */
-export async function clearAuthAccounts(): Promise<void> {
-  await fetch(`${AUTH_URL}/emulator/v1/projects/${EMULATOR_PROJECT_ID}/accounts`, { method: "DELETE" });
-}
-
 export interface OobCode {
   email: string;
   oobCode: string;
@@ -46,18 +42,16 @@ export interface OobCode {
   requestType: string;
 }
 
-/** Códigos de e-mail (verificação etc.) que o emulador "enviou". */
+/** Códigos de e-mail (verificação etc.) que o emulador "enviou". As contas ficam no projeto padrão do emulador. */
 export async function oobCodes(email?: string): Promise<OobCode[]> {
   const res = await fetch(`${AUTH_URL}/emulator/v1/projects/${EMULATOR_PROJECT_ID}/oobCodes`);
   const { oobCodes: codes } = (await res.json()) as { oobCodes: OobCode[] };
   return email ? codes.filter((c) => c.email === email) : codes;
 }
 
-const DB_URL = `http://${EMULATOR_HOST}:${EMULATOR_PORTS.database}`;
-
-/** Apaga todo o Realtime Database do emulador. */
+/** Apaga o Realtime Database do projeto de testes. */
 export async function clearDatabase(): Promise<void> {
-  await fetch(`${DB_URL}/.json?ns=${EMULATOR_PROJECT_ID}-default-rtdb`, {
+  await fetch(`${DB_URL}/.json?ns=${TEST_DB_NS}`, {
     method: "DELETE",
     headers: { Authorization: "Bearer owner" },
   });
@@ -65,7 +59,7 @@ export async function clearDatabase(): Promise<void> {
 
 /** Lê um caminho do Realtime Database ignorando as regras. */
 export async function readAsAdmin<T = unknown>(path: string): Promise<T> {
-  const res = await fetch(`${DB_URL}/${path}.json?ns=${EMULATOR_PROJECT_ID}-default-rtdb`, {
+  const res = await fetch(`${DB_URL}/${path}.json?ns=${TEST_DB_NS}`, {
     headers: { Authorization: "Bearer owner" },
   });
   return (await res.json()) as T;
@@ -82,9 +76,9 @@ async function authCall(path: string, body: unknown): Promise<Record<string, unk
   return json;
 }
 
-/** Cria uma conta já confirmada no emulador e devolve um cliente logado nela. */
+/** Cria uma conta já confirmada (e-mail único) e devolve um cliente logado nela. */
 export async function verifiedClient(name: string): Promise<EmulatorClient & { uid: string }> {
-  const email = `${name.toLowerCase()}@cats.test`;
+  const email = uniqueEmail(name);
   const password = `${name}-senha-1`;
   const { localId } = (await authCall("accounts:signUp", { email, password })) as { localId: string };
   await authCall(`projects/${EMULATOR_PROJECT_ID}/accounts:update`, { localId, emailVerified: true, displayName: name });

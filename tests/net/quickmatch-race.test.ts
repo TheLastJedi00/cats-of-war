@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CatId } from "../../src/net/MatchService";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
-import { clearAuthAccounts, clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
 
 const clients: EmulatorClient[] = [];
 
@@ -13,7 +13,6 @@ async function matcher(name: string): Promise<RtdbMatchService> {
 }
 
 beforeEach(async () => {
-  await clearAuthAccounts();
   await clearDatabase();
 });
 

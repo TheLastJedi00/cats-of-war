@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MatchError, type CatId } from "../../src/net/MatchService";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
-import { clearAuthAccounts, clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
 
 type Player = EmulatorClient & { uid: string; match: RtdbMatchService };
 const players: Player[] = [];
@@ -24,7 +24,6 @@ async function expectMatchError(promise: Promise<unknown>, code: string, freeCat
 }
 
 beforeEach(async () => {
-  await clearAuthAccounts();
   await clearDatabase();
 });
 

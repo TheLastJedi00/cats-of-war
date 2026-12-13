@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { goOffline } from "firebase/database";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
-import { clearAuthAccounts, clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
 
 const clients: EmulatorClient[] = [];
 
@@ -22,7 +22,6 @@ async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 50
 }
 
 beforeEach(async () => {
-  await clearAuthAccounts();
   await clearDatabase();
 });
 
