@@ -9,7 +9,7 @@
     "preview": "vite preview --port 4200",
     "test": "vitest run",
     "emulators": "node scripts/emulators.mjs",
-    "test:rules": "node scripts/firebase.mjs emulators:exec --project demo-cats-of-war --only auth,firestore,database \"vitest run -c vitest.emulator.config.ts\""
+    "test:rules": "node scripts/test-rules.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
