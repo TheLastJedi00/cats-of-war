@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Firestore (spec 003). O que não está aqui fica fechado.
+// Regras do Firestore (specs 003 e 010). O que não está aqui fica fechado.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -8,29 +8,45 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    function validName(name) {
-      return name is string && name.size() >= 3 && name.size() <= 16;
+    function validUsername(username) {
+      return username is string && username.matches('^[a-zA-Z0-9_]{3,16}$');
     }
 
     function validCharacter(c) {
       return c == null || c in ['chico', 'nezuko', 'neskau'];
     }
 
-    // Perfil do jogador. Criado no cadastro, antes de confirmar o e-mail.
+    // Índice de unicidade (case-sensitive) dos usernames. Fixo após criado.
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+        && signedInAs(request.resource.data.uid)
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
+
+      allow update, delete: if false;
+    }
+
+    // Perfil do jogador. Criado atomicamente junto com a reserva em usernames/{username}.
     match /users/{uid} {
       allow read: if signedInAs(uid);
 
       allow create: if signedInAs(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'lastCharacter'])
-        && request.resource.data.keys().hasAll(['displayName', 'createdAt'])
-        && validName(request.resource.data.displayName)
+        && request.resource.data.keys().hasOnly(['username', 'createdAt', 'lastCharacter'])
+        && request.resource.data.keys().hasAll(['username', 'createdAt'])
+        && validUsername(request.resource.data.username)
         && request.resource.data.createdAt == request.time
-        && validCharacter(request.resource.data.get('lastCharacter', null));
+        && validCharacter(request.resource.data.get('lastCharacter', null))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
 
       allow update: if signedInAs(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'lastCharacter'])
+        && request.resource.data.keys().hasOnly(['username', 'createdAt', 'lastCharacter'])
+        && request.resource.data.username == resource.data.username
         && request.resource.data.createdAt == resource.data.createdAt
-        && validName(request.resource.data.displayName)
         && validCharacter(request.resource.data.get('lastCharacter', null));
 
       allow delete: if false;

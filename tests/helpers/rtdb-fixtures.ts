@@ -29,7 +29,7 @@ export async function seedRoom(env: RulesTestEnvironment, seed: RoomSeed = {}): 
   const userRoom: Record<string, string> = {};
   for (const [cat, uid] of Object.entries(players)) {
     slots[cat] = uid!;
-    roomPlayers[uid!] = { name: uid, character: cat, ready: seed.ready ?? false, joinedAt: 1 };
+    roomPlayers[uid!] = { username: uid, character: cat, ready: seed.ready ?? false, joinedAt: 1 };
     userRoom[uid!] = id;
   }
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -56,10 +56,10 @@ export const dbAs = (env: RulesTestEnvironment, uid: string, token = verified(`$
   env.authenticatedContext(uid, token).database();
 
 /** Escrita de quem entra numa sala ocupando o gato `cat`. */
-export function joinUpdate(roomId: string, uid: string, cat: Cat, name = uid) {
+export function joinUpdate(roomId: string, uid: string, cat: Cat, username = uid) {
   return {
     [`rooms/${roomId}/slots/${cat}`]: uid,
-    [`roomPlayers/${roomId}/${uid}`]: { name, character: cat, ready: false, joinedAt: TS() },
+    [`roomPlayers/${roomId}/${uid}`]: { username, character: cat, ready: false, joinedAt: TS() },
     [`userRoom/${uid}`]: roomId,
   };
 }
@@ -76,7 +76,7 @@ export function createUpdate(roomId: string, uid: string, cat: Cat, code = "BRSX
       slots: { [cat]: uid },
     },
     [`codes/${code}`]: roomId,
-    [`roomPlayers/${roomId}/${uid}`]: { name: uid, character: cat, ready: false, joinedAt: TS() },
+    [`roomPlayers/${roomId}/${uid}`]: { username: uid, character: cat, ready: false, joinedAt: TS() },
     [`userRoom/${uid}`]: roomId,
   };
 }
