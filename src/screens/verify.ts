@@ -1,5 +1,5 @@
 import { auth } from "../auth";
-import { navigate, buildHash, type Screen } from "../router";
+import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
@@ -90,15 +90,6 @@ export const verifyScreen: Screen = (root) => {
     },
   });
 
-  const offlineLink =
-    service.provider === "offline"
-      ? h(
-          "a",
-          { class: "verify__dev", href: buildHash("/auth/callback", { offline: email }) },
-          "Modo offline: simular o clique no link do e-mail",
-        )
-      : null;
-
   const cats = LedgeCats(["nezuko"], "sit");
 
   root.append(
@@ -114,7 +105,6 @@ export const verifyScreen: Screen = (root) => {
         ),
         msg,
         h("div", { class: "form" }, confirmed, resend, back),
-        offlineLink,
       ),
     ),
     cats.el,

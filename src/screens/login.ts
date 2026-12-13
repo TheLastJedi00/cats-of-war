@@ -11,7 +11,7 @@ import { AuthLayout, LedgeCats } from "./layout";
 
 export const loginScreen: Screen = (root, route) => {
   if (!auth) {
-    root.append(AuthLayout(Panel({}, Alert("error", "Login indisponível: o Supabase não está configurado neste ambiente."))));
+    root.append(AuthLayout(Panel({}, Alert("error", "Login indisponível: o Firebase não está configurado neste ambiente."))));
     return;
   }
   const service = auth;
@@ -88,9 +88,6 @@ export const loginScreen: Screen = (root, route) => {
       h("p", { class: "auth__lede" }, "A turma dos telhados está te esperando."),
       Panel(
         { class: "auth__panel" },
-        service.provider === "offline"
-          ? Alert("info", "Modo offline de desenvolvimento: as contas ficam só neste navegador.")
-          : "",
         notice === "confirmed" ? Alert("success", "E-mail confirmado. Entre com sua senha.") : "",
         tabs.el,
       ),

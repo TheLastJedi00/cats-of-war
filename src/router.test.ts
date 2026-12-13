@@ -14,7 +14,7 @@ describe("parseHash", () => {
     expect(parseHash("#//menu/").path).toBe("/menu");
   });
 
-  it("aceita parâmetros do callback do Supabase", () => {
+  it("lê parâmetros da query do hash", () => {
     const r = parseHash("#/auth/callback?code=abc");
     expect(r.path).toBe("/auth/callback");
     expect(r.params.get("code")).toBe("abc");

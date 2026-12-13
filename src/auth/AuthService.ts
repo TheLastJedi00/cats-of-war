@@ -1,5 +1,5 @@
 /** Contrato de autenticação. As telas só conhecem esta interface; trocar de provedor
- *  (Supabase → Firebase) é escrever outro adaptador. */
+ *  é escrever outro adaptador (hoje: FirebaseAuthService). */
 
 export interface AuthUser {
   id: string;
