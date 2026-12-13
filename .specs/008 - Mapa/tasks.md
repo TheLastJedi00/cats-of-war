@@ -83,4 +83,4 @@ Uma branch `feat/008-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 9.7 Chrome: arranhão vermelho e 3ª patada azul visíveis no piso branco
 - [x] 9.8 Chrome: baratas pelas 3 entradas, fugindo da luz, escalando e investigando a planta
 - [ ] 9.9 (pendente: precisa de 2 contas logadas ao mesmo tempo; testado só com 1 aba) Chrome, Lobby com 2 abas: altura e esconderijo aparecem para o outro; porta, TV e sol iguais nas duas; sala sem bagunça
-- [x] 9.10 Marcar os entregáveis no `context.md` e abrir o PR
+- [ ] 9.10 Marcar os entregáveis no `context.md` (feito) e abrir o PR (aguardando ok)
