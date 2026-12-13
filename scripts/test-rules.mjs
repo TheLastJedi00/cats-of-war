@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Roda os testes de regras/emulador. Se os emuladores já estiverem no ar (npm run emulators),
 // usa eles; senão, sobe emuladores temporários com `firebase emulators:exec`.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const VITEST = "vitest run -c vitest.emulator.config.ts";
 const extra = process.argv.slice(2).join(" ");
@@ -14,6 +14,9 @@ async function running() {
     return false;
   }
 }
+
+const check = spawnSync("node scripts/build-database-rules.mjs --check", { stdio: "inherit", shell: true });
+if (check.status !== 0) process.exit(1);
 
 const command = (await running())
   ? `${VITEST} ${extra}`
