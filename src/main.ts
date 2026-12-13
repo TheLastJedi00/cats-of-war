@@ -4,6 +4,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/screens.css";
 import "./styles/dex.css";
+import { bindInstall } from "./app/install";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
 import { authGuard } from "./auth/guard";
@@ -23,6 +24,8 @@ import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
 bindAudioUnlock();
+// O beforeinstallprompt chega cedo: guarda antes de qualquer tela (spec 012).
+bindInstall();
 
 const routes: Record<string, Screen> = {
   "/login": loginScreen,
