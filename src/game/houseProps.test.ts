@@ -94,12 +94,12 @@ describe("chinelos", () => {
   it("o da entrada é chutado 28 px na direção do passo, e dá para chutar de novo", () => {
     const p = fresh();
     const c = item(p, "chinelo1");
-    const x0 = c.x;
-    const ev = walk(p, c.x - 30, c.y, c.x + 8, c.y, 0);
+    const y0 = c.y;
+    const ev = walk(p, c.x, c.y - 30, c.x, c.y + 8, 0);
     const kick = ev.find((e) => e.type === "kick");
     if (kick?.type !== "kick") throw new Error("não chutou");
-    expect(kick.to.x - x0).toBeCloseTo(ITEM_KINDS.chinelo.kick);
-    expect(walk(p, c.x - 30, c.y, c.x + 8, c.y, 0).some((e) => e.type === "kick")).toBe(true);
+    expect(kick.to.y - y0).toBeCloseTo(ITEM_KINDS.chinelo.kick);
+    expect(walk(p, c.x, c.y - 30, c.x, c.y + 8, 0).some((e) => e.type === "kick")).toBe(true);
     expect(p.mess.score).toBe(2); // conta uma vez
   });
 
