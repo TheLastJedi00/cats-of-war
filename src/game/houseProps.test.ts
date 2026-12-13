@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { furniture, ITEM_KINDS, pxRect, TILE } from "../data/house";
-import { CHINELADA, chineladaHits, HouseProps, type PropEvent } from "./houseProps";
+import { CHINELADA, chineladaHits, HouseProps, toNet, type PropEvent } from "./houseProps";
 import { MessState } from "./mess";
 
 const T = TILE;
@@ -194,5 +194,66 @@ describe("itens grandes: tombar com golpe físico", () => {
     expect(types(p.patada(c.x - 14, c.y, { x: 1, y: 0 }, 2, 1))).toEqual(["fall"]);
     const r = pxRect(furniture("cadeira1").rect);
     expect(p.patada(r.x - 14, r.y + 60, { x: 1, y: 0 }, 0, 1).some((e) => e.type === "tip")).toBe(false);
+  });
+});
+
+describe("bagunça pela rede (spec 009)", () => {
+  /** Faz algo numa sala e repete na outra pelo que iria pela rede. */
+  function mirror(act: (p: HouseProps) => PropEvent[], now = 1) {
+    const a = fresh();
+    const b = fresh();
+    const ev = act(a);
+    const net = toNet(ev);
+    const got = net.flatMap((e) => b.applyNet(e, now));
+    return { a, b, ev, net, got };
+  }
+
+  it("copo derrubado: a outra sala vê a queda e fica igual (poça e medidor)", () => {
+    const { a, b, got } = mirror((p) => {
+      const c = item(p, "copo1");
+      return walk(p, c.x, c.y + 40, c.x, c.y - 40, 2);
+    });
+    expect(types(got)).toEqual(["fall"]);
+    expect(item(b, "copo1")).toMatchObject({ down: true, level: 0, x: Math.round(item(a, "copo1").x), y: Math.round(item(a, "copo1").y) });
+    expect(b.mess.score).toBe(a.mess.score);
+    expect(b.mess.puddles).toHaveLength(1);
+  });
+
+  it("controle caindo: só a queda vai (o botão aperta quando ele chega no chão)", () => {
+    const { net } = mirror((p) => {
+      const c = item(p, "controle1");
+      return walk(p, c.x - 40, c.y, c.x + 40, c.y, 1);
+    });
+    expect(net.map((e) => e.k)).toEqual(["fall"]);
+  });
+
+  it("móvel tombado e chinelo chutado", () => {
+    const tip = mirror((p) => p.physicalHit(pxRect(furniture("cadeira1").rect).x, pxRect(furniture("cadeira1").rect).y, 20, 0, 0, 1));
+    expect(tip.b.mess.isTipped("cadeira1")).toBe(true);
+    expect(types(tip.got)).toContain("tip");
+    const kick = mirror((p) => {
+      const c = item(p, "chinelo1");
+      return walk(p, c.x - 30, c.y, c.x + 30, c.y, 0);
+    });
+    // Andando atrás dele, o chinelo é chutado de novo a cada encostada: todos vão.
+    expect(types(kick.got).length).toBeGreaterThan(0);
+    expect(types(kick.got).every((t) => t === "kick")).toBe(true);
+    expect(item(kick.b, "chinelo1").x).toBe(Math.round(item(kick.a, "chinelo1").x));
+  });
+
+  it("chinelada: a outra sala vê o chinelo caindo e o estoque baixa nas duas", () => {
+    const { a, b, got } = mirror((p) => {
+      const s = pxRect(furniture("sapateira").rect);
+      return p.patada(s.x + s.w + 10, s.y + s.h / 2, { x: -1, y: 0 }, 0, 1);
+    });
+    expect(types(got)).toEqual(["chinelada"]);
+    expect(b.stock).toBe(a.stock);
+    expect(types(b.step(1 + CHINELADA.windupMs / 1000))).toEqual(["chinelada_land"]);
+  });
+
+  it("o mesmo evento duas vezes não conta duas vezes", () => {
+    const b = fresh();
+    b.applyNet({ k: "tip", id: "cadeira1", dir: 1 }, 1);
+    expect(b.applyNet({ k: "tip", id: "cadeira1", dir: 1 }, 2)).toEqual([]);
   });
 });
