@@ -1,3 +1,4 @@
+import type { Level } from "../data/house";
 import { mobAttack, type Mob, type MobAnim, type MobAttack, type MobSide } from "../data/mobs";
 import { HIT_PAD, inLine, inMelee, type Point } from "./shapes";
 
@@ -46,6 +47,8 @@ export class RoachAI {
   readonly charge: MobAttack;
   x: number;
   y: number;
+  /** Altura na sala: 0 chão, 1 móvel baixo, 2 móvel alto. */
+  level: Level = 0;
   hp: number;
   state: RoachState = "wander";
   aggro = false;
@@ -68,11 +71,13 @@ export class RoachAI {
     readonly mob: Mob,
     readonly home: Point,
     private readonly rng: () => number = Math.random,
+    /** Onde aparece (na entrada da sala); sem isso, em casa. */
+    readonly entry: Point = home,
   ) {
     this.bite = mobAttack(mob, "mordida");
     this.charge = mobAttack(mob, "investida");
-    this.x = home.x;
-    this.y = home.y;
+    this.x = entry.x;
+    this.y = entry.y;
     this.hp = mob.stats.hp;
     this.wanderTo = { ...home };
   }

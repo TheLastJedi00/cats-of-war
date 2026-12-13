@@ -254,9 +254,12 @@ export class CatFighter {
     return { damage, absorbed, reflect };
   }
 
-  startJump(dir: Point, now: number): boolean {
+  /** Salta. `scale` aumenta o salto (almofadas do sofá: distância, tempo no ar e altura). */
+  startJump(dir: Point, now: number, scale?: { distance: number; air: number; height: number }): boolean {
     if (this.jump || this.busy || now < this.jumpReadyAt - 1e-9) return false;
-    this.jump = new Jump(jumpStats(this.id), dir);
+    const base = jumpStats(this.id);
+    const stats = scale ? { ...base, distance: base.distance * scale.distance, airMs: base.airMs * scale.air, height: base.height * scale.height } : base;
+    this.jump = new Jump(stats, dir);
     this.jumpReadyAt = now + this.stats.jumpCooldown;
     this.hold = null;
     return true;
