@@ -57,11 +57,11 @@ export const trainingScreen: Screen = async (root) => {
   const hurt = Button({ label: "Tomar golpe (60)", variant: "secondary", onClick: () => scene?.takeHit(60) });
   hurt.title = "Seu gato recebe 60 de dano: enche a Energia do Chico, testa a Muralha e tira Embalo da Neskau.";
   // Baratas entram pela porta, pela janela e pela cozinha (até 3 vivas).
-  const roachCount = h("p", { class: "training__source" }, "Baratas: 0/3");
+  const roachCount = h("p", { class: "training__source" }, "Soltar barata pela… (0/3)");
   const entries = [
-    { id: "porta", label: "Pela porta" },
-    { id: "janela", label: "Pela janela" },
-    { id: "cozinha", label: "Pela cozinha" },
+    { id: "porta", label: "Porta" },
+    { id: "janela", label: "Janela" },
+    { id: "cozinha", label: "Cozinha" },
   ] as const;
   const roachButtons = entries.map((e) =>
     Button({
@@ -69,7 +69,7 @@ export const trainingScreen: Screen = async (root) => {
       variant: "secondary",
       onClick: () => {
         const n = scene?.spawnRoach(e.id) ?? 0;
-        roachCount.textContent = `Baratas: ${n}/3`;
+        roachCount.textContent = `Soltar barata pela… (${n}/3)`;
         roachButtons.forEach((b) => (b.disabled = n >= 3));
       },
     }),
