@@ -19,7 +19,7 @@ import { CHINELADA, chineladaHits, type PropEvent } from "./houseProps";
 import type { CatView, RoachEvent } from "../combat/roach";
 import { getMob } from "../data/mobs";
 import { catDerived } from "../data/dex";
-import { CAT_SPAWNS, FLOOR_BOUNDS, HOUSE, LEVEL_NAMES, LEVEL_Z, ROACH_ENTRIES, ROOM_H, ROOM_W, tilePoint, type RoachEntry } from "../data/house";
+import { CAT_SPAWNS, FLOOR_BOUNDS, furniture, HOUSE, TILE, LEVEL_NAMES, LEVEL_Z, ROACH_ENTRIES, ROOM_H, ROOM_W, tilePoint, type RoachEntry } from "../data/house";
 
 export interface TrainingData {
   characterId: string;
@@ -575,9 +575,30 @@ export class TrainingScene extends Phaser.Scene {
     if (!this.roaches.length) return;
     const p = this.player;
     const f = p.fighter;
-    const view: CatView = { x: p.x, y: p.y, detection: catDerived(p.char).detection, hidden: f.fromCamo(now), airborne: f.airborne };
+    const st = this.room.state;
+    // Escondido: não é percebido. Na Sombra, o raio de detecção cai pela metade.
+    const detection = catDerived(p.char).detection * (st.shade ? 0.5 : 1);
+    const [pcx, pcy] = furniture("planta").circle!;
+    const view: CatView = {
+      x: p.x,
+      y: p.y,
+      detection,
+      hidden: f.fromCamo(now) || p.hidden,
+      airborne: f.airborne,
+      level: p.fighter.jumping ? p.jumpFrom : p.level,
+      shake: now < this.map.shakeUntil ? { x: pcx * TILE, y: pcy * TILE } : null,
+      inPlant: st.plant,
+    };
+    const map = this.map;
     for (const roach of this.roaches) {
-      const { events, bleed } = roach.update(now, dt, view, FLOOR_BOUNDS);
+      const { events, bleed } = roach.update(now, dt, view, FLOOR_BOUNDS, map.roachWorld(now));
+      if (map.mess.tvBroken && roach.alive && roach.level === 0) {
+        const zap = map.sparkAt(roach, now);
+        if (zap) {
+          roach.flag("stun", zap.stunMs / 1000, now);
+          this.hitPost(roach, zap.damage, { flat: true, keepCamo: true, crit: false });
+        }
+      }
       if (bleed) this.hitPost(roach, bleed, { flat: true, keepCamo: true, crit: false });
       for (const e of events) this.onRoachEvent(roach, e);
     }
@@ -600,6 +621,21 @@ export class TrainingScene extends Phaser.Scene {
       case "dodge":
         floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
         this.log("<b>Esquiva!</b> A investida passou por baixo do salto.");
+        return;
+      case "climb":
+        floatText(this, roach.x, roach.y - 22, "escalando", "#c9c3e6");
+        return;
+      case "flee":
+        floatText(this, roach.x, roach.y - 22, "Luz!", "#3a7bd5");
+        return;
+      case "investigate":
+        floatText(this, roach.x, roach.y - 22, "?", "#ffd166", true);
+        this.log("As folhas tremeram: uma barata vem ver.");
+        return;
+      case "found":
+        this.room.reveal(this.now(), 2);
+        floatText(this, this.player.x, this.player.y - 40, "Achou!", "#e8423a", true);
+        this.log("A barata <b>achou</b> você na planta.");
         return;
     }
   }

@@ -56,17 +56,26 @@ export const trainingScreen: Screen = async (root) => {
   const exit = () => navigate("/menu");
   const hurt = Button({ label: "Tomar golpe (60)", variant: "secondary", onClick: () => scene?.takeHit(60) });
   hurt.title = "Seu gato recebe 60 de dano: enche a Energia do Chico, testa a Muralha e tira Embalo da Neskau.";
-  const roachLabel = (n: number) => (n >= 3 ? "Baratas: 3/3" : `Soltar barata (${n}/3)`);
-  const roach: ReturnType<typeof Button> = Button({
-    label: roachLabel(0),
-    variant: "secondary",
-    onClick: () => {
-      const n = scene?.spawnRoach() ?? 0;
-      roach.querySelector(".btn__label")!.textContent = roachLabel(n);
-      roach.disabled = n >= 3;
-    },
-  });
-  roach.title = "Solta uma barata do bueiro: ela persegue, morde e investe. Pule quando ela empinar.";
+  // Baratas entram pela porta, pela janela e pela cozinha (até 3 vivas).
+  const roachCount = h("p", { class: "training__source" }, "Baratas: 0/3");
+  const entries = [
+    { id: "porta", label: "Pela porta" },
+    { id: "janela", label: "Pela janela" },
+    { id: "cozinha", label: "Pela cozinha" },
+  ] as const;
+  const roachButtons = entries.map((e) =>
+    Button({
+      label: e.label,
+      variant: "secondary",
+      onClick: () => {
+        const n = scene?.spawnRoach(e.id) ?? 0;
+        roachCount.textContent = `Baratas: ${n}/3`;
+        roachButtons.forEach((b) => (b.disabled = n >= 3));
+      },
+    }),
+  );
+  roachButtons.forEach((b) => (b.title = "Solta uma barata por esta entrada: ela persegue, morde, investe e escala os móveis."));
+  const roach = h("div", { class: "training__roaches" }, roachCount, ...roachButtons);
 
   // Bagunça da rodada: medidor, faixa, o que quebrou e "Nova rodada".
   const mess = Meter("Bagunça", "mess");
