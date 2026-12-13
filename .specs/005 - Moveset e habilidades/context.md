@@ -173,11 +173,21 @@ public/assets/sprites/*_jump_{right,left}.png
 - Itens
 - Balanceamento final: os números são o ponto de partida
 
+## Mudanças durante a execução
+
+- **Estrutura:** além do previsto, `src/data/moves.ts` (tipos), `src/game/plaza.ts` (praça montada igual no lobby e no treino), `src/game/PlayerCat.ts` (física nas patas, sprite `z` px acima, sombra) e `src/game/input.ts`.
+- **Sombra:** fica sempre sob os gatos (não só no salto), inclusive os remotos.
+- **Espaço com um botão em foco:** o salto tira o foco do botão, para não apertá-lo junto.
+- **Sangramento:** 15 por segundo por 2 s, com a redução da Pelagem do alvo (igual ao preview); no Chico fica abaixo de 30 no total.
+- **`z` nas regras:** opcional, para versões antigas continuarem gravando a posição.
+- **Gerador de sprites:** `poseJump` passou para o preview da spec 001; o preview desta spec usa o de lá.
+- **Escolha de gato:** a tela `#/play` ganhou o modo `training`, com o botão `Treinar`.
+
 ## Entregáveis
 
-- [ ] `moves.json` com os 12 golpes, o salto e as regras de carregamento
-- [ ] Lógica de combate em `src/combat/` com testes
-- [ ] Animação de salto nos 3 gatos, exportada como spritesheet
-- [ ] Salto no lobby, solo e multi, sincronizado entre os jogadores
-- [ ] Campo de treino com os 4 golpes, os botões estilo Unite e números de dano
-- [ ] Preview ([preview.html](./preview.html)) validado antes de executar
+- [x] `moves.json` com os 12 golpes, o salto e as regras de carregamento
+- [x] Lógica de combate em `src/combat/` com testes
+- [x] Animação de salto nos 3 gatos, exportada como spritesheet
+- [x] Salto no lobby, solo e multi, sincronizado entre os jogadores
+- [x] Campo de treino com os 4 golpes, os botões estilo Unite e números de dano
+- [x] Preview ([preview.html](./preview.html)) validado antes de executar
