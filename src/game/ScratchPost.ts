@@ -2,9 +2,10 @@ import Phaser from "phaser";
 import { CLASSES, type Character } from "../data/characters";
 import { fighterStats } from "../combat/formulas";
 import { makeLabel, puff } from "./plaza";
+import { Bleed, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
-export type PostStatus = "stun" | "taunt" | "blind" | "reveal" | "bleed";
-export const POST_STATUSES: PostStatus[] = ["stun", "taunt", "blind", "reveal", "bleed"];
+export type PostStatus = TargetStatus;
+export const POST_STATUSES = TARGET_STATUSES;
 /** Derrubado, volta em 1,5 s. */
 export const RESPAWN_S = 1.5;
 const W = 20;
@@ -49,8 +50,10 @@ export function drawStatusIcons(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Arranhador do campo de treino, com o HP e a Pelagem de um gato. Não ataca. */
-export class ScratchPost {
+export class ScratchPost implements Target {
   readonly id: string;
+  readonly top = H + 4;
+  readonly defeatText: string;
   readonly name: string;
   readonly max: number;
   readonly reduction: number;
@@ -59,7 +62,7 @@ export class ScratchPost {
   y: number;
   readonly home: { x: number; y: number };
   private readonly until = new Map<PostStatus, number>();
-  private bleed: { until: number; next: number } | null = null;
+  private readonly bleed = new Bleed();
   private deadAt = 0;
   private shake = 0;
   /** Imagens residuais acertam no máximo a cada 0,5 s. */
@@ -78,6 +81,7 @@ export class ScratchPost {
     const st = fighterStats(char.stats);
     this.id = char.id;
     this.name = char.name;
+    this.defeatText = `<b>${char.name}</b> derrubado. Volta em 1,5 s.`;
     this.max = st.hp;
     this.hp = st.hp;
     this.reduction = st.reduction;
@@ -110,7 +114,7 @@ export class ScratchPost {
   }
 
   startBleed(now: number): void {
-    this.bleed = { until: now + 2, next: now + 1 };
+    this.bleed.start(now);
     this.flag("bleed", 2, now);
   }
 
@@ -122,7 +126,7 @@ export class ScratchPost {
     if (this.hp > 0) return false;
     this.deadAt = now;
     this.until.clear();
-    this.bleed = null;
+    this.bleed.clear();
     return true;
   }
 
@@ -145,13 +149,7 @@ export class ScratchPost {
     this.x += (this.home.x - this.x) * k;
     this.y += (this.home.y - this.y) * k;
     this.shake = Math.max(0, this.shake - dt);
-    if (this.bleed && this.alive) {
-      if (now >= this.bleed.next) {
-        bleedTick = 15;
-        this.bleed.next += 1;
-      }
-      if (now > this.bleed.until + 1e-6) this.bleed = null;
-    }
+    if (this.alive) bleedTick = this.bleed.tick(now);
     this.render(now);
     return bleedTick;
   }

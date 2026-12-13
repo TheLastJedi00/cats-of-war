@@ -11,6 +11,7 @@ import { velocityFor } from "./movement";
 import { buildPlaza, followCamera, preloadCats, puff } from "./plaza";
 import { PlayerCat } from "./PlayerCat";
 import { drawStatusIcons, POST_STATUSES, ScratchPost } from "./ScratchPost";
+import type { Target } from "./targets";
 import { TILE } from "./world";
 
 export interface TrainingData {
@@ -54,8 +55,8 @@ interface Dash {
   t: number;
   dur: number;
   width: number;
-  hit: Set<ScratchPost>;
-  onHit: (p: ScratchPost) => void;
+  hit: Set<Target>;
+  onHit: (p: Target) => void;
 }
 
 interface Cloud {
@@ -145,6 +146,11 @@ export class TrainingScene extends Phaser.Scene {
     return this.time.now / 1000;
   }
 
+  /** Tudo que os golpes acertam: arranhadores e mobs. */
+  targets(): Target[] {
+    return this.posts;
+  }
+
   // ---------- Comandos (teclado e botões da tela) ----------
 
   /** Botões da tela seguros pelo mouse ou dedo (para a Barrigada guardada no ar). */
@@ -173,10 +179,10 @@ export class TrainingScene extends Phaser.Scene {
     const r = this.player.fighter.takeHit(amount, now);
     floatText(this, this.player.x, this.player.y - 34, `-${r.damage}${r.absorbed ? ` (escudo ${r.absorbed})` : ""}`, "#f26368");
     if (r.reflect) {
-      const p = nearestInRange(this.player, this.posts, 400, (t) => t.alive);
+      const p = nearestInRange(this.player, this.targets(), 400, (t) => t.alive);
       if (p) {
         p.damage(r.reflect, now);
-        floatText(this, p.x, p.y - 44, `↩ ${r.reflect}`, "#ffd166", true);
+        floatText(this, p.x, p.y - p.top, `↩ ${r.reflect}`, "#ffd166", true);
         this.log(`<b>Muralha de Pelos</b> devolveu ${r.reflect} de dano.`);
       }
     }
@@ -230,7 +236,7 @@ export class TrainingScene extends Phaser.Scene {
       const k = 1 / d.dur;
       f.busy = true;
       landed = p.update(delta, (d.to.x - d.from.x) * k, (d.to.y - d.from.y) * k, p.horiz === "right" ? "run_right" : "run_left");
-      for (const post of this.posts)
+      for (const post of this.targets())
         if (post.alive && !d.hit.has(post) && Math.hypot(post.x - p.x, post.y - p.y) <= d.width / 2 + 10) {
           d.hit.add(post);
           d.onHit(post);
@@ -276,11 +282,12 @@ export class TrainingScene extends Phaser.Scene {
     const now = this.now();
     const p = this.player;
     const f = p.fighter;
-    const alive = (t: ScratchPost) => t.alive;
+    const alive = (t: Target) => t.alive;
+    const targets = this.targets();
 
     switch (move.id) {
       case "patada": {
-        const target = nearestInRange(p, this.posts, move.range as number, alive);
+        const target = nearestInRange(p, targets, move.range as number, alive);
         if (target) p.lookAt(target.x, target.y);
         const { boosted } = f.confirm(move, now);
         swipe(this, p.x + p.face.x * 14, p.y - 10 + p.face.y * 8, p.face, boosted);
@@ -315,7 +322,7 @@ export class TrainingScene extends Phaser.Scene {
       case "miado-trovao": {
         ring(this, p.x, p.y - 6, move.radius!, 0x7fb2ff);
         let n = 0;
-        for (const post of this.posts)
+        for (const post of targets)
           if (post.alive && inCircle(p, post, move.radius!)) {
             this.hitPost(post, move.damageBase as number);
             post.flag("taunt", 3, now);
@@ -336,7 +343,7 @@ export class TrainingScene extends Phaser.Scene {
         this.log("<b>Sumiço</b>: invisível por 3 s e 20% mais rápida.");
         return;
       case "unhada-na-sombra": {
-        const target = nearestInRange(p, this.posts, move.range as number, alive);
+        const target = nearestInRange(p, targets, move.range as number, alive);
         if (!target) {
           this.log(`<b>Unhada na Sombra</b>: nenhum alvo em ${move.range} px.`);
           return;
@@ -356,7 +363,7 @@ export class TrainingScene extends Phaser.Scene {
         return;
       }
       case "tempestade-de-pelos": {
-        const target = nearestInRange(p, this.posts, move.range as number, alive);
+        const target = nearestInRange(p, targets, move.range as number, alive);
         const c = target ? { x: target.x, y: target.y } : pointAhead(p, p.face, move.range as number);
         f.confirm(move, now);
         this.clouds.push({ ...c, r: move.radius!, until: now + 3, next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
@@ -379,7 +386,7 @@ export class TrainingScene extends Phaser.Scene {
             const t = this.now();
             cone(this, p.x, p.y - 8, p.face, move.range as number, move.angle!);
             let any = false;
-            for (const post of this.posts)
+            for (const post of this.targets())
               if (post.alive && inCone(p, p.face, move.range as number, move.angle!, post)) {
                 this.hitPost(post, move.damageBase as number);
                 any = true;
@@ -397,22 +404,22 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private startDash(to: Point, dur: number, width: number, onHit: (p: ScratchPost) => void): void {
+  private startDash(to: Point, dur: number, width: number, onHit: (p: Target) => void): void {
     const from = { x: this.player.x, y: this.player.y };
     trail(this, { x: from.x, y: from.y - 6 }, { x: to.x, y: to.y - 6 }, width, this.player.fighter.id === "chico" ? 0x7fb2ff : 0xf5a623);
     this.dash = { from, to, t: 0, dur, width, hit: new Set(), onHit };
     this.player.fighter.busy = true;
   }
 
-  private hitPost(post: ScratchPost, base: number, o: HitOptions = {}, onKill?: () => void): void {
+  private hitPost(post: Target, base: number, o: HitOptions = {}, onKill?: () => void): void {
     if (!post.alive) return;
     const now = this.now();
     const r = this.player.fighter.hit(post, base, now, o);
     const killed = post.damage(r.damage, now);
-    floatText(this, post.x, post.y - 44, String(r.damage), r.crit ? "#ffd166" : "#f2ecff", r.crit);
+    floatText(this, post.x, post.y - post.top, String(r.damage), r.crit ? "#ffd166" : "#f2ecff", r.crit);
     if (killed) {
       onKill?.();
-      this.log(`<b>${post.name}</b> derrubado. Volta em 1,5 s.`);
+      this.log(post.defeatText);
     }
   }
 
@@ -429,7 +436,7 @@ export class TrainingScene extends Phaser.Scene {
       if (now >= c.next && c.ticks < (c.move.ticks ?? 3)) {
         c.next += 1;
         c.ticks++;
-        for (const post of this.posts)
+        for (const post of this.targets())
           if (post.alive && inCircle(c, post, c.r)) {
             this.hitPost(post, c.move.damageBase as number, { keepCamo: true });
             post.flag("blind", 1.1, now);
@@ -452,7 +459,7 @@ export class TrainingScene extends Phaser.Scene {
     const dmg = moveIn("neskau", "especial").damageBase as number;
     for (const g of this.ghosts) {
       g.t += dt;
-      for (const post of this.posts)
+      for (const post of this.targets())
         if (post.alive && post.ghostHitAt < now && Math.hypot(post.x - g.x, post.y - g.y) < 14) {
           post.ghostHitAt = now + 0.5;
           this.hitPost(post, dmg, { keepCamo: true });
