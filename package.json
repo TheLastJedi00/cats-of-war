@@ -11,7 +11,8 @@
     "emulators": "node scripts/emulators.mjs",
     "test:rules": "node scripts/test-rules.mjs",
     "rules:build": "node scripts/build-database-rules.mjs",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "og": "node scripts/og-image.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",

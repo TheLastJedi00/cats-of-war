@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_USE_EMULATORS?: string;
   readonly VITE_AUTH_PER_TAB?: string;
+  /** Endereço público do jogo, para o preview do link (spec 012). */
+  readonly VITE_SITE_URL?: string;
 }
 
 interface ImportMeta {
