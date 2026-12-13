@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Moveset (Spec 005)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --gold: #ffd166; --good: #6fdc8c; --c: #4a90e2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2a2350 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); }
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  p { line-height: 1.55; }
+
+  .top { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .entry {
+    --c: var(--line);
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px;
+    background: var(--panel2); border: 3px solid transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .entry:hover { border-color: var(--line); }
+  .entry[aria-selected="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, var(--panel2)); }
+  .entry canvas { width: 64px; height: 64px; image-rendering: pixelated; flex: none; }
+  .entry .nm { font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  .entry .cl { font-size: 11px; color: var(--c); text-transform: uppercase; letter-spacing: 2px; }
+  .keys { color: var(--muted); font-size: 11px; line-height: 1.8; padding: 4px; }
+  .keys kbd { display: inline-block; min-width: 20px; padding: 0 4px; text-align: center; border: 2px solid var(--line); background: var(--deep); color: var(--ink); font: inherit; }
+
+  /* ---------- Arena ---------- */
+  .play { padding: 14px; display: grid; gap: 12px; }
+  .arena-wrap { position: relative; }
+  #arena { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; border: 3px solid var(--line); background: #191630; cursor: crosshair; }
+  #arena:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .arena-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .meters { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
+  .meter { display: flex; align-items: center; gap: 6px; }
+  .meter .bar { width: 120px; height: 12px; background: var(--deep); border: 2px solid var(--line); position: relative; overflow: hidden; }
+  .meter .bar i { position: absolute; inset: 0 auto 0 0; background: var(--good); }
+  .meter .bar b { position: absolute; inset: 0 auto 0 0; background: rgba(255,255,255,.55); }
+  .meter.energy .bar i { background: var(--gold); }
+  .stacks { display: inline-flex; gap: 2px; }
+  .stacks i { width: 8px; height: 12px; background: var(--deep); border: 2px solid var(--line); }
+  .stacks i.on { background: var(--gold); border-color: var(--gold); }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 5px 9px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+
+  /* Botões estilo Unite (o mesmo layout irá para o celular) */
+  .hud { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+  .log { font-size: 12px; color: var(--muted); min-height: 54px; line-height: 1.5; background: var(--deep); padding: 6px 10px; border: 2px solid var(--line); }
+  .log b { color: var(--ink); }
+  .cluster { position: relative; width: 230px; height: 150px; flex: none; }
+  .mv {
+    --c2: var(--c);
+    position: absolute; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--c2);
+    background: var(--panel2); color: var(--ink); font: inherit; cursor: pointer; padding: 0; user-select: none; touch-action: none;
+  }
+  .mv .lbl { position: relative; z-index: 2; font-size: 10px; font-weight: bold; text-align: center; line-height: 1.15; padding: 0 4px; letter-spacing: .5px; }
+  .mv .key { position: absolute; z-index: 2; bottom: -6px; right: -4px; font-size: 10px; background: var(--deep); border: 2px solid var(--line); padding: 0 4px; }
+  .mv .cd { position: absolute; inset: 0; border-radius: 50%; z-index: 1;
+    background: conic-gradient(rgba(11,10,20,.78) calc(var(--p, 0) * 1turn), transparent 0); }
+  .mv.cooling .lbl { opacity: .3; }
+  .mv .num { position: absolute; z-index: 3; font-size: 16px; font-weight: bold; color: var(--gold); text-shadow: 0 2px 0 var(--deep); }
+  .mv .chg { position: absolute; z-index: 3; top: -6px; left: -4px; font-size: 10px; background: var(--gold); color: var(--deep); padding: 0 4px; font-weight: bold; }
+  .mv.pressed { transform: translateY(2px); filter: brightness(1.3); }
+  .mv.ready-sp { box-shadow: 0 0 0 3px var(--gold), 0 0 14px var(--gold); }
+  .mv.big { width: 76px; height: 76px; right: 0; bottom: 0; }
+  .mv.g1 { width: 56px; height: 56px; right: 88px; bottom: 6px; }
+  .mv.g2 { width: 56px; height: 56px; right: 66px; bottom: 74px; }
+  .mv.sp { width: 52px; height: 52px; right: 4px; bottom: 92px; --c2: var(--gold); }
+  .mv.jp { width: 44px; height: 44px; right: 158px; bottom: 6px; --c2: var(--muted); }
+  .hold { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 140px; height: 10px; background: var(--deep); border: 2px solid var(--line); display: none; }
+  .hold.on { display: block; }
+  .hold i { position: absolute; inset: 0 auto 0 0; background: var(--gold); }
+
+  /* ---------- Cartas dos golpes ---------- */
+  .sect { margin-top: 24px; padding: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+  .card { background: var(--panel2); border-left: 4px solid var(--c); padding: 12px 14px; display: grid; gap: 8px; align-content: start; }
+  .card.especial { border-left-color: var(--gold); }
+  .card .head { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+  .card .slot { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .card.especial .slot { color: var(--gold); }
+  .card .nm { font-size: 17px; font-weight: bold; margin-top: 2px; }
+  .card .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 2px 7px; border: 2px solid var(--line); background: var(--deep); }
+  .pill.rc { border-color: var(--c); }
+  .card p { margin: 0; font-size: 13px; }
+  .card .why { color: var(--muted); font-size: 12px; border-top: 2px dashed var(--line); padding-top: 6px; }
+  .card ul { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.6; }
+  .card svg { width: 96px; height: 96px; background: var(--deep); border: 2px solid var(--line); }
+  table.dmg { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.dmg th, table.dmg td { padding: 3px 6px; border-bottom: 2px solid var(--line); text-align: left; }
+  table.dmg th { color: var(--muted); font-weight: normal; font-size: 11px; }
+  table.dmg td.n { text-align: right; font-weight: bold; }
+
+  /* ---------- Salto ---------- */
+  .jumpgrid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  .jstage { position: relative; height: 260px; border: 3px solid var(--line); overflow: hidden;
+    background: linear-gradient(180deg, transparent 0 70%, #1b1830 70% 100%), radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--c) 30%, #2e2858) 0%, #221e3e 70%); }
+  .jstage canvas { position: absolute; left: 50%; bottom: 36px; width: 160px; height: 160px; margin-left: -80px; image-rendering: pixelated; }
+  .jstage .sh { position: absolute; left: 50%; bottom: 30px; width: 110px; height: 16px; margin-left: -55px; border-radius: 50%; background: rgba(0,0,0,.5); }
+  .jstage .fl { position: absolute; bottom: 8px; left: 10px; font-size: 11px; color: rgba(255,255,255,.6); }
+  .strip { display: flex; gap: 8px; flex-wrap: wrap; }
+  .strip figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--muted); }
+  .strip canvas { width: 96px; height: 96px; image-rendering: pixelated; background: var(--deep); border: 2px solid var(--line); }
+  .jstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; font-size: 13px; margin-top: 12px; }
+  .jstats div { background: var(--deep); padding: 6px 8px; }
+  .jstats span { display: block; color: var(--muted); font-size: 11px; }
+
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  table.cmp th { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 10px; }
+  .note code { color: var(--gold); }
+
+  @media (max-width: 900px) {
+    .top, .jumpgrid { grid-template-columns: 1fr; }
+    .list { flex-direction: row; overflow-x: auto; }
+    .entry { min-width: 190px; }
+    .keys { display: none; }
+    .hud { grid-template-columns: 1fr; justify-items: end; }
+    .sect { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mv.pressed { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Move<span>set</span></h1>
+    <div class="sub">Cats of War · Spec 005 · golpes, carregamentos e salto · preview de revisão</div>
+  </header>
+
+  <div class="top">
+    <nav class="list px" id="list" role="tablist" aria-label="Personagens"></nav>
+    <main class="play px">
+      <div class="arena-bar">
+        <div class="meters" id="meters"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="small" id="hurt" title="Simula um golpe de 60 recebido pelo gato">Tomar golpe (60)</button>
+          <button class="small" id="fill">Encher Energia</button>
+          <button class="small" id="reset">Reiniciar</button>
+        </div>
+      </div>
+      <div class="arena-wrap">
+        <canvas id="arena" width="800" height="400" tabindex="0" aria-label="Campo de treino: o gato e três arranhadores"></canvas>
+        <div class="hold" id="hold"><i></i></div>
+      </div>
+      <div class="hud">
+        <div class="log" id="log" aria-live="polite"></div>
+        <div class="cluster" id="cluster"></div>
+      </div>
+    </main>
+  </div>
+
+  <section class="sect px">
+    <h3 id="cardsTitle">Golpes</h3>
+    <div class="cards" id="cards"></div>
+    <p class="note" id="rules"></p>
+  </section>
+
+  <section class="sect px">
+    <h3>Salto · animação nova</h3>
+    <div class="jumpgrid">
+      <div>
+        <div class="jstage" id="jstage"><div class="sh" id="jsh"></div><canvas id="jbig" width="32" height="32"></canvas><div class="fl" id="jfl"></div></div>
+      </div>
+      <div>
+        <div class="strip" id="strip"></div>
+        <p class="note" id="jdesc"></p>
+        <div class="jstats" id="jstats"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect px">
+    <h3>Comparação</h3>
+    <div id="cmp"></div>
+  </section>
+</div>
+
+<script>
+const DATA = __CHARS__;
+const MV = __MOVES__;
+
+/*__SPRITES__*/
+
+/* ---------- Salto (novo nesta spec): 5 quadros de lado, olhando para a direita ---------- */
+// by/hy = altura do corpo/cabeça no quadro; f/h = pés da frente/de trás [deslocamento x, y do pé]; tail = ângulos da cauda.
+const JUMP_KEYS = [
+  { label: "Agacha",   by: 22.5, hx: 24.5, hy: 15.5, f: [[1.5, 29], [0.5, 29]],  h: [[-1, 29], [0, 29]],     tail: [-165, -155, -145] },
+  { label: "Impulso",  by: 19,   hx: 25,   hy: 11,   f: [[4, 21.5], [3, 22.5]],  h: [[-5, 29], [-4, 28.5]],  tail: [-178, -172, -165] },
+  { label: "Subindo",  by: 18,   hx: 24,   hy: 11.5, f: [[2.5, 23], [1.5, 23.5]], h: [[1.5, 23.5], [2.5, 24]], tail: [-145, -115, -90] },
+  { label: "Descendo", by: 18.5, hx: 24.5, hy: 12.5, f: [[3.5, 27], [2.5, 26.5]], h: [[-3, 25], [-2, 25.5]],  tail: [-165, -140, -115] },
+  { label: "Pouso",    by: 22,   hx: 24,   hy: 15,   f: [[2, 29], [1, 29]],      h: [[0, 29], [1, 29]],       tail: [-155, -145, -135] }
+];
+function poseJump(C, f) {
+  const K = JUMP_KEYS[f], M = C.motion;
+  const amp = M.stride * (0.6 + 0.4 * Math.min(1, M.lift)); // Nezuko estica menos: pulo contido
+  const bx = 13.5, by = K.by, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = K.hx, hy = K.hy, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const leg = (sx, [dx, fy], far) => {
+    const fx = sx + dx * amp, o = far ? { far: true } : {};
+    return [cap([[sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  };
+  const near = [...leg(shoulder + 0.8, K.f[0], false), ...leg(hip - 0.8, K.h[0], false)];
+  const far = [...leg(shoulder - 0.8, K.f[1], true), ...leg(hip + 0.8, K.h[1], true)];
+  const tail = tailPts([bx - brx + 1.2, by - 1.5], K.tail, 3, 6, f);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const air = f >= 1 && f <= 3;
+  const scarfEnd = [0, 1, 2, 3, 4].map(i => [Math.round(hx - 5 - i), Math.round(hy + 3 - (air ? i * 0.5 : -i * 0.3))]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...far,
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...near,
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+for (const [id, C] of Object.entries(CHARS)) {
+  FRAMES[id].jump_right = JUMP_KEYS.map((_, f) => buildSprite(C, poseJump(C, f)));
+  FRAMES[id].jump_left = JUMP_KEYS.map((_, f) => buildSprite(C, { ...poseJump(C, f), mirror: true }));
+}
+
+// quadros prontos em canvas (para desenhar rápido na arena)
+const SPR = {};
+for (const [id, anims] of Object.entries(FRAMES)) {
+  SPR[id] = {};
+  for (const [a, frames] of Object.entries(anims)) SPR[id][a] = frames.map(g => {
+    const c = document.createElement("canvas"); c.width = c.height = N; drawSprite(c, g, CHARS[id].pal); return c;
+  });
+}
+
+/* ---------- Números do jogo (fórmulas da spec 001 + desta spec) ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fmt = (n, d = 1) => Number(n.toFixed(d)).toLocaleString("pt-BR");
+const clsOf = ch => DATA.classes[ch.class];
+const stat = ch => {
+  const s = ch.stats;
+  return {
+    hp: 300 + s.vigor * 6, red: s.pelagem / (s.pelagem + 100), speed: 80 + s.agilidade * 1.2,
+    crit: s.instinto * 0.003, mul: s.garra / 60, interval: 1 - s.agilidade * 0.004, jumpCd: 5 - s.agilidade * 0.03
+  };
+};
+const movesOf = id => [{ ...MV.basic, cat: id }, ...MV.moves.filter(m => m.cat === id)];
+const SLOT = { padrao: "Padrão", golpe1: "Golpe 1", golpe2: "Golpe 2", especial: "Especial" };
+const KEY = MV.rules.keys;
+const rcLabel = m => {
+  const r = m.recharge;
+  if (r.type === "ataque") return "Sem recarga";
+  if (r.type === "energia") return "Energia";
+  if (r.type === "cargas") return `${r.charges} cargas · ${r.seconds} s cada`;
+  if (r.type === "segurar") return `Segurar · ${r.seconds} s`;
+  if (r.type === "ao_sair") return `${r.seconds} s após o efeito`;
+  return `${r.seconds} s`;
+};
+const shapeLabel = m => ({
+  melee: `Corpo a corpo · ${m.range} px`, line: `Linha · ${Array.isArray(m.range) ? m.range.join("–") : m.range} px`,
+  circle_self: `Área em volta · raio ${m.radius} px`, circle_target: `Área à distância · ${m.range} px, raio ${m.radius}`,
+  cone: `Cone · ${m.range} px, ${m.angle}°`, target_blink: `Alvo à distância · ${m.range} px`, self: "Em si mesmo"
+}[m.shape]);
+
+/* ---------- Estado da arena ---------- */
+const W = 400, H = 200;
+const canvas = document.getElementById("arena"), ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+let current = 0, cat, dummies, fx, floats, ghosts, logLines = [];
+const keys = new Set();
+
+function makeDummies() {
+  const pos = [[250, 78], [312, 136], [352, 66]];
+  return DATA.characters.map((ch, i) => ({
+    id: ch.id, name: ch.name, x: pos[i][0], y: pos[i][1], hx: pos[i][0], hy: pos[i][1],
+    hp: stat(ch).hp, max: stat(ch).hp, red: stat(ch).red, flags: {}, shake: 0, bleed: null, deadAt: 0
+  }));
+}
+
+function reset() {
+  const ch = DATA.characters[current], st = stat(ch);
+  cat = {
+    ch, id: ch.id, st, x: 96, y: 120, z: 0, face: [1, 0], horiz: "right", anim: "stand", t: 0,
+    hp: st.hp, shield: 0, energy: 0, embalo: 0, moveAcc: 0, distAcc: 0, camo: false, lastCombat: 0,
+    invisUntil: 0, muralhaUntil: 0, tresUntil: 0, sumicoEnd: 0, nextAttack: 0, patadas: 0,
+    jump: null, dash: null, hold: null, queued: null, cds: {}, charges: {}
+  };
+  for (const m of movesOf(cat.id)) if (m.recharge.type === "cargas") cat.charges[m.id] = { n: m.recharge.charges, next: 0 };
+  dummies = makeDummies(); fx = []; floats = []; ghosts = []; logLines = [];
+  log(`<b>${esc(ch.name)}</b> no campo de treino. Os arranhadores têm o HP e a Pelagem de cada gato.`);
+  renderCluster(); renderMeters();
+}
+
+function log(html) {
+  logLines.unshift(html); logLines = logLines.slice(0, 3);
+  document.getElementById("log").innerHTML = logLines.join("<br>");
+}
+
+/* ---------- Combate ---------- */
+const now = () => performance.now() / 1000;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const alive = d => d.hp > 0;
+const cdRate = () => (now() < cat.tresUntil ? 1.5 : 1);
+function nearest(range) {
+  let best = null, bd = Infinity;
+  for (const d of dummies) { const k = dist(cat, d); if (alive(d) && k <= range + 8 && k < bd) { best = d; bd = k; } }
+  return best;
+}
+function combat() { cat.lastCombat = now(); if (cat.camo) { cat.camo = false; } }
+
+function damage(d, base, o = {}) {
+  if (!alive(d)) return 0;
+  const fromCamo = cat.camo || now() < cat.invisUntil;
+  let crit = o.crit ?? Math.random() < cat.st.crit;
+  if (o.critFromCamo && fromCamo) crit = true;
+  let critMul = 1.5;
+  if (crit && fromCamo && cat.id === "nezuko") critMul = 2;
+  const embalo = 1 + cat.embalo * 0.03;
+  const raw = o.flat ? base : base * cat.st.mul * embalo * (crit ? critMul : 1);
+  const dmg = Math.max(1, Math.round(raw * (1 - d.red)));
+  d.hp = Math.max(0, d.hp - dmg); d.shake = 0.15;
+  floats.push({ x: d.x + (Math.random() - 0.5) * 18, y: d.y - 40 - Math.random() * 8, t: 0, text: String(dmg), crit });
+  if (crit && cat.id === "nezuko") addEnergy(6);
+  if (!o.keepCamo) { combat(); cat.invisUntil = Math.min(cat.invisUntil, now()); }
+  if (d.hp <= 0) { d.deadAt = now(); o.onKill?.(); }
+  return dmg;
+}
+function addEnergy(n) { cat.energy = Math.min(100, cat.energy + n); }
+function push(d, dx, dy, px) { const k = Math.hypot(dx, dy) || 1; d.x = Math.min(W - 12, Math.max(12, d.x + dx / k * px)); d.y = Math.min(H - 6, Math.max(40, d.y + dy / k * px)); }
+function flag(d, name, secs) { d.flags[name] = now() + secs; }
+
+function ready(m) {
+  const r = m.recharge;
+  if (r.type === "energia") return cat.energy >= 100;
+  if (r.type === "cargas") return cat.charges[m.id].n > 0;
+  if (r.type === "ataque") return now() >= cat.nextAttack;
+  return now() >= (cat.cds[m.id] ?? 0);
+}
+function spend(m) {
+  const r = m.recharge;
+  if (r.type === "energia") { cat.energy = 0; return; }
+  if (r.type === "cargas") { const c = cat.charges[m.id]; if (c.n === r.charges) c.next = now() + r.seconds / cdRate(); c.n--; return; }
+  if (r.type === "recarga" || r.type === "segurar") cat.cds[m.id] = now() + r.seconds / cdRate();
+}
+
+function use(slot, phase = "down") {
+  const m = movesOf(cat.id).find(x => x.slot === slot);
+  if (!m) return;
+  if (cat.jump && phase === "down") { cat.queued = slot; return; } // no ar: sai no pouso
+  if (cat.dash) return;
+  if (m.recharge.type === "segurar") {
+    if (phase === "down") { if (ready(m)) cat.hold = { m, t0: now() }; }
+    else if (cat.hold) { const held = Math.min(1, (now() - cat.hold.t0) / (m.recharge.holdMs / 1000)); cat.hold = null; ACT[m.id](m, held); spend(m); }
+    return;
+  }
+  if (phase !== "down") return;
+  if (!ready(m)) { if (m.recharge.type === "energia") log(`Energia em ${Math.floor(cat.energy)}/100.`); return; }
+  if (ACT[m.id](m) === false) return;
+  spend(m);
+}
+
+const fwd = () => cat.face;
+const ACT = {
+  patada(m) {
+    const d = nearest(m.range);
+    if (d) { const k = Math.hypot(d.x - cat.x, d.y - cat.y) || 1; cat.face = [(d.x - cat.x) / k, (d.y - cat.y) / k]; setHoriz(); }
+    cat.nextAttack = now() + cat.st.interval;
+    cat.patadas++;
+    const boosted = cat.patadas % 3 === 0;
+    fx.push({ kind: "swipe", x: cat.x + fwd()[0] * 16, y: cat.y - 10 + fwd()[1] * 10, t: 0, life: 0.18, boosted });
+    if (!d) { combat(); return; }
+    damage(d, m.damageBase * (boosted ? 1.5 : 1));
+    if (boosted) {
+      if (cat.id === "chico") { push(d, d.x - cat.x, d.y - cat.y, 24); log("<b>Patada Pesada</b>: empurrou 24 px."); }
+      if (cat.id === "nezuko") { d.bleed = { until: now() + 2, next: now() + 1 }; log("<b>Arranhão</b>: sangra 30 em 2 s."); }
+      if (cat.id === "neskau") { cat.embalo = Math.min(5, cat.embalo + 1); log("<b>Patada Elétrica</b>: +1 Embalo."); }
+    }
+  },
+  barrigada(m, held) {
+    const len = m.range[0] + (m.range[1] - m.range[0]) * held, dmg = m.damageBase[0] + (m.damageBase[1] - m.damageBase[0]) * held;
+    const [fx0, fy0] = fwd(), x1 = clampX(cat.x + fx0 * len), y1 = clampY(cat.y + fy0 * len);
+    cat.dash = { x0: cat.x, y0: cat.y, x1, y1, t: 0, dur: 0.25, hit: new Set(), onHit: d => { damage(d, dmg); push(d, fx0, fy0, 24); flag(d, "stun", 0.8); }, width: m.width };
+    log(`<b>Barrigada</b> com ${Math.round(held * 100)}% de carga: ${Math.round(len)} px, dano base ${Math.round(dmg)}.`);
+  },
+  "miado-trovao"(m) {
+    fx.push({ kind: "ring", x: cat.x, y: cat.y - 8, r: m.radius, t: 0, life: 0.5, color: "#7fb2ff" });
+    let n = 0;
+    for (const d of dummies) if (alive(d) && dist(cat, d) <= m.radius + 8) { damage(d, m.damageBase); flag(d, "taunt", 3); n++; }
+    cat.shield = Math.round(cat.st.hp * 0.15);
+    combat();
+    log(`<b>Miado Trovão</b>: ${n} provocado(s), escudo de ${cat.shield}.`);
+  },
+  "muralha-de-pelos"() { cat.muralhaUntil = now() + 4; log("<b>Muralha de Pelos</b>: 4 s imune a empurrão, devolve 30% do dano. Use <b>Tomar golpe</b>."); },
+  sumico(m) {
+    cat.invisUntil = now() + 3; cat.camo = true; cat.sumicoEnd = cat.invisUntil;
+    cat.cds[m.id] = cat.invisUntil + m.recharge.seconds / cdRate();
+    fx.push({ kind: "puff", x: cat.x, y: cat.y - 10, t: 0, life: 0.4 });
+    log("<b>Sumiço</b>: invisível por 3 s, +20% de velocidade.");
+  },
+  "unhada-na-sombra"(m) {
+    const d = nearest(m.range);
+    if (!d) { log("<b>Unhada na Sombra</b>: nenhum alvo em 128 px."); return false; }
+    const k = Math.hypot(d.x - cat.x, d.y - cat.y) || 1, ux = (d.x - cat.x) / k, uy = (d.y - cat.y) / k;
+    fx.push({ kind: "puff", x: cat.x, y: cat.y - 10, t: 0, life: 0.3 });
+    cat.x = clampX(d.x + ux * 14); cat.y = clampY(d.y + uy * 8); cat.face = [-ux, -uy]; setHoriz();
+    fx.push({ kind: "slash", x: d.x, y: d.y - 14, t: 0, life: 0.25 });
+    const fromCamo = cat.camo || now() < cat.invisUntil;
+    damage(d, m.damageBase, { critFromCamo: true, onKill: () => { cat.cds[m.id] = 0; log("Alvo derrubado: recarga da Unhada zerada."); } });
+    log(`<b>Unhada na Sombra</b> ${fromCamo ? "saindo da Camuflagem: crítico ×2" : "fora da Camuflagem"}.`);
+  },
+  "tempestade-de-pelos"(m) {
+    const d = nearest(m.range);
+    const px = d ? d.x : clampX(cat.x + fwd()[0] * m.range), py = d ? d.y : clampY(cat.y + fwd()[1] * m.range);
+    fx.push({ kind: "cloud", x: px, y: py, r: m.radius, t: 0, life: 3, next: 0, ticks: 0, m });
+    log("<b>Tempestade de Pelos</b>: cega e fere quem está na nuvem por 3 s.");
+  },
+  arranque(m) {
+    const [fx0, fy0] = fwd(), x1 = clampX(cat.x + fx0 * m.range), y1 = clampY(cat.y + fy0 * m.range);
+    cat.dash = { x0: cat.x, y0: cat.y, x1, y1, t: 0, dur: 0.18, hit: new Set(), width: m.width,
+      onHit: d => { damage(d, m.damageBase); flag(d, "reveal", 1.5); } };
+    log(`<b>Arranque</b>: ${cat.charges[m.id].n - 1} carga(s) sobrando.`);
+  },
+  "miau-miau-miau"(m) {
+    for (let i = 0; i < m.hits; i++) setTimeout(() => {
+      fx.push({ kind: "cone", x: cat.x, y: cat.y - 8, face: [...fwd()], r: m.range, a: m.angle, t: 0, life: 0.12 });
+      let any = false;
+      for (const d of dummies) if (alive(d) && inCone(d, m)) { damage(d, m.damageBase); any = true; }
+      if (any) { const c = cat.charges.arranque; if (c && c.n < 2) c.next -= 0.4; }
+      else combat();
+    }, i * 120);
+    log("<b>Miau-Miau-Miau</b>: 5 patadas; cada acerto adianta 0,4 s o Arranque.");
+  },
+  "tres-da-manha"() { cat.tresUntil = now() + 5; cat.embalo = 5; log("<b>Três da Manhã</b>: 5 s hiperativa, recargas 50% mais rápidas."); }
+};
+function inCone(d, m) {
+  const dx = d.x - cat.x, dy = d.y - cat.y, k = Math.hypot(dx, dy);
+  if (k > m.range + 8) return false;
+  const dot = (dx * cat.face[0] + dy * cat.face[1]) / (k || 1);
+  return k < 10 || dot >= Math.cos((m.angle / 2) * Math.PI / 180);
+}
+const clampX = x => Math.min(W - 14, Math.max(14, x));
+const clampY = y => Math.min(H - 4, Math.max(44, y));
+function setHoriz() { if (Math.abs(cat.face[0]) > 0.2) cat.horiz = cat.face[0] > 0 ? "right" : "left"; }
+
+function jump() {
+  if (cat.jump || cat.dash || now() < (cat.cds.salto ?? 0)) return;
+  const J = MV.jump.cats[cat.id], mv = moveVec();
+  cat.jump = { t: 0, J, dir: mv, phase: "crouch" };
+  cat.cds.salto = now() + cat.st.jumpCd;
+}
+
+function hurt(amount) {
+  let raw = amount;
+  if (cat.id === "chico") { addEnergy(raw / 10); if (cat.hp < cat.st.hp / 2) raw *= 0.85; }
+  let dmg = Math.round(raw * (1 - cat.st.red));
+  const absorbed = Math.min(cat.shield, dmg); cat.shield -= absorbed; dmg -= absorbed;
+  cat.hp = Math.max(1, cat.hp - dmg);
+  floats.push({ x: cat.x, y: cat.y - 44, t: 0, text: `-${dmg}${absorbed ? ` (escudo ${absorbed})` : ""}`, crit: false, self: true });
+  if (cat.id === "neskau") cat.embalo = Math.max(0, cat.embalo - 2);
+  cat.lastCombat = now(); cat.camo = false; cat.invisUntil = Math.min(cat.invisUntil, now());
+  if (now() < cat.muralhaUntil) {
+    const d = nearest(400);
+    if (d) { const back = Math.round(amount * 0.3); d.hp = Math.max(0, d.hp - back); floats.push({ x: d.x, y: d.y - 40, t: 0, text: `↩ ${back}`, crit: true }); }
+  }
+}
+
+/* ---------- Loop ---------- */
+function moveVec() {
+  let x = 0, y = 0;
+  if (keys.has("a") || keys.has("arrowleft")) x--; if (keys.has("d") || keys.has("arrowright")) x++;
+  if (keys.has("w") || keys.has("arrowup")) y--; if (keys.has("s") || keys.has("arrowdown")) y++;
+  const k = Math.hypot(x, y); return k ? [x / k, y / k] : [0, 0];
+}
+let last = performance.now();
+function tick(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  const n = now();
+  cat.t += dt;
+  addEnergy(dt * 1);
+  // passivas
+  if (cat.id === "nezuko") {
+    if (!cat.camo && n - cat.lastCombat >= 2) cat.camo = true;
+    if (cat.camo || n < cat.invisUntil) addEnergy(dt * 2);
+  }
+  const mv = moveVec(), moving = mv[0] || mv[1];
+  if (cat.id === "neskau") {
+    if (n < cat.tresUntil) cat.embalo = 5;
+    else if (moving) { cat.moveAcc += dt; if (cat.moveAcc >= 1) { cat.moveAcc = 0; cat.embalo = Math.min(5, cat.embalo + 1); } }
+  }
+  // cargas
+  for (const m of movesOf(cat.id)) if (m.recharge.type === "cargas") {
+    const c = cat.charges[m.id];
+    if (c.n < m.recharge.charges && n >= c.next) { c.n++; if (c.n < m.recharge.charges) c.next = n + m.recharge.seconds / cdRate(); }
+  }
+  // velocidade
+  let speed = cat.st.speed * (1 + cat.embalo * 0.04) * (n < cat.invisUntil ? 1.2 : 1);
+  if (cat.hold) speed *= 0.5;
+  // movimento / salto / avanço
+  if (cat.dash) {
+    const D = cat.dash; D.t += dt; const p = Math.min(1, D.t / D.dur);
+    cat.x = D.x0 + (D.x1 - D.x0) * p; cat.y = D.y0 + (D.y1 - D.y0) * p;
+    for (const d of dummies) if (alive(d) && !D.hit.has(d) && dist(cat, d) <= D.width / 2 + 10) { D.hit.add(d); D.onHit(d); }
+    if (cat.id === "neskau" && cat.tresUntil > n) ghost();
+    if (p >= 1) cat.dash = null;
+    cat.anim = "run_" + cat.horiz;
+  } else if (cat.jump) {
+    const J = cat.jump; J.t += dt;
+    const crouch = 0.07, air = J.J.airMs / 1000, land = 0.09;
+    if (J.t < crouch) { cat.z = 0; cat.anim = "jump_" + cat.horiz; cat.frame = 0; }
+    else if (J.t < crouch + air) {
+      const u = (J.t - crouch) / air;
+      cat.z = J.J.height * 4 * u * (1 - u);
+      const v = J.J.distance / air;
+      cat.x = clampX(cat.x + J.dir[0] * v * dt); cat.y = clampY(cat.y + J.dir[1] * v * dt);
+      cat.frame = u < 0.25 ? 1 : u < 0.55 ? 2 : 3;
+      if (cat.id === "neskau") cat.distAcc += v * dt * (J.dir[0] || J.dir[1] ? 1 : 0);
+    } else if (J.t < crouch + air + land) {
+      if (cat.z > 0 && cat.id !== "nezuko") fx.push({ kind: "dust", x: cat.x, y: cat.y, t: 0, life: 0.35, big: cat.id === "chico" });
+      cat.z = 0; cat.frame = 4;
+    } else {
+      cat.jump = null;
+      if (cat.queued) { const q = cat.queued; cat.queued = null; use(q); }
+    }
+  } else {
+    if (moving) {
+      cat.face = mv; setHoriz();
+      cat.x = clampX(cat.x + mv[0] * speed * dt); cat.y = clampY(cat.y + mv[1] * speed * dt);
+      cat.anim = Math.abs(mv[0]) >= Math.abs(mv[1]) ? "run_" + (mv[0] > 0 ? "right" : "left") : (mv[1] > 0 ? "run_down" : "run_up");
+      if (cat.id === "neskau") { cat.distAcc += speed * dt; if (n < cat.tresUntil) ghost(); }
+    } else cat.anim = "stand";
+  }
+  if (cat.id === "neskau") while (cat.distAcc >= 40) { cat.distAcc -= 40; addEnergy(1); }
+  // arranhadores
+  for (const d of dummies) {
+    if (!alive(d) && n - d.deadAt > 1.5) { d.hp = d.max; d.x = d.hx; d.y = d.hy; d.flags = {}; }
+    d.x += (d.hx - d.x) * Math.min(1, dt * 1.5); d.y += (d.hy - d.y) * Math.min(1, dt * 1.5);
+    d.shake = Math.max(0, d.shake - dt);
+    if (d.bleed && alive(d)) { if (n >= d.bleed.next) { damage(d, 15, { flat: true, keepCamo: true, crit: false }); d.bleed.next += 1; } if (n > d.bleed.until) d.bleed = null; }
+  }
+  // efeitos que duram
+  for (const e of fx) {
+    e.t += dt;
+    if (e.kind === "cloud") {
+      if (e.t >= e.next && e.ticks < e.m.ticks) {
+        e.next += 1; e.ticks++;
+        for (const d of dummies) if (alive(d) && Math.hypot(d.x - e.x, d.y - e.y) <= e.r + 8) { damage(d, e.m.damageBase, { keepCamo: true }); flag(d, "blind", 1.1); }
+      }
+      if (Math.hypot(cat.x - e.x, cat.y - e.y) <= e.r) cat.invisUntil = Math.max(cat.invisUntil, n + 0.1);
+    }
+  }
+  fx = fx.filter(e => e.t < e.life);
+  for (const g of ghosts) {
+    g.t += dt;
+    for (const d of dummies) if (alive(d) && Math.hypot(d.x - g.x, d.y - g.y) < 14 && (d.ghostHit ?? 0) < n) { d.ghostHit = n + 0.5; damage(d, 8, { keepCamo: true }); }
+  }
+  ghosts = ghosts.filter(g => g.t < 0.4);
+  floats.forEach(f => f.t += dt); floats = floats.filter(f => f.t < 0.9);
+  draw(); renderCluster(); renderMeters();
+  requestAnimationFrame(tick);
+}
+let lastGhost = 0;
+function ghost() { const n = now(); if (n - lastGhost < 0.06) return; lastGhost = n; ghosts.push({ x: cat.x, y: cat.y, anim: cat.anim, frame: frameOf(cat.anim), t: 0 }); }
+function frameOf(anim) {
+  if (anim.startsWith("jump")) return cat.frame ?? 0;
+  const fps = (DATA.characters[current].class === "tank" ? 0.75 : DATA.characters[current].class === "speedster" ? 1.4 : 1) * (anim.startsWith("run") ? 10 : 4);
+  return Math.floor(cat.t * fps) % SPR[cat.id][anim].length;
+}
+
+/* ---------- Desenho ---------- */
+function draw() {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  // chão da praça
+  ctx.fillStyle = "#1d1a33"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#24203f"; for (let y = 32; y < H; y += 16) for (let x = (y / 16) % 2 ? 0 : 16; x < W; x += 32) ctx.fillRect(x, y, 16, 16);
+  ctx.fillStyle = "#151226"; ctx.fillRect(0, 0, W, 30);
+  ctx.fillStyle = "#9a93b8"; ctx.font = "6px monospace"; ctx.textBaseline = "top";
+  // grade de 32 px (1 tile = tamanho do gato) para ler os alcances
+  ctx.fillStyle = "rgba(255,255,255,.04)"; for (let x = 0; x < W; x += 32) ctx.fillRect(x, 30, 1, H - 30);
+  // efeitos no chão
+  for (const e of fx) drawFx(e, true);
+  // ordem por profundidade
+  const items = [
+    ...dummies.map(d => ({ y: d.y, draw: () => drawDummy(d) })),
+    ...ghosts.map(g => ({ y: g.y, draw: () => { ctx.globalAlpha = 0.35 * (1 - g.t / 0.4); ctx.drawImage(SPR[cat.id][g.anim][g.frame], Math.round(g.x - 16), Math.round(g.y - 32)); ctx.globalAlpha = 1; } })),
+    { y: cat.y, draw: drawCat }
+  ].sort((a, b) => a.y - b.y);
+  items.forEach(i => i.draw());
+  for (const e of fx) drawFx(e, false);
+  // alcance de referência enquanto segura
+  if (cat.hold) {
+    const m = cat.hold.m, p = Math.min(1, (now() - cat.hold.t0) / (m.recharge.holdMs / 1000));
+    const len = m.range[0] + (m.range[1] - m.range[0]) * p;
+    ctx.strokeStyle = "rgba(255,209,102,.8)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cat.x, cat.y - 6); ctx.lineTo(cat.x + cat.face[0] * len, cat.y - 6 + cat.face[1] * len); ctx.stroke(); ctx.setLineDash([]);
+    const hb = document.getElementById("hold"); hb.classList.add("on"); hb.firstElementChild.style.width = p * 100 + "%";
+  } else document.getElementById("hold").classList.remove("on");
+  // números (em resolução cheia para ficarem nítidos)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  for (const f of floats) {
+    const y = (f.y - f.t * 20) * 2;
+    ctx.font = `bold ${f.crit ? 20 : 15}px ui-monospace, Consolas, monospace`;
+    ctx.fillStyle = "#0b0a14"; ctx.fillText(f.text, f.x * 2 + 2, y + 2);
+    ctx.fillStyle = f.self ? "#ff5d73" : f.crit ? "#ffd166" : "#f2ecff"; ctx.fillText(f.text, f.x * 2, y);
+  }
+  ctx.font = "12px ui-monospace, Consolas, monospace";
+  for (const d of dummies) { ctx.fillStyle = "#9a93b8"; ctx.fillText(`Pelagem de ${d.name}`, d.x * 2, d.y * 2 + 18); }
+}
+
+function drawShadow(x, y, z, w) {
+  const k = Math.max(0.5, 1 - z / 30);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y, w * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
+}
+function drawCat() {
+  const n = now(), invis = n < cat.invisUntil, camo = cat.camo && cat.id === "nezuko";
+  drawShadow(cat.x, cat.y, cat.z, 10);
+  if (n < cat.muralhaUntil) { // espinhos de pelo
+    ctx.fillStyle = "#7fb2ff";
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + n * 2; ctx.fillRect(Math.round(cat.x + Math.cos(a) * 15), Math.round(cat.y - 12 - cat.z + Math.sin(a) * 13), 2, 2); }
+  }
+  ctx.globalAlpha = invis ? 0.28 : camo ? 0.5 : 1;
+  const anim = cat.anim, fr = frameOf(anim);
+  ctx.drawImage(SPR[cat.id][anim][fr], Math.round(cat.x - 16), Math.round(cat.y - 32 - cat.z));
+  ctx.globalAlpha = 1;
+  if (cat.shield > 0) { ctx.strokeStyle = "#7fb2ff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cat.x, cat.y - 14 - cat.z, 15, 17, 0, 0, Math.PI * 2); ctx.stroke(); }
+}
+function drawDummy(d) {
+  const sx = d.shake > 0 ? Math.round(Math.sin(d.shake * 80) * 1.5) : 0, x = Math.round(d.x) + sx, y = Math.round(d.y);
+  ctx.globalAlpha = alive(d) ? 1 : 0.3;
+  drawShadow(x, y, 0, 11);
+  ctx.fillStyle = "#5a3f27"; ctx.fillRect(x - 10, y - 4, 20, 4);          // base
+  ctx.fillStyle = "#c9a774"; ctx.fillRect(x - 4, y - 34, 8, 30);          // poste
+  ctx.fillStyle = "#a07a52"; for (let k = y - 32; k < y - 6; k += 3) ctx.fillRect(x - 4, k, 8, 1); // corda
+  ctx.fillStyle = "#6b4a30"; ctx.fillRect(x - 7, y - 37, 14, 4);         // tampo
+  ctx.fillStyle = "#2a1d14"; ctx.fillRect(x - 10, y - 4, 20, 1);
+  ctx.globalAlpha = 1;
+  // HP
+  const w = 26; ctx.fillStyle = "#0b0a14"; ctx.fillRect(x - w / 2 - 1, y - 45, w + 2, 5);
+  ctx.fillStyle = d.hp / d.max > 0.5 ? "#6fdc8c" : d.hp / d.max > 0.2 ? "#ffd166" : "#ff5d73"; ctx.fillRect(x - w / 2, y - 44, Math.round(w * d.hp / d.max), 3);
+  // estados
+  const n = now(), icons = [];
+  if (d.flags.stun > n) icons.push(["✦", "#ffd166"]);
+  if (d.flags.taunt > n) icons.push(["!", "#7fb2ff"]);
+  if (d.flags.blind > n) icons.push(["~", "#c9a0ff"]);
+  if (d.flags.reveal > n) icons.push(["◉", "#f5a623"]);
+  if (d.bleed) icons.push(["•", "#ff5d73"]);
+  ctx.font = "bold 8px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  icons.forEach(([s, c], i) => { ctx.fillStyle = c; ctx.fillText(s, x - (icons.length - 1) * 4 + i * 8, y - 48); });
+  ctx.textAlign = "left";
+}
+function drawFx(e, ground) {
+  const p = e.t / e.life;
+  if (ground) {
+    if (e.kind === "cloud") {
+      ctx.fillStyle = "rgba(200,170,140,.22)"; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(240,226,200,.5)";
+      for (let i = 0; i < 40; i++) { const a = i * 2.4 + e.t * 1.5, r = (i * 37 % e.r); ctx.fillRect(Math.round(e.x + Math.cos(a) * r), Math.round(e.y + Math.sin(a) * r * 0.8), 2, 2); }
+    }
+    if (e.kind === "ring") { ctx.strokeStyle = e.color; ctx.globalAlpha = 1 - p; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, e.r * p, e.r * p * 0.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (e.kind === "dust") { ctx.fillStyle = `rgba(200,190,220,${0.6 * (1 - p)})`; const r = (e.big ? 16 : 9) * (0.5 + p); for (let i = 0; i < 8; i++) ctx.fillRect(Math.round(e.x + Math.cos(i) * r), Math.round(e.y + Math.sin(i) * r * 0.3), 2, 2); }
+    return;
+  }
+  if (e.kind === "swipe") {
+    ctx.strokeStyle = e.boosted ? "#ffd166" : "#f2ecff"; ctx.lineWidth = e.boosted ? 2 : 1; ctx.globalAlpha = 1 - p;
+    ctx.beginPath(); ctx.arc(e.x, e.y, 9, -1.2 + p, 0.4 + p); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (e.kind === "slash") { ctx.fillStyle = "#c9a0ff"; ctx.globalAlpha = 1 - p; for (let i = -6; i <= 6; i++) ctx.fillRect(e.x + i, e.y + i * 0.8, 2, 1); ctx.globalAlpha = 1; }
+  if (e.kind === "puff") { ctx.fillStyle = "rgba(240,226,200,.8)"; ctx.globalAlpha = 1 - p; for (let i = 0; i < 10; i++) { const a = i * 0.63; ctx.fillRect(Math.round(e.x + Math.cos(a) * (4 + p * 10)), Math.round(e.y + Math.sin(a) * (4 + p * 8)), 2, 2); } ctx.globalAlpha = 1; }
+  if (e.kind === "cone") {
+    const ang = Math.atan2(e.face[1], e.face[0]), h = e.a / 2 * Math.PI / 180;
+    ctx.fillStyle = "rgba(245,166,35,.35)"; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, e.r, ang - h, ang + h); ctx.closePath(); ctx.fill();
+  }
+}
+
+/* ---------- HUD estilo Unite ---------- */
+function renderCluster() {
+  const el = document.getElementById("cluster");
+  const ms = movesOf(cat.id), n = now();
+  if (!el.dataset.cat || el.dataset.cat !== cat.id) {
+    el.dataset.cat = cat.id;
+    const cls = { padrao: "big", golpe1: "g1", golpe2: "g2", especial: "sp" };
+    el.innerHTML = ms.map(m => `<button class="mv ${cls[m.slot]}" data-slot="${m.slot}" aria-label="${esc(m.name)} (${KEY[m.slot]})">
+        <span class="cd"></span><span class="lbl">${esc(m.name)}</span><span class="num"></span><span class="key">${KEY[m.slot]}</span></button>`).join("")
+      + `<button class="mv jp" data-slot="salto" aria-label="Salto (Espaço)"><span class="cd"></span><span class="lbl">Salto</span><span class="num"></span><span class="key">␣</span></button>`;
+    el.querySelectorAll(".mv").forEach(b => {
+      const s = b.dataset.slot;
+      b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("pressed"); s === "salto" ? jump() : use(s, "down"); });
+      b.addEventListener("pointerup", () => { b.classList.remove("pressed"); if (s !== "salto") use(s, "up"); });
+      b.addEventListener("pointercancel", () => b.classList.remove("pressed"));
+    });
+  }
+  el.querySelectorAll(".mv").forEach(b => {
+    const s = b.dataset.slot, cd = b.querySelector(".cd"), num = b.querySelector(".num");
+    let frac = 0, left = 0, extra = "";
+    if (s === "salto") { left = Math.max(0, (cat.cds.salto ?? 0) - n); frac = left / cat.st.jumpCd; }
+    else {
+      const m = ms.find(x => x.slot === s), r = m.recharge;
+      if (r.type === "energia") { frac = 1 - cat.energy / 100; b.classList.toggle("ready-sp", cat.energy >= 100); }
+      else if (r.type === "ataque") { left = Math.max(0, cat.nextAttack - n); frac = left / cat.st.interval; left = 0; }
+      else if (r.type === "cargas") {
+        const c = cat.charges[m.id]; extra = String(c.n);
+        if (c.n < r.charges) { left = Math.max(0, c.next - n); frac = c.n === 0 ? left / r.seconds : 0; }
+      } else {
+        const until = cat.cds[m.id] ?? 0;
+        if (m.recharge.type === "ao_sair" && n < cat.sumicoEnd) { frac = 1; num.textContent = "…"; cd.style.setProperty("--p", 1); return; }
+        left = Math.max(0, until - n); frac = left / (r.seconds + (r.type === "ao_sair" ? 3 : 0));
+      }
+    }
+    cd.style.setProperty("--p", Math.min(1, frac).toFixed(3));
+    b.classList.toggle("cooling", left > 0.05);
+    num.textContent = left > 0.05 ? (left >= 1 ? Math.ceil(left) : left.toFixed(1).replace(".", ",")) : "";
+    let chg = b.querySelector(".chg");
+    if (extra) { if (!chg) { chg = document.createElement("span"); chg.className = "chg"; b.append(chg); } chg.textContent = "×" + extra; }
+  });
+}
+function renderMeters() {
+  const el = document.getElementById("meters");
+  const st = cat.st, hpP = cat.hp / st.hp * 100, shP = Math.min(100, cat.shield / st.hp * 100);
+  const src = MV.energySources[cat.ch.class];
+  el.innerHTML = `
+    <span class="meter">HP <span class="bar"><i style="width:${hpP}%"></i><b style="left:${Math.max(0, hpP - shP)}%;width:${shP}%"></b></span> ${Math.round(cat.hp)}</span>
+    <span class="meter energy" title="${esc(src.description)}">Energia <span class="bar"><i style="width:${cat.energy}%"></i></span> ${Math.floor(cat.energy)} · ${esc(src.label)}</span>
+    ${cat.id === "neskau" ? `<span class="meter">Embalo <span class="stacks">${[0, 1, 2, 3, 4].map(i => `<i class="${i < cat.embalo ? "on" : ""}"></i>`).join("")}</span></span>` : ""}
+    ${cat.id === "nezuko" ? `<span class="meter">${cat.camo || now() < cat.invisUntil ? "Camuflada" : "Visível"}</span>` : ""}`;
+}
+
+/* ---------- Cartas ---------- */
+function shapeSVG(m) {
+  const S = 96, c = S / 2, k = 0.32; // 1 px de jogo = 0,32 px aqui
+  let g = `<rect x="${c - 5}" y="${c - 5}" width="10" height="10" fill="var(--c)"/>`;
+  const col = "rgba(255,209,102,.55)";
+  if (m.shape === "melee") g += `<circle cx="${c}" cy="${c}" r="${m.range * k + 5}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="3 3"/>`;
+  if (m.shape === "circle_self") g += `<circle cx="${c}" cy="${c}" r="${m.radius * k}" fill="${col}" fill-opacity=".35" stroke="${col}"/>`;
+  if (m.shape === "line") { const len = (Array.isArray(m.range) ? m.range[1] : m.range) * k, w = m.width * k; g += `<rect x="${c}" y="${c - w / 2}" width="${len}" height="${w}" fill="${col}" fill-opacity=".45"/>`; if (Array.isArray(m.range)) g += `<line x1="${c + m.range[0] * k}" y1="${c - w}" x2="${c + m.range[0] * k}" y2="${c + w}" stroke="var(--ink)"/>`; }
+  if (m.shape === "cone") { const r = m.range * k * 1.6, h = m.angle / 2 * Math.PI / 180; g += `<path d="M${c} ${c} L${c + Math.cos(-h) * r} ${c + Math.sin(-h) * r} A${r} ${r} 0 0 1 ${c + Math.cos(h) * r} ${c + Math.sin(h) * r} Z" fill="${col}" fill-opacity=".45"/>`; }
+  if (m.shape === "target_blink") { const r = m.range * k; g += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-dasharray="3 3"/><rect x="${c + r - 6}" y="${c - 4}" width="8" height="8" fill="var(--accent)"/><path d="M${c + 6} ${c} L${c + r - 8} ${c}" stroke="var(--ink)" stroke-dasharray="2 2"/>`; }
+  if (m.shape === "circle_target") { const d = m.range * k * 0.85, r = m.radius * k; g += `<path d="M${c + 6} ${c} L${c + d - r} ${c}" stroke="var(--ink)" stroke-dasharray="2 2"/><circle cx="${c + d - r / 2}" cy="${c}" r="${r}" fill="${col}" fill-opacity=".35" stroke="${col}"/>`; }
+  if (m.shape === "self") g += `<circle cx="${c}" cy="${c}" r="16" fill="none" stroke="${col}" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${esc(shapeLabel(m))}">${g}</svg>`;
+}
+function dmgRows(m, ch) {
+  if (!m.damageBase) return "";
+  const st = stat(ch), base = Array.isArray(m.damageBase) ? m.damageBase : [m.damageBase];
+  const hits = m.hits || m.ticks || 1;
+  const head = `<tr><th>Contra</th><th style="text-align:right">Normal</th><th style="text-align:right">Crítico</th>${hits > 1 ? `<th style="text-align:right">Total (${hits}×)</th>` : ""}</tr>`;
+  const rows = DATA.characters.map(o => {
+    const red = stat(o).red, v = b => Math.round(b * st.mul * (1 - red));
+    const one = base.map(v).join("–"), crit = base.map(b => v(b * 1.5)).join("–");
+    return `<tr><td>${esc(o.name)} <span style="color:var(--muted)">(−${Math.round(red * 100)}%)</span></td><td class="n">${one}</td><td class="n">${crit}</td>${hits > 1 ? `<td class="n">${base.map(b => v(b) * hits).join("–")}</td>` : ""}</tr>`;
+  }).join("");
+  return `<table class="dmg">${head}${rows}</table>`;
+}
+function renderCards() {
+  const ch = DATA.characters[current], st = stat(ch);
+  document.getElementById("cardsTitle").textContent = `Golpes de ${ch.name}`;
+  document.getElementById("cards").innerHTML = movesOf(ch.id).map(m => {
+    const eff = m.effects || [MV.basic.boosted[ch.id]];
+    const rc = m.recharge.type === "ataque" ? `Intervalo ${fmt(st.interval, 2)} s` : rcLabel(m);
+    const desc = m.slot === "padrao" ? `${m.description} <b>${esc(MV.basic.boosted[ch.id])}</b>` : esc(m.description);
+    const why = m.slot === "padrao" ? "Igual para todos; a terceira patada mostra a classe." : esc(m.why);
+    const energy = m.recharge.type === "energia" ? `<p style="font-size:12px;color:var(--gold)">Energia: ${esc(MV.energySources[ch.class].description)}</p>` : "";
+    return `<article class="card ${m.slot === "especial" ? "especial" : ""}">
+      <div class="head"><div><div class="slot">${SLOT[m.slot]} · tecla ${KEY[m.slot]}</div><div class="nm">${esc(m.name)}</div>
+        <div class="pills" style="margin-top:6px"><span class="pill rc">${esc(rc)}</span><span class="pill">${esc(shapeLabel(m))}</span></div></div>${shapeSVG(m)}</div>
+      <p>${m.slot === "padrao" ? desc : desc}</p>
+      ${m.effects ? `<ul>${eff.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
+      ${energy}${dmgRows(m, ch)}
+      <p class="why">${why}</p>
+    </article>`;
+  }).join("");
+  document.getElementById("rules").innerHTML = `<code>${esc(MV.rules.damage)}</code> · <code>${esc(MV.rules.crit)}</code><br>${esc(MV.rules.energy)}<br>${esc(MV.rules.aim)}<br>
+    Tipos de recarga: ${Object.entries(MV.recharge).map(([, v]) => esc(v)).join(" · ")}`;
+}
+
+/* ---------- Salto ---------- */
+let jt = 0, jtimer = null;
+function renderJump() {
+  const ch = DATA.characters[current], J = MV.jump.cats[ch.id], st = stat(ch);
+  document.getElementById("strip").innerHTML = JUMP_KEYS.map((k, i) => `<figure><canvas width="32" height="32" data-f="${i}"></canvas><figcaption>${i + 1}. ${k.label}</figcaption></figure>`).join("");
+  document.querySelectorAll("#strip canvas").forEach(c => drawSprite(c, FRAMES[ch.id].jump_right[+c.dataset.f], CHARS[ch.id].pal));
+  document.getElementById("jdesc").textContent = `${MV.jump.description} ${J.note}`;
+  document.getElementById("jstats").innerHTML = `
+    <div><span>Altura</span>${J.height} px</div><div><span>Tempo no ar</span>${fmt(J.airMs / 1000, 2)} s</div>
+    <div><span>Distância</span>${J.distance} px</div><div><span>Recarga</span>${fmt(st.jumpCd, 2)} s</div>
+    <div><span>Fórmula</span>${esc(MV.jump.formula)}</div>`;
+  clearInterval(jtimer); jt = 0;
+  const big = document.getElementById("jbig"), sh = document.getElementById("jsh"), fl = document.getElementById("jfl");
+  const crouch = 0.12, air = J.airMs / 1000 * 1.6, land = 0.15, rest = 0.6, total = crouch + air + land + rest; // em câmera lenta (1,6×) para ver os quadros
+  jtimer = setInterval(() => {
+    jt = (jt + 1 / 30) % total;
+    let f = 0, z = 0;
+    if (jt < crouch) f = 0;
+    else if (jt < crouch + air) { const u = (jt - crouch) / air; z = J.height * 4 * u * (1 - u); f = u < 0.25 ? 1 : u < 0.55 ? 2 : 3; }
+    else if (jt < crouch + air + land) f = 4;
+    else f = -1;
+    drawSprite(big, f < 0 ? FRAMES[ch.id].stand[0] : FRAMES[ch.id].jump_right[f], CHARS[ch.id].pal);
+    big.style.transform = `translateY(${-z * 5}px)`;
+    const k = Math.max(0.45, 1 - z / 30); sh.style.transform = `scale(${k})`;
+    fl.textContent = f < 0 ? "em pé" : `${JUMP_KEYS[f].label} · quadro ${f + 1}/5 · câmera lenta`;
+  }, 1000 / 30);
+}
+
+/* ---------- Comparação ---------- */
+function renderCmp() {
+  const rows = [
+    ["HP", ch => stat(ch).hp],
+    ["Velocidade", ch => `${fmt(stat(ch).speed, 0)} px/s`],
+    ["Intervalo da Patada", ch => `${fmt(stat(ch).interval, 2)} s`],
+    ["Patada contra a média", ch => {
+      const st = stat(ch), avg = DATA.characters.reduce((s, o) => s + (1 - stat(o).red), 0) / 3;
+      return `${fmt(30 * st.mul * avg / st.interval, 1)} de dano/s`;
+    }],
+    ["Golpe 1", ch => { const m = movesOf(ch.id)[1]; return `${m.name} · ${rcLabel(m)}`; }],
+    ["Golpe 2", ch => { const m = movesOf(ch.id)[2]; return `${m.name} · ${rcLabel(m)}`; }],
+    ["Especial · Energia", ch => `${movesOf(ch.id)[3].name} · ${MV.energySources[ch.class].label}`],
+    ["Salto", ch => { const J = MV.jump.cats[ch.id]; return `${J.height} px de altura, ${J.distance} px, recarga ${fmt(stat(ch).jumpCd, 2)} s`; }]
+  ];
+  document.getElementById("cmp").innerHTML = `<table class="cmp"><thead><tr><th></th>${DATA.characters.map(c => `<th style="color:${clsOf(c).color}">${esc(c.name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([l, f]) => `<tr><td><b>${esc(l)}</b></td>${DATA.characters.map(c => `<td>${esc(f(c))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <p class="note">Triângulo de vantagens: ${esc(DATA.matchups)}. Os números são o ponto de partida para o balanceamento; o campo de treino serve para sentir cada um.</p>`;
+}
+
+/* ---------- Lista e entrada ---------- */
+function renderList() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  DATA.characters.forEach((ch, i) => {
+    const b = document.createElement("button");
+    b.className = "entry"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === current);
+    b.style.setProperty("--c", clsOf(ch).color);
+    b.innerHTML = `<canvas width="32" height="32"></canvas><div><div class="nm">${esc(ch.name)}</div><div class="cl">${esc(clsOf(ch).name)}</div></div>`;
+    drawSprite(b.querySelector("canvas"), FRAMES[ch.id].jump_right[2], CHARS[ch.id].pal);
+    b.onclick = () => select(i);
+    list.appendChild(b);
+  });
+  const h = document.createElement("div"); h.className = "keys";
+  h.innerHTML = `<kbd>WASD</kbd> / setas anda<br><kbd>J</kbd> Patada · <kbd>K</kbd> <kbd>L</kbd> golpes<br><kbd>I</kbd> especial · <kbd>Espaço</kbd> salto<br><kbd>1</kbd>–<kbd>3</kbd> troca o gato<br>Segure <kbd>K</kbd> no Chico para carregar a Barrigada.`;
+  list.appendChild(h);
+}
+function select(i) {
+  current = (i + DATA.characters.length) % DATA.characters.length;
+  document.documentElement.style.setProperty("--c", clsOf(DATA.characters[current]).color);
+  document.getElementById("cluster").dataset.cat = "";
+  renderList(); reset(); renderCards(); renderJump(); renderCmp();
+}
+
+const SLOTKEY = { j: "padrao", k: "golpe1", l: "golpe2", i: "especial" };
+document.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (k === " ") { jump(); return; }
+  if (SLOTKEY[k]) { use(SLOTKEY[k], "down"); return; }
+  const n = Number(e.key); if (n >= 1 && n <= 3) { select(n - 1); return; }
+  keys.add(k);
+});
+document.addEventListener("keyup", e => {
+  const k = e.key.toLowerCase();
+  if (SLOTKEY[k]) use(SLOTKEY[k], "up");
+  keys.delete(k);
+});
+window.addEventListener("blur", () => keys.clear());
+document.getElementById("hurt").onclick = () => hurt(60);
+document.getElementById("fill").onclick = () => { cat.energy = 100; };
+document.getElementById("reset").onclick = () => reset();
+
+select(0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
