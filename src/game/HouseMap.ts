@@ -32,6 +32,8 @@ export interface HouseMapOptions {
   mess: boolean;
   /** Linha do registro. */
   log?: (html: string) => void;
+  /** Noite (partida, spec 009): sem sol, porta da entrada fechada e a sala no escuro. */
+  night?: boolean;
 }
 
 const DOOR_BOX = { x: 150, y: 0, w: 230, h: 260 };
@@ -118,6 +120,10 @@ export class HouseMap {
     return this.opts.mess;
   }
 
+  get night(): boolean {
+    return this.opts.night === true;
+  }
+
   eventTime(): number {
     return this.opts.eventTime();
   }
@@ -127,7 +133,14 @@ export class HouseMap {
   }
 
   door(): DoorState {
+    // De noite a porta da entrada não abre (as baratas passam por baixo dela).
+    if (this.night) return { phase: "closed", a: 0, t: 0, next: Infinity };
     return doorState(this.eventTime());
+  }
+
+  /** O raio de sol existe (de dia). */
+  get sunOn(): boolean {
+    return !this.night;
   }
 
   /** Profundidade de quem está em (x, y) na altura `level`. */
@@ -197,6 +210,8 @@ export class HouseMap {
       .setVisible(false);
 
     this.floorG = s.add.graphics().setDepth(2);
+    // Noite: um véu azul-escuro por cima da sala (abaixo dos nomes e números).
+    if (this.night) s.add.rectangle(0, 0, ROOM_W, ROOM_H, 0x0b1030, 0.32).setOrigin(0, 0).setDepth(9500);
 
     for (const f of HOUSE.furniture) {
       const back = f.kind === "cadeira" ? (f.rect[1] < MESA.rect[1] ? "n" : "s") : null;
@@ -430,7 +445,7 @@ export class HouseMap {
 
   update(now: number, dt: number): void {
     const et = this.eventTime();
-    const d = doorState(et);
+    const d = this.door();
     if (Math.abs(d.a - this.doorA) > 0.001) {
       this.doorA = d.a;
       const ctx = this.doorTex.getContext();
@@ -526,8 +541,8 @@ export class HouseMap {
       const y = Math.round(w.y);
       g.fillRect(x - 1, y, 3, 2).fillRect(x - 2, y - 2, 1, 1).fillRect(x, y - 3, 1, 1).fillRect(x + 2, y - 2, 1, 1);
     }
-    // Raio de sol
-    g.fillStyle(0xffd678, 0.32).fillPoints(sunPoly(et) as Phaser.Math.Vector2[], true);
+    // Raio de sol (só de dia)
+    if (this.sunOn) g.fillStyle(0xffd678, 0.32).fillPoints(sunPoly(et) as Phaser.Math.Vector2[], true);
     // Luz da TV
     if (this.tvOn) g.fillStyle(0x96cdff, 0.15 + 0.03 * Math.sin(now * 23) + 0.02 * Math.sin(now * 7)).fillPoints(TV_CONE_PX as Phaser.Math.Vector2[], true);
     // Sombra do chinelo que vai cair

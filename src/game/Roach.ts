@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { RoachAI, type CatView, type RoachEvent, type RoachWorld } from "../combat/roach";
+import { RoachAI, type CatView, type Lane, type RoachEvent, type RoachState, type RoachWorld } from "../combat/roach";
 import type { Point } from "../combat/shapes";
 import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type MobAnim, type MobSide } from "../data/mobs";
 import { LEVEL_Z, type Level } from "../data/house";
@@ -29,39 +29,39 @@ function createAnims(scene: Phaser.Scene, id: string): void {
     }
 }
 
-/** Barata no campo de treino: a IA pura (RoachAI) + sprite, sombra, HP, ícones e o aviso da investida. */
-export class Roach implements Target {
-  readonly ai: RoachAI;
-  readonly name: string;
-  readonly reduction: number;
+/** O que o desenho precisa saber de uma barata (da IA local ou da rede). */
+export interface RoachView {
+  x: number;
+  y: number;
+  level: Level;
+  hp: number;
+  anim: MobAnim;
+  side: MobSide;
+  state: RoachState;
+  lane: Lane | null;
+}
+
+/** Sprite, sombra, barra de HP, ícones e o aviso da investida de uma barata. */
+export class RoachSprite {
   readonly top = 26;
-  readonly defeatText: string;
-  ghostHitAt = 0;
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly warn: Phaser.GameObjects.Graphics;
   private readonly bang: Phaser.GameObjects.Text;
   private readonly icons: Phaser.GameObjects.Image[];
-  private readonly until = new Map<TargetStatus, number>();
-  private readonly bleed = new Bleed();
   private shownAnim = "";
-  private deadAt = 0;
 
   constructor(
-    private readonly scene: Phaser.Scene,
-    readonly mob: Mob,
+    scene: Phaser.Scene,
+    private readonly mob: Mob,
     at: Point,
-    home: Point,
     private readonly map: HouseMap,
+    private readonly charge: { width?: number },
   ) {
     createAnims(scene, mob.id);
-    this.ai = new RoachAI(mob, home, Math.random, at);
-    this.name = mob.name;
-    this.reduction = mobReduction(mob);
-    this.defeatText = `<b>${mob.name}</b> derrotada. Outra entra em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
-    this.shadow = scene.add.image(home.x, home.y, "shadow").setOrigin(0.5, 0.5);
-    this.sprite = scene.add.sprite(home.x, home.y, sheet(mob.id, "idle", "left")).setOrigin(0.5, 1);
+    this.shadow = scene.add.image(at.x, at.y, "shadow").setOrigin(0.5, 0.5);
+    this.sprite = scene.add.sprite(at.x, at.y, sheet(mob.id, "idle", "left")).setOrigin(0.5, 1);
     this.bar = scene.add.graphics().setDepth(10000);
     this.warn = scene.add.graphics().setDepth(3);
     this.bang = scene.add
@@ -70,6 +70,88 @@ export class Roach implements Target {
       .setDepth(10002)
       .setVisible(false);
     this.icons = TARGET_STATUSES.map((_, i) => scene.add.image(0, 0, "status", i).setVisible(false));
+  }
+
+  /** Desenha `v`; `fade` some com a barata derrotada; `active` são os ícones de status. */
+  render(v: RoachView, now: number, fade: number, alive: boolean, active: number[]): void {
+    const x = Math.round(v.x);
+    const y = Math.round(v.y);
+    const key = sheet(this.mob.id, v.anim, v.side);
+    if (this.shownAnim !== key) {
+      this.shownAnim = key;
+      this.sprite.play(key);
+    }
+    const z = LEVEL_Z[v.level];
+    const depth = this.map.sortY(v.x, v.y, v.level) + 0.6;
+    this.sprite.setPosition(x, y + 2 - z).setDepth(depth).setAlpha(fade);
+    this.shadow.setPosition(x, y - z).setDepth(depth - 0.05).setAlpha(fade).setScale(1.1, 1);
+
+    // Aviso da investida: faixa vermelha piscando no chão e "!" em cima.
+    this.warn.clear();
+    const lane = v.lane;
+    if (lane && (v.state === "windup" || v.state === "charge")) {
+      const a = v.state === "windup" ? 0.3 + 0.2 * Math.sin(now * 30) : 0.22;
+      this.warn.lineStyle(this.charge.width ?? 16, 0xf26368, a).lineBetween(lane.from.x, lane.from.y - 2, lane.to.x, lane.to.y - 2);
+    }
+    this.bang.setVisible(v.state === "windup" && Math.floor(now * 8) % 2 === 0).setPosition(x, y - z - this.top - 4);
+
+    this.bar.clear();
+    if (alive) {
+      const bw = 18;
+      const bx = x - bw / 2;
+      const by = y - z - this.top;
+      const p = Math.max(0, v.hp) / this.mob.stats.hp;
+      this.bar.fillStyle(0x0b0a14, 0.9).fillRect(bx - 1, by - 1, bw + 2, 4);
+      this.bar.fillStyle(0x3a3458).fillRect(bx, by, bw, 2);
+      this.bar.fillStyle(0xf26368).fillRect(bx, by, Math.round(bw * p), 2);
+    }
+
+    this.icons.forEach((icon) => icon.setVisible(false));
+    active.forEach((i, n) => {
+      this.icons[i]
+        .setVisible(true)
+        .setPosition(x - ((active.length - 1) * 8) / 2 + n * 8, y - z - this.top - 10)
+        .setDepth(10001);
+    });
+  }
+
+  destroy(): void {
+    for (const o of [this.sprite, this.shadow, this.bar, this.warn, this.bang, ...this.icons]) o.destroy();
+  }
+}
+
+/** Ícones de status ativos (índices em TARGET_STATUSES). */
+export function activeIcons(until: Map<TargetStatus, number>, now: number): number[] {
+  return TARGET_STATUSES.map((s, i) => [s, i] as const)
+    .filter(([s]) => (until.get(s) ?? 0) > now)
+    .map(([, i]) => i);
+}
+
+/** Barata no campo de treino: a IA pura (RoachAI) + o desenho (RoachSprite). */
+export class Roach implements Target {
+  readonly ai: RoachAI;
+  readonly name: string;
+  readonly reduction: number;
+  readonly top = 26;
+  readonly defeatText: string;
+  ghostHitAt = 0;
+  private readonly view: RoachSprite;
+  private readonly until = new Map<TargetStatus, number>();
+  private readonly bleed = new Bleed();
+  private deadAt = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    readonly mob: Mob,
+    at: Point,
+    home: Point,
+    map: HouseMap,
+  ) {
+    this.ai = new RoachAI(mob, home, Math.random, at);
+    this.name = mob.name;
+    this.reduction = mobReduction(mob);
+    this.defeatText = `<b>${mob.name}</b> derrotada. Outra entra em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
+    this.view = new RoachSprite(scene, mob, home, map, this.ai.charge);
     puff(scene, home.x, home.y - 6);
     this.render(0);
   }
@@ -132,51 +214,11 @@ export class Roach implements Target {
   }
 
   destroy(): void {
-    for (const o of [this.sprite, this.shadow, this.bar, this.warn, this.bang, ...this.icons]) o.destroy();
+    this.view.destroy();
   }
 
   private render(now: number): void {
-    const ai = this.ai;
-    const x = Math.round(ai.x);
-    const y = Math.round(ai.y);
-    const key = sheet(this.mob.id, ai.anim, ai.side);
-    if (this.shownAnim !== key) {
-      this.shownAnim = key;
-      this.sprite.play(key);
-    }
     const fade = this.alive ? 1 : Math.max(0, 1 - (now - this.deadAt) / (this.mob.respawnMs / 1000));
-    const z = LEVEL_Z[ai.level];
-    const depth = this.map.sortY(ai.x, ai.y, ai.level) + 0.6;
-    this.sprite.setPosition(x, y + 2 - z).setDepth(depth).setAlpha(fade);
-    this.shadow.setPosition(x, y - z).setDepth(depth - 0.05).setAlpha(fade).setScale(1.1, 1);
-
-    // Aviso da investida: faixa vermelha piscando no chão e "!" em cima.
-    this.warn.clear();
-    const lane = ai.lane;
-    if (lane && (ai.state === "windup" || ai.state === "charge")) {
-      const a = ai.state === "windup" ? 0.3 + 0.2 * Math.sin(now * 30) : 0.22;
-      this.warn.lineStyle(ai.charge.width ?? 16, 0xf26368, a).lineBetween(lane.from.x, lane.from.y - 2, lane.to.x, lane.to.y - 2);
-    }
-    this.bang.setVisible(ai.state === "windup" && Math.floor(now * 8) % 2 === 0).setPosition(x, y - z - this.top - 4);
-
-    this.bar.clear();
-    if (this.alive) {
-      const bw = 18;
-      const bx = x - bw / 2;
-      const by = y - z - this.top;
-      const p = ai.hp / this.mob.stats.hp;
-      this.bar.fillStyle(0x0b0a14, 0.9).fillRect(bx - 1, by - 1, bw + 2, 4);
-      this.bar.fillStyle(0x3a3458).fillRect(bx, by, bw, 2);
-      this.bar.fillStyle(0xf26368).fillRect(bx, by, Math.round(bw * p), 2);
-    }
-
-    const active = TARGET_STATUSES.map((s, i) => [s, i] as const).filter(([s]) => (this.until.get(s) ?? 0) > now);
-    this.icons.forEach((icon) => icon.setVisible(false));
-    active.forEach(([, i], n) => {
-      this.icons[i]
-        .setVisible(true)
-        .setPosition(x - ((active.length - 1) * 8) / 2 + n * 8, y - z - this.top - 10)
-        .setDepth(10001);
-    });
+    this.view.render(this.ai, now, fade, this.alive, activeIcons(this.until, now));
   }
 }

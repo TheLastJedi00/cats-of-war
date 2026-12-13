@@ -1,0 +1,590 @@
+import Phaser from "phaser";
+import { getCharacter } from "../data/characters";
+import { catDerived } from "../data/dex";
+import { CAT_SPAWNS, furniture, ROACH_ENTRIES, TILE, type Point } from "../data/house";
+import { getMob } from "../data/mobs";
+import {
+  clockLabel,
+  ENTRY_IDS,
+  ENTRY_NAMES,
+  hordes,
+  hordeStatus,
+  leftToSpawn,
+  makePlan,
+  phaseAt,
+  TOTAL_ROACHES,
+  warningAt,
+  type EntryId,
+  type HordeStatus,
+  type NightPhase,
+  type NightPlan,
+} from "../match/night";
+import { Scoreboard, type ScoreJSON } from "../match/score";
+import { MatchSim, type Bite, type SimAction, type SimCat } from "../match/sim";
+import type { MatchChannel, NetMess } from "../net/MatchChannel";
+import { CATS, type CatId } from "../net/MatchService";
+import { PositionSender } from "../net/positionSender";
+import type { PosUpdate, RoomChannel, RoomPlayer } from "../net/RoomChannel";
+import { floatText } from "./effects";
+import type { HouseMapOptions } from "./HouseMap";
+import { RemoteCat } from "./RemoteCat";
+import { toNet, type PropEvent } from "./houseProps";
+import { NetRoach, type RoachSink } from "./NetRoach";
+import { puff } from "./scene";
+import type { ScratchPost } from "./ScratchPost";
+import type { Target } from "./targets";
+import { TrainingScene, type TrainingData } from "./TrainingScene";
+
+export interface MatchData extends TrainingData {
+  match: MatchChannel;
+  /** Multiplayer: canal da sala (posições e integrantes). Sem ele, noite solo. */
+  room: RoomChannel | null;
+  uid: string;
+  /** Começo da partida, ms (relógio do servidor). */
+  startsAt: number;
+  /** Relógio do servidor, ms. */
+  clock: () => number;
+  /** A noite acabou (o anfitrião marcou o fim). */
+  onEnded?: () => void;
+}
+
+/** O que o HUD da partida mostra. */
+export interface MatchHud {
+  phase: NightPhase;
+  clock: string;
+  points: number;
+  killed: number;
+  total: number;
+  alive: number;
+  warning: { text: string; secs: number } | null;
+  hordes: { hour: string; text: string; status: HordeStatus }[];
+  /** Desmaiado: s até voltar. */
+  faintLeft: number | null;
+  host: boolean;
+  ended: boolean;
+}
+
+/** Desmaiado: volta depois de tanto tempo, s. */
+export const FAINT_S = 5;
+/** Estado das baratas e placar: a cada tanto, ms. */
+const SNAP_EVERY_MS = 125;
+const SCORE_EVERY_MS = 250;
+const MOB = getMob("barata");
+
+/**
+ * A partida (spec 009): a sala de noite com os 3 gatos e as hordas de baratas. Reaproveita
+ * todo o combate do treino; muda quem decide as baratas (o anfitrião, pela MatchSim) e o
+ * que vai pela rede (posições, golpes, ataques, bagunça e placar).
+ */
+export class MatchScene extends TrainingScene {
+  private md!: MatchData;
+  private readonly net = new Map<string, NetRoach>();
+  private readonly remotes = new Map<string, { cat: RemoteCat; player: RoomPlayer }>();
+  private readonly early = new Map<string, PosUpdate>();
+  private members: RoomPlayer[] = [];
+  private hostUid: string | null = null;
+  private plan: NightPlan | null = null;
+  private sim: MatchSim | null = null;
+  private becoming = false;
+  private claiming = false;
+  private score: ScoreJSON | null = null;
+  private sender = new PositionSender();
+  private faintAt: number | null = null;
+  private lastSnap = 0;
+  private lastScore = 0;
+  private scoreKey = "";
+  private ended = false;
+  private endSent = false;
+  private myChinelo = false;
+  private lastPhase: NightPhase = "prep";
+  private lastHorde = -1;
+  private offs: (() => void)[] = [];
+  private markers!: Phaser.GameObjects.Graphics;
+  private markerTexts = new Map<EntryId, Phaser.GameObjects.Text>();
+  private arrows = new Map<EntryId, Phaser.GameObjects.Text>();
+
+  constructor() {
+    super("match");
+  }
+
+  init(data: TrainingData): void {
+    super.init(data);
+    this.md = data as MatchData;
+    this.net.clear();
+    this.remotes.clear();
+    this.early.clear();
+    this.members = [];
+    this.hostUid = null;
+    this.plan = null;
+    this.sim = null;
+    this.becoming = false;
+    this.claiming = false;
+    this.score = null;
+    this.sender = new PositionSender();
+    this.faintAt = null;
+    this.ended = false;
+    this.endSent = false;
+    this.myChinelo = false;
+    this.lastPhase = "prep";
+    this.lastHorde = -1;
+    this.offs = [];
+    this.markerTexts.clear();
+    this.arrows.clear();
+  }
+
+  // ---------- Pontos de extensão do treino ----------
+
+  protected houseOptions(): HouseMapOptions {
+    // TV pelo relógio do servidor: todos veem a mesma luz.
+    return { eventTime: () => this.md.clock() / 1000, mess: true, night: true, log: (h) => this.log(h) };
+  }
+
+  protected startPoint(): Point {
+    return this.spawnOf(this.data_.characterId);
+  }
+
+  protected makePosts(): ScratchPost[] {
+    return [];
+  }
+
+  protected ready(): void {
+    this.player.fighter.minHp = 0;
+    this.markers = this.add.graphics().setDepth(9600);
+    for (const e of ROACH_ENTRIES) {
+      const id = e.id as EntryId;
+      this.markerTexts.set(id, this.label("", "#ffd166").setDepth(10003));
+      this.arrows.set(id, this.label("", "#ffd166").setScrollFactor(0).setDepth(10004));
+    }
+    this.connect();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.offs.splice(0).forEach((off) => off()));
+    this.log(`<b>${this.player.char.name}</b> na sala. Anoitecendo: as baratas começam a entrar às 00:00.`);
+    this.data_.onReady?.();
+  }
+
+  protected locked(): boolean {
+    return this.faintAt !== null || this.ended;
+  }
+
+  protected crush(r: Target, now: number): void {
+    // Só quem derrubou o chinelo conta as baratas esmagadas (os outros só veem cair).
+    if (this.myChinelo && r instanceof NetRoach) r.crush(999, now);
+  }
+
+  protected onProps(ev: PropEvent[]): void {
+    super.onProps(ev);
+    for (const e of toNet(ev)) {
+      if (e.k === "chin") this.myChinelo = true;
+      this.md.match.sendMess({ ...e, t: this.t() });
+    }
+    if (ev.some((e) => e.type === "chinelada_land")) this.myChinelo = false;
+  }
+
+  protected updateRoaches(now: number, dt: number): void {
+    for (const [id, r] of this.net) {
+      const bleed = r.update(now, dt);
+      if (bleed) this.hitPost(r, bleed, { flat: true, keepCamo: true, crit: false });
+      if (r.faded(now)) {
+        r.destroy();
+        this.net.delete(id);
+      }
+    }
+    this.roaches = [...this.net.values()];
+  }
+
+  // ---------- Tempo e estado ----------
+
+  /** Tempo da partida, s (relógio do servidor). */
+  t(): number {
+    return (this.md.clock() - this.md.startsAt) / 1000;
+  }
+
+  get isHost(): boolean {
+    return this.sim !== null;
+  }
+
+  hud(): MatchHud {
+    const t = this.t();
+    const plan = this.plan;
+    const s = Scoreboard.from(this.score);
+    const warn = plan ? warningAt(plan, t) : null;
+    const st = plan ? hordeStatus(plan, t) : [];
+    return {
+      phase: phaseAt(t),
+      clock: clockLabel(t),
+      points: s.points,
+      killed: s.killed,
+      total: TOTAL_ROACHES,
+      alive: [...this.net.values()].filter((r) => r.alive).length,
+      warning: warn ? { text: `${clockLabel(warn.horde.at)} — ${wavesText(warn.horde.waves)}`, secs: warn.secs } : null,
+      hordes: plan ? hordes(plan).map((h, i) => ({ hour: clockLabel(h.at), text: wavesText(h.waves), status: st[i] })) : [],
+      faintLeft: this.faintAt === null ? null : Math.max(0, Math.ceil(FAINT_S - (this.now() - this.faintAt))),
+      host: this.isHost,
+      ended: this.ended,
+    };
+  }
+
+  /** Placar final e quem jogou com cada gato (para o resultado). */
+  result(): { score: ScoreJSON; players: Partial<Record<CatId, string>>; messPct: number } {
+    const players: Partial<Record<CatId, string>> = { [this.player.char.id as CatId]: this.data_.playerName };
+    for (const { player } of this.remotes.values()) players[player.character] = player.name;
+    for (const p of this.members) players[p.character] = p.name;
+    return { score: Scoreboard.from(this.score).toJSON(), players, messPct: this.map.mess.pct };
+  }
+
+  // ---------- Rede ----------
+
+  private connect(): void {
+    const m = this.md.match;
+    this.offs.push(
+      m.onHost((h) => {
+        this.hostUid = h;
+        this.checkHost();
+      }),
+      m.onPlan((p) => {
+        if (p) {
+          this.plan = p;
+          if (this.hostUid === this.md.uid) this.startSim();
+        } else if (this.hostUid === this.md.uid) void m.setPlan(makePlan(Math.floor(Math.random() * 2 ** 31)));
+      }),
+      m.onRoach((id, s) => this.onRoachSnap(id, s)),
+      m.onScore((s) => (this.score = s)),
+      m.onBites((b) => this.onBite(b)),
+      m.onMess((e) => this.onNetMess(e)),
+      m.onEnded((e) => {
+        if (!e || this.ended) return;
+        this.ended = true;
+        this.log("<b>Amanheceu!</b> A noite acabou.");
+        this.md.onEnded?.();
+      }),
+    );
+    const room = this.md.room;
+    if (room) {
+      this.offs.push(
+        room.onPlayers((ps) => {
+          this.members = ps;
+          this.syncRemotes(ps);
+          this.checkHost();
+        }),
+        room.onPosition((uid, pos) => {
+          if (!pos) return;
+          const r = this.remotes.get(uid);
+          if (r) r.cat.push(pos, performance.now());
+          else this.early.set(uid, pos);
+        }),
+      );
+    } else {
+      this.members = [{ uid: this.md.uid, name: this.data_.playerName, character: this.player.char.id as CatId, ready: true, joinedAt: 0 }];
+      this.checkHost();
+    }
+  }
+
+  /** Sem anfitrião (ou ele saiu da sala): o integrante mais antigo assume. */
+  private checkHost(): void {
+    const me = this.md.uid;
+    const ids = this.members.map((p) => p.uid);
+    if (!ids.includes(me)) return;
+    if (this.hostUid === me) {
+      if (!this.plan) void this.md.match.setPlan(makePlan(Math.floor(Math.random() * 2 ** 31)));
+      else this.startSim();
+      return;
+    }
+    if (this.sim) {
+      // Outro assumiu (não devia acontecer com as regras); larga a simulação.
+      this.sim = null;
+      this.becoming = false;
+    }
+    const free = this.hostUid === null || !ids.includes(this.hostUid);
+    if (free && ids[0] === me && !this.claiming) {
+      this.claiming = true;
+      void this.md.match.claimHost(ids).finally(() => (this.claiming = false));
+    }
+  }
+
+  /** Vira anfitrião: continua do último estado publicado (ou começa a noite). */
+  private startSim(): void {
+    if (this.sim || this.becoming || !this.plan) return;
+    this.becoming = true;
+    const plan = this.plan;
+    void this.md.match.loadRoaches().then(({ t, roaches }) => {
+      if (this.hostUid !== this.md.uid) {
+        this.becoming = false;
+        return;
+      }
+      const resumed = Object.keys(roaches).length > 0 || this.score !== null;
+      this.sim = resumed ? MatchSim.resume(plan, t, roaches, this.score) : new MatchSim(plan);
+      this.offs.push(this.md.match.onActions((a) => this.sim?.apply(a, this.t())));
+      if (resumed) this.log("Você assumiu as baratas (o anfitrião saiu).");
+    });
+  }
+
+  private sink: RoachSink = {
+    hit: (id, dmg, chinelo) => this.act({ type: "hit", roach: id, dmg, chinelo }),
+    status: (id, status, secs) => this.act({ type: "status", roach: id, status, secs }),
+    push: (id, dx, dy, px) => this.act({ type: "push", roach: id, dx, dy, px }),
+  };
+
+  /** Ação deste jogador: o anfitrião aplica na hora; os outros mandam pela rede. */
+  private act(a: DistributiveOmit<SimAction, "uid" | "cat">): void {
+    const full = { ...a, uid: this.md.uid, cat: this.player.char.id as CatId } as SimAction;
+    if (this.sim) this.sim.apply(full, this.t());
+    else this.md.match.sendAction(full);
+  }
+
+  private onRoachSnap(id: string, s: Parameters<NetRoach["receive"]>[0] | null): void {
+    const now = this.now();
+    const r = this.net.get(id);
+    if (!s) {
+      r?.vanish(now);
+      return;
+    }
+    if (r) r.receive(s, now);
+    else if (s.s !== "dead" && s.s !== "gone") this.net.set(id, new NetRoach(this, id, MOB, s, this.map, this.sink));
+  }
+
+  /** Mordida ou investida de uma barata no gato deste jogador. */
+  private onBite(b: Bite): void {
+    if (this.faintAt !== null || this.ended) return;
+    const roach = this.net.get(b.roach);
+    if (b.kind === "dodge") {
+      floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
+      return;
+    }
+    const knock = b.kind === "charge" && b.dir ? { dir: b.dir, px: b.knockback ?? 0 } : undefined;
+    const dmg = this.hurtPlayer(b.base, roach, knock);
+    if (b.kind === "charge") this.log(`<b>Investida</b>: ${dmg} de dano.`);
+  }
+
+  /** Bagunça de outro jogador: aplica e desenha. */
+  private onNetMess(e: NetMess): void {
+    const now = this.now();
+    const who = this.members.find((p) => p.uid === e.uid)?.name ?? "Alguém";
+    this.map.handle(this.map.props.applyNet(e, now), now, who);
+  }
+
+  private syncRemotes(players: RoomPlayer[]): void {
+    const me = this.md.uid;
+    for (const p of players) {
+      if (p.uid === me) continue;
+      const r = this.remotes.get(p.uid);
+      if (r) {
+        r.player = p;
+        r.cat.setName(p.name);
+        r.cat.setCharacter(p.character);
+        continue;
+      }
+      const cat = new RemoteCat(this, p.uid, p.name, p.character, this.spawnOf(p.character), this.map);
+      const early = this.early.get(p.uid);
+      if (early) cat.push(early, performance.now());
+      this.early.delete(p.uid);
+      this.remotes.set(p.uid, { cat, player: p });
+    }
+    for (const [uid, r] of this.remotes) {
+      if (players.some((p) => p.uid === uid)) continue;
+      r.cat.remove();
+      this.remotes.delete(uid);
+      this.log(`<b>${r.player.name}</b> saiu. A noite continua.`);
+    }
+  }
+
+  // ---------- Quadro ----------
+
+  update(time: number, delta: number): void {
+    super.update(time, delta);
+    const now = this.now();
+    const dt = delta / 1000;
+    const p = this.player;
+    const f = p.fighter;
+
+    // Desmaio: 5 s parado, depois volta na frente da toca com o HP cheio.
+    if (f.fainted && this.faintAt === null && !this.ended) {
+      this.faintAt = now;
+      this.act({ type: "faint" });
+      floatText(this, p.x, p.y - 44, "Desmaiou!", "#f26368", true);
+      this.log(`<b>${p.char.name}</b> desmaiou. Volta em ${FAINT_S} s.`);
+    }
+    if (this.faintAt !== null) {
+      p.sprite.setAlpha(0.45);
+      if (now - this.faintAt >= FAINT_S) {
+        this.faintAt = null;
+        f.revive();
+        const s = this.startPoint();
+        puff(this, p.x, p.y - 10);
+        p.body.x = s.x;
+        p.body.y = s.y;
+        p.body.level = 0;
+        p.render();
+        this.log(`<b>${p.char.name}</b> voltou.`);
+      }
+    }
+
+    // Posição (com HP; camuflada ou invisível conta como escondida para os outros).
+    if (this.md.room) {
+      const st = p.state;
+      const pos = this.sender.next({ ...st, hidden: st.hidden || f.fromCamo(now), hp: Math.max(0, Math.ceil(f.hp)) }, performance.now());
+      if (pos) this.md.room.sendPosition(pos).catch(() => {});
+      const pnow = performance.now();
+      for (const r of this.remotes.values()) r.cat.update(pnow, dt);
+    }
+
+    this.hostStep(now, dt);
+    this.nightEvents();
+    this.drawMarkers();
+  }
+
+  /** Anfitrião: um passo da simulação e o que vai pela rede. */
+  private hostStep(now: number, dt: number): void {
+    const sim = this.sim;
+    if (!sim) return;
+    const t = this.t();
+    const res = sim.step(t, dt, this.simCats(now), this.map.roachWorld(now));
+    for (const b of res.bites) {
+      if (b.to === this.md.uid) this.onBite(b);
+      else this.md.match.sendBite(b);
+    }
+    // Faíscas da TV caída: choque nas baratas (sem dono).
+    if (this.map.mess.tvBroken)
+      for (const r of sim.roaches()) {
+        const ai = sim.roach(r.id);
+        if (!ai || ai.level !== 0) continue;
+        const zap = this.map.sparkAt(ai, now);
+        if (zap) sim.zap(r.id, zap.damage, zap.stunMs / 1000, t);
+      }
+    const ms = performance.now();
+    if (ms - this.lastSnap >= SNAP_EVERY_MS) {
+      this.lastSnap = ms;
+      const snap = sim.snapshot();
+      if (Object.keys(snap.set).length || snap.removed.length) void this.md.match.sendRoaches(snap).catch(() => {});
+    }
+    const key = JSON.stringify(sim.score.toJSON());
+    if (key !== this.scoreKey && ms - this.lastScore >= SCORE_EVERY_MS) {
+      this.scoreKey = key;
+      this.lastScore = ms;
+      void this.md.match.sendScore(sim.score.toJSON()).catch(() => {});
+    }
+    if (sim.ended && !this.endSent) {
+      this.endSent = true;
+      void this.md.match
+        .sendRoaches(sim.snapshot())
+        .then(() => this.md.match.sendScore(sim.score.toJSON()))
+        .then(() => this.md.match.end())
+        .catch(() => {});
+    }
+  }
+
+  /** Os gatos como a simulação os vê. */
+  private simCats(now: number): SimCat[] {
+    const p = this.player;
+    const f = p.fighter;
+    const st = this.room.state;
+    const [pcx, pcy] = furniture("planta").circle!;
+    const shake = now < this.map.shakeUntil ? { x: pcx * TILE, y: pcy * TILE } : null;
+    const cats: SimCat[] = [
+      {
+        uid: this.md.uid,
+        cat: p.char.id as CatId,
+        x: p.x,
+        y: p.y,
+        level: f.jumping ? p.jumpFrom : p.level,
+        detection: catDerived(p.char).detection * (st.shade ? 0.5 : 1),
+        hidden: f.fromCamo(now) || p.hidden,
+        airborne: f.airborne,
+        fainted: this.faintAt !== null,
+        shake,
+        inPlant: st.plant,
+      },
+    ];
+    for (const { cat, player } of this.remotes.values())
+      cats.push({
+        uid: player.uid,
+        cat: player.character,
+        x: cat.at.x,
+        y: cat.at.y,
+        level: cat.currentLevel,
+        detection: catDerived(getCharacter(player.character)).detection,
+        hidden: cat.isHidden,
+        airborne: cat.at.z > 0,
+        fainted: cat.fainted,
+      });
+    return cats;
+  }
+
+  /** Avisos no registro: anoiteceu, horda entrando, amanheceu. */
+  private nightEvents(): void {
+    const t = this.t();
+    const phase = phaseAt(t);
+    if (phase !== this.lastPhase) {
+      this.lastPhase = phase;
+      if (phase === "dawn") this.log("<b>04:00</b>: amanheceu. As baratas fogem.");
+    }
+    if (!this.plan) return;
+    const h = hordes(this.plan).filter((x) => x.at <= t).pop();
+    if (h && h.index !== this.lastHorde) {
+      this.lastHorde = h.index;
+      this.log(`<b>${clockLabel(h.at)}</b>: ${wavesText(h.waves)}.`);
+    }
+  }
+
+  /** Marcador pulsando em cada entrada que está soltando baratas e seta na borda se ela está fora da tela. */
+  private drawMarkers(): void {
+    const g = this.markers;
+    g.clear();
+    const t = this.t();
+    const left = this.plan ? leftToSpawn(this.plan, t) : {};
+    const warn = this.plan ? warningAt(this.plan, t) : null;
+    const soon = new Set(warn ? warn.horde.waves.map((w) => w.entry) : []);
+    const cam = this.cameras.main;
+    const view = cam.worldView;
+    const pulse = 0.5 + 0.5 * Math.sin(this.now() * 8);
+    for (const e of ROACH_ENTRIES) {
+      const id = e.id as EntryId;
+      const n = left[id] ?? 0;
+      const active = n > 0 || soon.has(id);
+      const text = this.markerTexts.get(id)!;
+      const arrow = this.arrows.get(id)!;
+      if (!active) {
+        text.setVisible(false);
+        arrow.setVisible(false);
+        continue;
+      }
+      const label = n > 0 ? `${ENTRY_NAMES[id]} ×${n}` : `${ENTRY_NAMES[id]}!`;
+      g.lineStyle(2, 0xffd166, 0.5 + 0.4 * pulse).strokeCircle(e.at.x, e.at.y, 14 + pulse * 6);
+      g.fillStyle(0xf26368, 0.25 + 0.2 * pulse).fillCircle(e.at.x, e.at.y, 10);
+      text.setText(label).setPosition(Math.round(e.at.x), Math.round(e.at.y - 18)).setVisible(true);
+      const inside = view.contains(e.at.x, e.at.y);
+      arrow.setVisible(!inside);
+      if (!inside) {
+        // Seta na borda da tela apontando para a entrada.
+        const cx = view.centerX;
+        const cy = view.centerY;
+        const ang = Math.atan2(e.at.y - cy, e.at.x - cx);
+        // Distância até a borda, em px da tela; objetos fixos na tela também passam pelo zoom.
+        const w = cam.width / 2 - 90;
+        const h = cam.height / 2 - 50;
+        const k = Math.min(Math.abs(w / Math.cos(ang)), Math.abs(h / Math.sin(ang))) / cam.zoom;
+        const glyph = Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang)) ? (Math.cos(ang) > 0 ? "▶" : "◀") : Math.sin(ang) > 0 ? "▼" : "▲";
+        arrow
+          .setText(`${glyph} ${label}`)
+          .setPosition(cam.width / 2 + Math.cos(ang) * k, cam.height / 2 + Math.sin(ang) * k)
+          .setAlpha(0.6 + 0.4 * pulse);
+      }
+    }
+  }
+
+  private spawnOf(id: string): Point {
+    return CAT_SPAWNS[Math.max(0, CATS.indexOf(id as CatId))];
+  }
+
+  private label(text: string, color: string): Phaser.GameObjects.Text {
+    return this.add
+      .text(0, 0, text, { fontFamily: "VT323", fontSize: "14px", color, stroke: "#0b0a14", strokeThickness: 3, resolution: 4 })
+      .setOrigin(0.5, 1);
+  }
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** "10 pela Porta · 10 pela Janela" */
+export function wavesText(waves: { entry: EntryId; count: number }[]): string {
+  if (waves.length === ENTRY_IDS.length) return `${waves[0].count} por cada entrada`;
+  return waves.map((w) => `${w.count} pela ${ENTRY_NAMES[w.entry]}`).join(" · ");
+}
