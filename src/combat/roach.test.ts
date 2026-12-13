@@ -173,7 +173,7 @@ describe("RoachAI: investida", () => {
 
   it("espera 4 s para investir de novo", () => {
     const ai = fresh();
-    const walkAway = (now: number) => cat(ai.x + 80, HOME.y);
+    const walkAway = () => cat(ai.x + 80, HOME.y);
     const r = run(ai, 0, 3.5, walkAway);
     expect(types(r.events).filter((t) => t === "windup")).toHaveLength(1);
     const r2 = run(ai, r.now, 1.5, walkAway);
