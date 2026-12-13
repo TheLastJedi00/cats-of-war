@@ -9,7 +9,7 @@ import {
   type Auth,
   type User,
 } from "firebase/auth";
-import type { Firestore } from "firebase/firestore";
+import { doc, serverTimestamp, setDoc, type Firestore } from "firebase/firestore";
 import type { AuthResult, AuthService, AuthStatus, AuthUser } from "./AuthService";
 import { authError } from "./errors";
 
@@ -28,7 +28,7 @@ export class FirebaseAuthService implements AuthService {
 
   constructor(
     private readonly auth: Auth,
-    protected readonly firestore: Firestore,
+    private readonly firestore: Firestore,
     private readonly options: FirebaseAuthOptions,
   ) {}
 
@@ -59,6 +59,11 @@ export class FirebaseAuthService implements AuthService {
     try {
       const { user } = await createUserWithEmailAndPassword(this.auth, email, password);
       await updateProfile(user, { displayName });
+      await setDoc(doc(this.firestore, "users", user.uid), {
+        displayName,
+        createdAt: serverTimestamp(),
+        lastCharacter: null,
+      });
       await this.sendVerification(user);
       this.emit();
       return { ok: true };

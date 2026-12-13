@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyActionCode } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import { FirebaseAuthService } from "../../src/auth/FirebaseAuthService";
 import { clearAuthAccounts, emulatorClient, oobCodes, type EmulatorClient } from "../helpers/emulator-app";
 
@@ -49,6 +50,13 @@ describe("FirebaseAuthService", () => {
     const codes = await oobCodes("chico@cats.test");
     expect(codes.some((c) => c.requestType === "VERIFY_EMAIL")).toBe(true);
     expect(decodeURIComponent(codes[0].oobLink)).toContain(CONTINUE_URL);
+  });
+
+  it("cadastro cria o perfil no Firestore", async () => {
+    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    const snap = await getDoc(doc(client.firestore, "users", service.user()!.id));
+    expect(snap.data()).toMatchObject({ displayName: "Chico", lastCharacter: null });
+    expect(snap.get("createdAt")).toBeTruthy();
   });
 
   it("e-mail já cadastrado", async () => {
