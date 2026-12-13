@@ -12,6 +12,10 @@ import { buildPlaza, followCamera, preloadCats, puff } from "./plaza";
 import { PlayerCat } from "./PlayerCat";
 import { drawStatusIcons, POST_STATUSES, ScratchPost } from "./ScratchPost";
 import type { Target } from "./targets";
+import { drawDrain, preloadMob, Roach } from "./Roach";
+import type { CatView, RoachEvent } from "../combat/roach";
+import { getMob } from "../data/mobs";
+import { catDerived } from "../data/dex";
 import { TILE } from "./world";
 
 export interface TrainingData {
@@ -47,6 +51,16 @@ const POSTS = [
   { x: 21.5 * TILE, y: 13.8 * TILE },
   { x: 24 * TILE, y: 11.2 * TILE },
 ];
+/** Bueiro de onde saem as baratas, entre os bancos de baixo. */
+const DRAIN = { x: 18 * TILE, y: 15 * TILE };
+const ROACH_SPOTS = [
+  { x: 0, y: 0 },
+  { x: -22, y: -14 },
+  { x: 22, y: -14 },
+];
+export const MAX_ROACHES = 3;
+/** Empurrão recebido: dura esse tanto, em s. */
+const KNOCK_S = 0.12;
 const SLOT_KEYS: Record<string, Slot> = { J: "padrao", K: "golpe1", L: "golpe2", I: "especial" };
 
 interface Dash {
@@ -74,6 +88,9 @@ interface Cloud {
 export class TrainingScene extends Phaser.Scene {
   player!: PlayerCat;
   posts: ScratchPost[] = [];
+  roaches: Roach[] = [];
+  private knock: { vx: number; vy: number; until: number } | null = null;
+  private bounds!: Phaser.Geom.Rectangle;
   private data_!: TrainingData;
   private keys!: Record<"up" | "down" | "left" | "right" | "w" | "a" | "s" | "d", Phaser.Input.Keyboard.Key>;
   private dash: Dash | null = null;
@@ -92,6 +109,8 @@ export class TrainingScene extends Phaser.Scene {
   init(data: TrainingData): void {
     this.data_ = data;
     this.posts = [];
+    this.roaches = [];
+    this.knock = null;
     this.clouds = [];
     this.ghosts = [];
     this.dash = null;
@@ -99,6 +118,7 @@ export class TrainingScene extends Phaser.Scene {
 
   preload(): void {
     preloadCats(this);
+    preloadMob(this, "barata");
   }
 
   create(): void {
@@ -109,6 +129,14 @@ export class TrainingScene extends Phaser.Scene {
       POST_STATUSES.forEach((_, i) => t.add(i, 0, i * 7, 0, 7, 7));
       t.refresh();
     }
+
+    if (!this.textures.exists("drain")) {
+      const t = this.textures.createCanvas("drain", 24, 12)!;
+      drawDrain(t.getContext());
+      t.refresh();
+    }
+    this.add.image(DRAIN.x, DRAIN.y, "drain").setDepth(1);
+    this.bounds = this.physics.world.bounds;
 
     const char = getCharacter(this.data_.characterId);
     this.player = new PlayerCat(this, START.x, START.y, char, this.data_.playerName, "#ffd166", obstacles);
@@ -138,7 +166,7 @@ export class TrainingScene extends Phaser.Scene {
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, offZoom);
-    this.log(`<b>${char.name}</b> no campo de treino. Cada arranhador tem o HP e a Pelagem de um gato.`);
+    this.log(`<b>${char.name}</b> no campo de treino. Cada arranhador tem o HP e a Pelagem de um gato. <b>Soltar barata</b> traz um mob.`);
     this.data_.onReady?.();
   }
 
@@ -148,7 +176,16 @@ export class TrainingScene extends Phaser.Scene {
 
   /** Tudo que os golpes acertam: arranhadores e mobs. */
   targets(): Target[] {
-    return this.posts;
+    return [...this.posts, ...this.roaches];
+  }
+
+  /** Solta uma barata no bueiro (até 3). Devolve quantas há. */
+  spawnRoach(): number {
+    if (this.roaches.length >= MAX_ROACHES) return this.roaches.length;
+    const o = ROACH_SPOTS[this.roaches.length];
+    this.roaches.push(new Roach(this, getMob("barata"), { x: DRAIN.x + o.x, y: DRAIN.y + o.y }));
+    this.log(`Uma <b>barata</b> saiu do bueiro (${this.roaches.length}/${MAX_ROACHES}). Pule quando ela empinar.`);
+    return this.roaches.length;
   }
 
   // ---------- Comandos (teclado e botões da tela) ----------
@@ -175,17 +212,31 @@ export class TrainingScene extends Phaser.Scene {
 
   /** Botão "Tomar golpe": 60 de dano no próprio gato. */
   takeHit(amount = 60): void {
+    this.hurtPlayer(amount);
+  }
+
+  /**
+   * Dano no gato (HP mínimo 1 no treino). A Muralha devolve 30% a quem bateu
+   * (ou ao alvo mais perto). O empurrão é metade no Tank e nada com a Muralha.
+   */
+  private hurtPlayer(amount: number, from?: Target, knock?: { dir: Point; px: number }): number {
     const now = this.now();
-    const r = this.player.fighter.takeHit(amount, now);
+    const f = this.player.fighter;
+    const r = f.takeHit(amount, now);
     floatText(this, this.player.x, this.player.y - 34, `-${r.damage}${r.absorbed ? ` (escudo ${r.absorbed})` : ""}`, "#f26368");
     if (r.reflect) {
-      const p = nearestInRange(this.player, this.targets(), 400, (t) => t.alive);
+      const p = from?.alive ? from : nearestInRange(this.player, this.targets(), 400, (t) => t.alive);
       if (p) {
         p.damage(r.reflect, now);
         floatText(this, p.x, p.y - p.top, `↩ ${r.reflect}`, "#ffd166", true);
         this.log(`<b>Muralha de Pelos</b> devolveu ${r.reflect} de dano.`);
       }
     }
+    if (knock && !f.knockbackImmune(now) && !f.jumping) {
+      const px = knock.px * (f.cls === "tank" ? 0.5 : 1);
+      this.knock = { vx: (knock.dir.x * px) / KNOCK_S, vy: (knock.dir.y * px) / KNOCK_S, until: now + KNOCK_S };
+    }
+    return r.damage;
   }
 
   status(): TrainingStatus {
@@ -254,7 +305,9 @@ export class TrainingScene extends Phaser.Scene {
         left: k.left.isDown || k.a.isDown,
         right: k.right.isDown || k.d.isDown,
       };
-      const { vx, vy } = velocityFor(keys, f.speed(now));
+      let { vx, vy } = velocityFor(keys, f.speed(now));
+      if (this.knock && now < this.knock.until && !f.jumping) ({ vx, vy } = this.knock);
+      else this.knock = null;
       landed = p.update(delta, vx, vy);
       if ((vx || vy) && f.hyper(now)) this.addGhost(now);
     }
@@ -272,6 +325,7 @@ export class TrainingScene extends Phaser.Scene {
 
     this.drawHoldBar(now);
     this.updatePosts(now, dt);
+    this.updateRoaches(now, dt);
     this.updateClouds(now);
     this.updateGhosts(now, dt);
   }
@@ -427,6 +481,39 @@ export class TrainingScene extends Phaser.Scene {
     for (const post of this.posts) {
       const bleed = post.update(now, dt);
       if (bleed) this.hitPost(post, bleed, { flat: true, keepCamo: true, crit: false });
+    }
+  }
+
+  private updateRoaches(now: number, dt: number): void {
+    if (!this.roaches.length) return;
+    const p = this.player;
+    const f = p.fighter;
+    const view: CatView = { x: p.x, y: p.y, detection: catDerived(p.char).detection, hidden: f.fromCamo(now), airborne: f.airborne };
+    for (const roach of this.roaches) {
+      const { events, bleed } = roach.update(now, dt, view, this.bounds);
+      if (bleed) this.hitPost(roach, bleed, { flat: true, keepCamo: true, crit: false });
+      for (const e of events) this.onRoachEvent(roach, e);
+    }
+  }
+
+  private onRoachEvent(roach: Roach, e: RoachEvent): void {
+    switch (e.type) {
+      case "aggro":
+        this.log("Uma barata percebeu você.");
+        return;
+      case "windup":
+        this.log("A barata <b>empinou</b>: vem investida!");
+        return;
+      case "bite":
+        this.log(`<b>Mordidinha</b>: ${this.hurtPlayer(e.base, roach)} de dano.`);
+        return;
+      case "charge_hit":
+        this.log(`<b>Investida</b>: ${this.hurtPlayer(e.base, roach, { dir: e.dir, px: e.knockback })} de dano e empurrão.`);
+        return;
+      case "dodge":
+        floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
+        this.log("<b>Esquiva!</b> A investida passou por baixo do salto.");
+        return;
     }
   }
 
