@@ -21,6 +21,8 @@ export interface PosUpdate {
   level?: 0 | 1 | 2;
   /** Escondido num móvel: os outros não veem o gato. */
   hidden?: boolean;
+  /** HP na partida (spec 009); 0 = desmaiado. */
+  hp?: number;
   anim: AnimId;
   seq: number;
 }

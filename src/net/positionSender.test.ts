@@ -78,4 +78,11 @@ describe("PositionSender", () => {
     s.next({ ...still, hidden: false }, 0);
     expect(s.next({ ...still, hidden: true }, 300)).toMatchObject({ hidden: true });
   });
+
+  it("o HP mudou (golpe, desmaio, volta): envia na hora, com o HP (spec 009)", () => {
+    const s = new PositionSender();
+    s.next({ ...still, hp: 600 }, 0);
+    expect(s.next({ ...still, hp: 600 }, 300)).toBeNull();
+    expect(s.next({ ...still, hp: 0 }, 320)).toMatchObject({ hp: 0 });
+  });
 });
