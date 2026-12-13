@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { basicAttackSoundId, mobAttackSoundId, moveSoundId, playSfx, type NetSfxId } from "../audio/sounds";
 import type { HitOptions } from "../combat/CatFighter";
 import { lerpRange } from "../combat/formulas";
 import type { CooldownView } from "../combat/recharge";
@@ -438,6 +439,11 @@ export class TrainingScene extends Phaser.Scene {
 
   // ---------- Golpes ----------
 
+  /** Toca o som do golpe; MatchScene sobrescreve para também sincronizar com aliados. */
+  protected onAttackSfx(id: NetSfxId): void {
+    playSfx(id);
+  }
+
   private execute(move: Move, held = 0): void {
     const now = this.now();
     const p = this.player;
@@ -453,6 +459,7 @@ export class TrainingScene extends Phaser.Scene {
         const target = nearestInRange(p, targets, move.range as number, alive);
         if (target) p.lookAt(target.x, target.y);
         const { boosted } = f.confirm(move, now);
+        this.onAttackSfx(basicAttackSoundId(f.id, boosted));
         swipe(this, p.x + p.face.x * 14, p.y - 10 - z + p.face.y * 8, p.face, boosted);
         // Na frente de um item pequeno ou da sapateira, a patada derruba em vez de bater.
         const ev = this.map.props.patada(p.x, p.y, p.face, p.level, now);
@@ -485,10 +492,12 @@ export class TrainingScene extends Phaser.Scene {
           post.flag("stun", 0.8, this.now());
         });
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         this.log(`<b>Barrigada</b> com ${Math.round(held * 100)}% de carga: ${Math.round(len)} px, dano base ${Math.round(dmg)}.`);
         return;
       }
       case "miado-trovao": {
+        this.onAttackSfx(moveSoundId(move.id));
         ring(this, p.x, p.y - 6 - z, move.radius!, 0x7fb2ff);
         let n = 0;
         for (const post of targets)
@@ -504,10 +513,12 @@ export class TrainingScene extends Phaser.Scene {
       }
       case "muralha-de-pelos":
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         this.log("<b>Muralha de Pelos</b>: 4 s imune a empurrão, devolve 30% do dano. Teste com <b>Tomar golpe</b>.");
         return;
       case "sumico":
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         puff(this, p.x, p.y - 10 - z);
         this.log("<b>Sumiço</b>: invisível por 3 s e 20% mais rápida.");
         return;
@@ -519,6 +530,7 @@ export class TrainingScene extends Phaser.Scene {
         }
         const fromCamo = f.fromCamo(now);
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         puff(this, p.x, p.y - 10);
         const spot = behind(p, target, 14);
         p.teleport(spot.x, spot.y);
@@ -536,6 +548,7 @@ export class TrainingScene extends Phaser.Scene {
         const target = nearestInRange(p, targets, move.range as number, alive);
         const c = target ? { x: target.x, y: target.y } : pointAhead(p, p.face, move.range as number);
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         this.clouds.push({ ...c, r: move.radius!, until: now + 3, next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
         // A nuvem que surge é golpe físico em todas as alturas.
         for (const level of [0, 1, 2] as const) this.onProps(this.map.props.physicalHit(c.x, c.y, move.radius!, level, p.x, now));
@@ -548,11 +561,13 @@ export class TrainingScene extends Phaser.Scene {
           post.flag("reveal", 1.5, this.now());
         });
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         this.log(`<b>Arranque</b>: ${f.cd.view(move.id, now).charges ?? 0} carga(s) sobrando.`);
         return;
       }
       case "miau-miau-miau": {
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         for (let i = 0; i < (move.hits ?? 5); i++)
           this.time.delayedCall(i * 120, () => {
             const t = this.now();
@@ -572,6 +587,7 @@ export class TrainingScene extends Phaser.Scene {
       }
       case "tres-da-manha":
         f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
         this.log("<b>Três da Manhã</b>: 5 s hiperativa, recargas 50% mais rápidas.");
         return;
     }
@@ -642,12 +658,15 @@ export class TrainingScene extends Phaser.Scene {
         this.log("Uma barata percebeu você.");
         return;
       case "windup":
+        playSfx(mobAttackSoundId("barata", "investida")!);
         this.log("A barata <b>empinou</b>: vem investida!");
         return;
       case "bite":
+        playSfx(mobAttackSoundId("barata", "mordida")!);
         this.log(`<b>Mordidinha</b>: ${this.hurtPlayer(e.base, roach)} de dano.`);
         return;
       case "charge_hit":
+        playSfx(mobAttackSoundId("barata", "investida")!);
         this.log(`<b>Investida</b>: ${this.hurtPlayer(e.base, roach, { dir: e.dir, px: e.knockback })} de dano e empurrão.`);
         return;
       case "dodge":

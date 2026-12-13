@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import { getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
 import { CAT_SPAWNS, furniture, ROACH_ENTRIES, TILE, type Point } from "../data/house";
@@ -149,6 +150,8 @@ export class MatchScene extends TrainingScene {
 
   protected ready(): void {
     this.player.fighter.minHp = 0;
+    this.player.onJump = (bounced) => this.md.match.sendSfx(bounced ? "jump_bounce" : "jump", this.t());
+    this.room.onSlip = () => this.md.match.sendSfx("slip", this.t());
     this.markers = this.add.graphics().setDepth(9600);
     for (const e of ROACH_ENTRIES) {
       const id = e.id as EntryId;
@@ -168,6 +171,11 @@ export class MatchScene extends TrainingScene {
   protected crush(r: Target, now: number): void {
     // Só quem derrubou o chinelo conta as baratas esmagadas (os outros só veem cair).
     if (this.myChinelo && r instanceof NetRoach) r.crush(999, now);
+  }
+
+  protected override onAttackSfx(id: NetSfxId): void {
+    playSfx(id);
+    this.md.match.sendSfx(id, this.t());
   }
 
   protected onProps(ev: PropEvent[]): void {
@@ -250,6 +258,7 @@ export class MatchScene extends TrainingScene {
       m.onScore((s) => (this.score = s)),
       m.onBites((b) => this.onBite(b)),
       m.onMess((e) => this.onNetMess(e)),
+      m.onSfx((e) => playSfx(e.s, { gain: REMOTE_SFX_GAIN })),
       m.onEnded((e) => {
         if (!e || this.ended) return;
         this.ended = true;
@@ -349,6 +358,8 @@ export class MatchScene extends TrainingScene {
       floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
       return;
     }
+    const atkSfx = mobAttackSoundId("barata", b.kind === "bite" ? "mordida" : "investida");
+    if (atkSfx) playSfx(atkSfx);
     const knock = b.kind === "charge" && b.dir ? { dir: b.dir, px: b.knockback ?? 0 } : undefined;
     const dmg = this.hurtPlayer(b.base, roach, knock);
     if (b.kind === "charge") this.log(`<b>Investida</b>: ${dmg} de dano.`);
