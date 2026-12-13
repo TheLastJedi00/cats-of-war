@@ -15,25 +15,30 @@ export interface FirebaseEnv {
   VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
   VITE_FIREBASE_APP_ID?: string;
   VITE_USE_EMULATORS?: string;
+  VITE_AUTH_PER_TAB?: string;
   DEV?: boolean;
 }
 
 export interface ResolvedFirebaseConfig {
   options: FirebaseOptions;
   useEmulators: boolean;
+  /** true: cada aba guarda o próprio login (só em dev). */
+  perTab: boolean;
 }
 
 /**
  * Monta a configuração do Firebase a partir das variáveis do Vite.
- * Emuladores só valem em dev. Sem as variáveis obrigatórias, devolve null.
+ * Emuladores e sessão por aba só valem em dev. Sem as variáveis obrigatórias, devolve null.
  */
 export function resolveFirebaseConfig(env: FirebaseEnv): ResolvedFirebaseConfig | null {
   const dev = env.DEV === true;
   const useEmulators = dev && env.VITE_USE_EMULATORS === "true";
+  const perTab = dev && env.VITE_AUTH_PER_TAB === "true";
 
   if (useEmulators) {
     return {
       useEmulators,
+      perTab,
       options: {
         apiKey: env.VITE_FIREBASE_API_KEY || "demo-api-key",
         authDomain: `${EMULATOR_PROJECT_ID}.firebaseapp.com`,
@@ -50,6 +55,7 @@ export function resolveFirebaseConfig(env: FirebaseEnv): ResolvedFirebaseConfig 
 
   return {
     useEmulators,
+    perTab,
     options: {
       apiKey,
       projectId,

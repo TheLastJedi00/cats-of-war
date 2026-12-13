@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
+  browserSessionPersistence,
   connectAuthEmulator,
   indexedDBLocalPersistence,
   initializeAuth,
@@ -23,7 +24,10 @@ function createFirebase(): FirebaseServices | null {
   if (!config) return null;
 
   const app = initializeApp(config.options);
-  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+  // Sessão por aba (dev): 3 abas = 3 jogadores. Senão, a sessão fica salva no navegador.
+  const auth = initializeAuth(app, {
+    persistence: config.perTab ? browserSessionPersistence : [indexedDBLocalPersistence, browserLocalPersistence],
+  });
   const firestore = getFirestore(app);
   const database = getDatabase(app);
 

@@ -33,10 +33,15 @@ describe("resolveFirebaseConfig", () => {
     expect(resolveFirebaseConfig({ DEV: true, VITE_USE_EMULATORS: "true" })).not.toBeNull();
   });
 
-  it("ignora emuladores fora de dev", () => {
-    const cfg = resolveFirebaseConfig({ ...real, DEV: false, VITE_USE_EMULATORS: "true" });
+  it("ignora emuladores e sessão por aba fora de dev", () => {
+    const cfg = resolveFirebaseConfig({ ...real, DEV: false, VITE_USE_EMULATORS: "true", VITE_AUTH_PER_TAB: "true" });
     expect(cfg?.useEmulators).toBe(false);
+    expect(cfg?.perTab).toBe(false);
     expect(cfg?.options.projectId).toBe("cats-of-war");
   });
 
+  it("liga a sessão por aba em dev", () => {
+    expect(resolveFirebaseConfig({ ...real, DEV: true, VITE_AUTH_PER_TAB: "true" })?.perTab).toBe(true);
+    expect(resolveFirebaseConfig({ ...real, DEV: true })?.perTab).toBe(false);
+  });
 });
