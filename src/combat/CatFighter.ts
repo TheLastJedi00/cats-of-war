@@ -55,6 +55,8 @@ export class CatFighter {
   readonly moves: Move[];
   readonly cd: Cooldowns;
   hp: number;
+  /** HP mínimo depois de um golpe: 1 no treino (o gato não cai); 0 na partida (desmaia). */
+  minHp = 1;
   shield = 0;
   embalo = 0;
   camo = false;
@@ -78,6 +80,20 @@ export class CatFighter {
     this.moves = movesFor(this.id);
     this.cd = new Cooldowns(this.moves);
     this.hp = this.stats.hp;
+  }
+
+  /** Desmaiado (partida): HP chegou a 0. */
+  get fainted(): boolean {
+    return this.hp <= 0;
+  }
+
+  /** Volta do desmaio com o HP cheio. Escudo, Embalo e golpe guardado se perdem. */
+  revive(): void {
+    this.hp = this.stats.hp;
+    this.shield = 0;
+    this.embalo = 0;
+    this.hold = null;
+    this.busy = false;
   }
 
   get energy(): number {
@@ -236,7 +252,7 @@ export class CatFighter {
     this.invisUntil = Math.min(this.invisUntil, now);
   }
 
-  /** Dano recebido. No treino o gato não cai: o HP para em 1. */
+  /** Dano recebido. O HP para em `minHp` (1 no treino; 0 na partida). */
   takeHit(amount: number, now: number): HurtResult {
     let raw = amount;
     if (this.cls === "tank") {
@@ -247,7 +263,7 @@ export class CatFighter {
     const absorbed = Math.min(this.shield, damage);
     this.shield -= absorbed;
     damage -= absorbed;
-    this.hp = Math.max(1, this.hp - damage);
+    this.hp = Math.max(this.minHp, this.hp - damage);
     if (this.id === "neskau") this.embalo = Math.max(0, this.embalo - 2);
     this.reveal(now);
     const reflect = this.knockbackImmune(now) ? Math.round(amount * 0.3) : 0;
