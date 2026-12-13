@@ -61,7 +61,7 @@ describe("RtdbRoomChannel", () => {
 
     const joined = next<RoomPlayer[]>((cb) => ch.onPlayers(cb), (ps) => ps.length === 2);
     await bob.match.joinByCode(room.code, "nezuko");
-    expect((await joined).map((p) => [p.name, p.character])).toEqual([
+    expect((await joined).map((p) => [p.username, p.character])).toEqual([
       ["Alice", "chico"],
       ["Bob", "nezuko"],
     ]);
