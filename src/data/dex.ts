@@ -7,6 +7,16 @@ export function dexCats(): Character[] {
   return [...CHARACTERS].sort((a, b) => a.number - b.number);
 }
 
+/** Entradas de mobs hostis. Vazio até a spec 007 catalogar o primeiro. */
+export interface DexMob {
+  id: string;
+  number: number;
+  name: string;
+}
+export function dexMobs(): DexMob[] {
+  return [];
+}
+
 /** "#001" para gatos, "#M01" para mobs. */
 export function dexNumber(n: number, kind: "cat" | "mob"): string {
   return kind === "cat" ? `#${String(n).padStart(3, "0")}` : `#M${String(n).padStart(2, "0")}`;

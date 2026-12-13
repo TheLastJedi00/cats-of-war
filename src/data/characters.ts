@@ -18,7 +18,13 @@ export interface Character {
   breed: string;
   class: ClassId;
   bio: string;
+  height: string;
+  weight: string;
+  favoriteFood: string;
   personality: string[];
+  /** "Nome: motivo." */
+  strongAgainst: string;
+  weakAgainst: string;
   stats: Record<StatId, number>;
   abilities: Ability[];
 }
@@ -34,15 +40,18 @@ export interface Attribute {
   id: StatId;
   name: string;
   description: string;
+  formula: string;
 }
 
 const data = raw as unknown as {
   attributes: Attribute[];
+  rules: { scale: string; budget: number; note: string };
   classes: Record<ClassId, GameClass>;
   characters: Character[];
 };
 
 export const ATTRIBUTES = data.attributes;
+export const ATTRIBUTE_RULES = data.rules;
 export const CLASSES = data.classes;
 export const CHARACTERS = data.characters;
 
