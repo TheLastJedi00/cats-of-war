@@ -1,0 +1,237 @@
+import {
+  get,
+  onChildAdded,
+  onChildChanged,
+  onChildRemoved,
+  onDisconnect,
+  onValue,
+  push,
+  ref,
+  remove,
+  runTransaction,
+  set,
+  update,
+  type Database,
+} from "firebase/database";
+import { ENTRY_IDS, type EntryId, type NightPlan } from "../match/night";
+import type { ScoreJSON } from "../match/score";
+import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
+import type { MatchChannel, NetMess } from "./MatchChannel";
+
+const isEntry = (v: unknown): v is EntryId => typeof v === "string" && (ENTRY_IDS as string[]).includes(v);
+
+export function toPlan(v: Record<string, unknown> | null): NightPlan | null {
+  if (!v || typeof v.seed !== "number" || typeof v.h1 !== "string" || typeof v.h2 !== "string") return null;
+  const h1 = [v.h1].filter(isEntry);
+  const h2 = v.h2.split("|").filter(isEntry);
+  return h1.length === 1 && h2.length === 2 ? { seed: v.seed, h1, h2 } : null;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/** Ação como vai pela rede (os campos de cada tipo, sem `undefined`). */
+function actionJSON(a: SimAction, t: number): Record<string, unknown> {
+  return clean({ ...a, t, dmg: "dmg" in a ? round1(a.dmg) : undefined });
+}
+
+function toAction(v: Record<string, unknown>): SimAction | null {
+  const base = { uid: String(v.uid), cat: v.cat as SimAction["cat"] };
+  switch (v.type) {
+    case "hit":
+      return { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true };
+    case "status":
+      return { type: "status", ...base, roach: String(v.roach), status: v.status as "stun", secs: Number(v.secs) || 0 };
+    case "push":
+      return { type: "push", ...base, roach: String(v.roach), dx: Number(v.dx) || 0, dy: Number(v.dy) || 0, px: Number(v.px) || 0 };
+    case "faint":
+      return { type: "faint", ...base };
+  }
+  return null;
+}
+
+function toBite(to: string, v: Record<string, unknown>): Bite {
+  const b: Bite = { to, roach: String(v.roach), kind: v.kind as Bite["kind"], base: Number(v.base) || 0 };
+  if (typeof v.dx === "number" && typeof v.dy === "number") b.dir = { x: v.dx, y: v.dy };
+  if (typeof v.kb === "number") b.knockback = v.kb;
+  return b;
+}
+
+/**
+ * MatchChannel no Realtime Database: roomMatch/{sala}. Ações e ataques são filas
+ * (push): quem recebe aplica uma vez e apaga. A bagunça fica, para quem recarregar a
+ * página reconstruir a sala.
+ */
+export class RtdbMatchChannel implements MatchChannel {
+  private unsubs: (() => void)[] = [];
+  private readonly base: string;
+
+  constructor(
+    private readonly db: Database,
+    readonly roomId: string,
+    readonly uid: string,
+    /** Tempo da partida em s (para carimbar ações e bagunça). */
+    private readonly clock: () => number = () => 0,
+  ) {
+    this.base = `roomMatch/${roomId}`;
+  }
+
+  private r(path = "") {
+    return ref(this.db, path ? `${this.base}/${path}` : this.base);
+  }
+
+  onHost(cb: (uid: string | null) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("host"),
+        (s) => cb((s.val() as string | null) ?? null),
+        () => cb(null),
+      ),
+    );
+  }
+
+  async claimHost(members: string[]): Promise<boolean> {
+    const me = this.uid;
+    try {
+      const res = await runTransaction(this.r("host"), (cur: string | null) => (!cur || cur === me || !members.includes(cur) ? me : undefined), {
+        applyLocally: false,
+      });
+      if (!res.committed || res.snapshot.val() !== me) return false;
+      // Se a conexão cair, a vaga fica livre para outro assumir.
+      await onDisconnect(this.r("host")).remove();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  onPlan(cb: (plan: NightPlan | null) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("plan"),
+        (s) => cb(toPlan(s.val())),
+        () => cb(null),
+      ),
+    );
+  }
+
+  async setPlan(plan: NightPlan): Promise<void> {
+    await set(this.r("plan"), { seed: plan.seed, h1: plan.h1[0], h2: plan.h2.join("|") });
+  }
+
+  onRoach(cb: (id: string, snap: RoachSnap | null) => void): () => void {
+    const node = this.r("roaches");
+    const emit = (key: string | null, v: unknown) => key && cb(key, (v as RoachSnap | null) ?? null);
+    const offs = [
+      onChildAdded(node, (s) => emit(s.key, s.val()), () => {}),
+      onChildChanged(node, (s) => emit(s.key, s.val()), () => {}),
+      onChildRemoved(node, (s) => emit(s.key, null), () => {}),
+    ];
+    return this.track(() => offs.forEach((off) => off()));
+  }
+
+  async sendRoaches(snap: Snapshot): Promise<void> {
+    const changes: Record<string, unknown> = { t: round1(snap.t) };
+    for (const [id, s] of Object.entries(snap.set)) changes[`roaches/${id}`] = clean(s);
+    for (const id of snap.removed) changes[`roaches/${id}`] = null;
+    await update(this.r(), changes);
+  }
+
+  async loadRoaches(): Promise<{ t: number; roaches: Record<string, RoachSnap> }> {
+    const [t, roaches] = await Promise.all([get(this.r("t")), get(this.r("roaches"))]);
+    return { t: Number(t.val()) || 0, roaches: (roaches.val() as Record<string, RoachSnap> | null) ?? {} };
+  }
+
+  onScore(cb: (score: ScoreJSON | null) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("score"),
+        (s) => cb((s.val() as ScoreJSON | null) ?? null),
+        () => cb(null),
+      ),
+    );
+  }
+
+  async sendScore(score: ScoreJSON): Promise<void> {
+    await set(this.r("score"), score);
+  }
+
+  sendAction(a: SimAction): void {
+    void push(this.r("actions"), actionJSON(a, round1(this.clock()))).catch(() => {});
+  }
+
+  onActions(cb: (a: SimAction) => void): () => void {
+    return this.track(
+      onChildAdded(
+        this.r("actions"),
+        (s) => {
+          const a = toAction(s.val() as Record<string, unknown>);
+          void remove(s.ref).catch(() => {});
+          if (a) cb(a);
+        },
+        () => {},
+      ),
+    );
+  }
+
+  sendBite(b: Bite): void {
+    const v = clean({ roach: b.roach, kind: b.kind, base: b.base, t: round1(this.clock()), dx: b.dir ? round1(b.dir.x) : undefined, dy: b.dir ? round1(b.dir.y) : undefined, kb: b.knockback });
+    void push(this.r(`bites/${b.to}`), v).catch(() => {});
+  }
+
+  onBites(cb: (b: Bite) => void): () => void {
+    return this.track(
+      onChildAdded(
+        this.r(`bites/${this.uid}`),
+        (s) => {
+          void remove(s.ref).catch(() => {});
+          cb(toBite(this.uid, s.val() as Record<string, unknown>));
+        },
+        () => {},
+      ),
+    );
+  }
+
+  sendMess(e: Omit<NetMess, "uid">): void {
+    void push(this.r("mess"), clean({ ...e, uid: this.uid, t: round1(e.t) })).catch(() => {});
+  }
+
+  onMess(cb: (e: NetMess) => void): () => void {
+    return this.track(
+      onChildAdded(
+        this.r("mess"),
+        (s) => {
+          const v = s.val() as NetMess;
+          if (v && v.uid !== this.uid) cb(v);
+        },
+        () => {},
+      ),
+    );
+  }
+
+  onEnded(cb: (ended: boolean) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("ended"),
+        (s) => cb(s.val() === true),
+        () => {},
+      ),
+    );
+  }
+
+  async end(): Promise<void> {
+    await set(this.r("ended"), true);
+  }
+
+  close(): void {
+    this.unsubs.splice(0).forEach((off) => off());
+  }
+
+  private track(off: () => void): () => void {
+    this.unsubs.push(off);
+    return () => {
+      off();
+      this.unsubs = this.unsubs.filter((o) => o !== off);
+    };
+  }
+}

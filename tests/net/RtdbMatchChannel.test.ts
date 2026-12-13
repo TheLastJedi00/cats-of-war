@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makePlan } from "../../src/match/night";
+import type { ScoreJSON } from "../../src/match/score";
+import type { RoachSnap, SimAction, Bite } from "../../src/match/sim";
+import type { NetMess } from "../../src/net/MatchChannel";
+import { RtdbMatchChannel } from "../../src/net/RtdbMatchChannel";
+import { RtdbMatchService } from "../../src/net/RtdbMatchService";
+import { clearDatabase, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+
+const clients: EmulatorClient[] = [];
+const channels: RtdbMatchChannel[] = [];
+
+async function player(name: string) {
+  const c = await verifiedClient(name);
+  clients.push(c);
+  return { ...c, match: new RtdbMatchService(c.database, c.auth, { consolidatePasses: 0 }) };
+}
+type Player = Awaited<ReturnType<typeof player>>;
+
+function channel(p: Player, roomId: string): RtdbMatchChannel {
+  const ch = new RtdbMatchChannel(p.database, roomId, p.uid, () => 12.34);
+  channels.push(ch);
+  return ch;
+}
+
+/** Espera o próximo valor que satisfaz `ok`. */
+function next<T>(subscribe: (cb: (v: T) => void) => () => void, ok: (v: T) => boolean = () => true, ms = 5000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let off = () => {};
+    const timer = setTimeout(() => {
+      off();
+      reject(new Error("tempo esgotado"));
+    }, ms);
+    off = subscribe((v) => {
+      if (!ok(v)) return;
+      clearTimeout(timer);
+      queueMicrotask(() => off());
+      resolve(v);
+    });
+  });
+}
+
+const roach = (o: Partial<RoachSnap> = {}): RoachSnap => ({ x: 100, y: 200, l: 0, s: "wander", h: 60, f: 1, ...o });
+
+async function room() {
+  const alice = await player("Alice");
+  const bob = await player("Bob");
+  const r = await alice.match.createRoom("chico");
+  await bob.match.joinByCode(r.code, "nezuko");
+  return { alice, bob, roomId: r.roomId, a: channel(alice, r.roomId), b: channel(bob, r.roomId) };
+}
+
+beforeEach(async () => {
+  await clearDatabase();
+});
+
+afterEach(async () => {
+  channels.splice(0).forEach((c) => c.close());
+  await Promise.all(clients.splice(0).map((c) => c.close()));
+});
+
+describe("RtdbMatchChannel", () => {
+  it("um anfitrião por vez; quem está na sala não perde a vaga", async () => {
+    const { alice, bob, a, b } = await room();
+    const members = [alice.uid, bob.uid];
+    expect(await a.claimHost(members)).toBe(true);
+    expect(await b.claimHost(members)).toBe(false);
+    expect(await next<string | null>((cb) => b.onHost(cb), (h) => h !== null)).toBe(alice.uid);
+  });
+
+  it("se o anfitrião sai, outro assume", async () => {
+    const { alice, bob, a, b, roomId } = await room();
+    await a.claimHost([alice.uid, bob.uid]);
+    await alice.match.leave({ roomId, code: "", character: "chico" });
+    expect(await b.claimHost([bob.uid])).toBe(true);
+  });
+
+  it("plano, baratas e placar do anfitrião chegam aos outros", async () => {
+    const { alice, bob, a, b } = await room();
+    await a.claimHost([alice.uid, bob.uid]);
+    const plan = makePlan(9);
+    await a.setPlan(plan);
+    expect(await next((cb) => b.onPlan(cb), (p) => p !== null)).toEqual(plan);
+
+    const seen = next<[string, RoachSnap | null]>((cb) => b.onRoach((id, s) => cb([id, s])));
+    await a.sendRoaches({ t: 11.2, set: { "h0-porta-0": roach({ s: "windup", ax: 1, ay: 2, bx: 3, by: 4 }) }, removed: [] });
+    expect(await seen).toEqual(["h0-porta-0", roach({ s: "windup", ax: 1, ay: 2, bx: 3, by: 4 })]);
+
+    const gone = next<[string, RoachSnap | null]>((cb) => b.onRoach((id, s) => cb([id, s])), ([, s]) => s === null);
+    await a.sendRoaches({ t: 11.4, set: {}, removed: ["h0-porta-0"] });
+    expect(await gone).toEqual(["h0-porta-0", null]);
+    expect(await b.loadRoaches()).toEqual({ t: 11.4, roaches: {} });
+
+    await a.sendScore({ killed: 1, byCat: { chico: { killed: 1, damage: 60, faints: 0, chineladas: 0 }, nezuko: { killed: 0, damage: 0, faints: 0, chineladas: 0 }, neskau: { killed: 0, damage: 0, faints: 0, chineladas: 0 } } });
+    expect((await next<ScoreJSON | null>((cb) => b.onScore(cb), (s) => s !== null))?.killed).toBe(1);
+  });
+
+  it("ação do jogador chega ao anfitrião uma vez; ataque chega ao gato certo", async () => {
+    const { alice, bob, a, b } = await room();
+    await a.claimHost([alice.uid, bob.uid]);
+    const act = next<SimAction>((cb) => a.onActions(cb));
+    b.sendAction({ type: "hit", uid: bob.uid, cat: "nezuko", roach: "h0-porta-0", dmg: 31.27 });
+    expect(await act).toEqual({ type: "hit", uid: bob.uid, cat: "nezuko", roach: "h0-porta-0", dmg: 31.3, chinelo: false });
+
+    const bite = next<Bite>((cb) => b.onBites(cb));
+    a.sendBite({ to: bob.uid, roach: "h0-porta-0", kind: "charge", base: 18, dir: { x: 1, y: 0 }, knockback: 16 });
+    expect(await bite).toEqual({ to: bob.uid, roach: "h0-porta-0", kind: "charge", base: 18, dir: { x: 1, y: 0 }, knockback: 16 });
+  });
+
+  it("bagunça de um jogador chega aos outros (e não volta para quem fez)", async () => {
+    const { a, b } = await room();
+    const mine: NetMess[] = [];
+    a.onMess((e) => mine.push(e));
+    const got = next<NetMess>((cb) => b.onMess(cb));
+    a.sendMess({ k: "tip", id: "cadeira-1", dir: -1, t: 20 });
+    expect(await got).toMatchObject({ k: "tip", id: "cadeira-1", dir: -1, t: 20 });
+    expect(mine).toEqual([]);
+  });
+
+  it("fim da noite", async () => {
+    const { alice, bob, a, b } = await room();
+    await a.claimHost([alice.uid, bob.uid]);
+    const ended = next<boolean>((cb) => b.onEnded(cb), (e) => e);
+    await a.end();
+    expect(await ended).toBe(true);
+  });
+});
