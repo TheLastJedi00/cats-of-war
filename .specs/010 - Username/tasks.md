@@ -38,6 +38,6 @@ Uma branch `feat/010-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [x] 5.1 Merge das branches `feat/010-*` em `release/010-username`
 - [x] 5.2 `npm test`, `npm run test:rules` e `npm run build` sem erros
-- [ ] 5.3 Testar no Chrome (localhost 4200 + emuladores): cadastro com username válido, erro ao tentar username já em uso, diferenciação por maiúsculas/minúsculas, exibição do username no lobby com 3 abas
+- [x] 5.3 Testar no Chrome (localhost 4200 + emuladores): cadastro com username válido, erro ao tentar username já em uso, diferenciação por maiúsculas/minúsculas, exibição do username no lobby com 3 abas
 - [x] 5.4 Testar `scripts/migrate-usernames.mjs --emulator --dry-run` e execução real + reexecução idempotente
-- [ ] 5.5 Abrir PR de `release/010-username` para `main`
+- [x] 5.5 Abrir PR de `release/010-username` para `main`
