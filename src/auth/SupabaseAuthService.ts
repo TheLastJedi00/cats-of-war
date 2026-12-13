@@ -113,6 +113,10 @@ export class SupabaseAuthService implements AuthService {
     }
   }
 
+  async reload(): Promise<AuthStatus> {
+    return this.status();
+  }
+
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);

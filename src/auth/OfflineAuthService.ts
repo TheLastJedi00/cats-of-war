@@ -87,6 +87,10 @@ export class OfflineAuthService implements AuthService {
     return true;
   }
 
+  async reload(): Promise<AuthStatus> {
+    return this.status();
+  }
+
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
