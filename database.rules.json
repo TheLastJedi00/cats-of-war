@@ -94,6 +94,12 @@
           "anim": {
             ".validate": "(newData.val() == 'sit') || (newData.val() == 'stand') || (newData.val() == 'run_right') || (newData.val() == 'run_left') || (newData.val() == 'run_up') || (newData.val() == 'run_down') || (newData.val() == 'jump_right') || (newData.val() == 'jump_left')"
           },
+          "level": {
+            ".validate": "(newData.val() == 0) || (newData.val() == 1) || (newData.val() == 2)"
+          },
+          "hidden": {
+            ".validate": "newData.isBoolean()"
+          },
           "$other": {
             ".validate": false
           }

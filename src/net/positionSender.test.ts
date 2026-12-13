@@ -66,4 +66,16 @@ describe("PositionSender", () => {
     s.next({ ...still, z: 8, anim: "jump_right" }, 0);
     expect(s.next(still, 20)).toMatchObject({ z: 0 });
   });
+
+  it("subiu ou desceu de um móvel parado: envia na hora, com a altura (spec 008)", () => {
+    const s = new PositionSender();
+    s.next({ ...still, level: 0 }, 0);
+    expect(s.next({ ...still, level: 1 }, 300)).toMatchObject({ level: 1 });
+  });
+
+  it("entrou ou saiu do esconderijo parado: envia na hora (spec 008)", () => {
+    const s = new PositionSender();
+    s.next({ ...still, hidden: false }, 0);
+    expect(s.next({ ...still, hidden: true }, 300)).toMatchObject({ hidden: true });
+  });
 });
