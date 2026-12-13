@@ -1,13 +1,13 @@
 import Phaser from "phaser";
-import { ANIM_FRAMES, ANIM_IDS, animFps, isJumpAnim, CHARACTERS, getCharacter, type AnimId, type Character } from "../data/characters";
-import { spriteUrl } from "../ui/SpriteAnimator";
-import { animKey, setupCatBody, sheetKey } from "./cat";
+import { getCharacter, type AnimId } from "../data/characters";
 import { CATS, type CatId } from "../net/MatchService";
 import { PositionSender } from "../net/positionSender";
 import type { RoomChannel, RoomPlayer } from "../net/RoomChannel";
-import { animFor, speedFor, velocityFor } from "./movement";
+import { speedFor, velocityFor } from "./movement";
+import { buildPlaza, followCamera, makeLabel, playAnim, preloadCats, puff } from "./plaza";
+import { PlayerCat } from "./PlayerCat";
 import { RemoteCat } from "./RemoteCat";
-import { drawGlow, drawGround, drawPuff, LAYOUT, PROPS, PUFF_FRAME, PUFF_FRAMES, SPAWN, spawnFor, WORLD_H, WORLD_W } from "./world";
+import { SPAWN, spawnFor } from "./world";
 
 export interface LobbyNet {
   channel: RoomChannel;
@@ -27,12 +27,8 @@ export { animKey } from "./cat";
 
 export class LobbyScene extends Phaser.Scene {
   private data_!: LobbyData;
-  private player!: Phaser.Physics.Arcade.Sprite;
-  private playerChar!: Character;
-  private playerLabel!: Phaser.GameObjects.Text;
+  private player!: PlayerCat;
   private keys!: Record<"up" | "down" | "left" | "right" | "w" | "a" | "s" | "d", Phaser.Input.Keyboard.Key>;
-  private idleMs = 0;
-  private obstacles!: Phaser.Physics.Arcade.StaticGroup;
   private remotes = new Map<string, RemoteCat>();
   /** Posições que chegaram antes do jogador aparecer na lista. */
   private pending = new Map<string, Parameters<RemoteCat["push"]>[0]>();
@@ -45,57 +41,41 @@ export class LobbyScene extends Phaser.Scene {
 
   init(data: LobbyData): void {
     this.data_ = data;
-    this.playerChar = getCharacter(data.characterId);
   }
 
   preload(): void {
-    for (const c of CHARACTERS)
-      for (const a of ANIM_IDS) this.load.spritesheet(sheetKey(c.id, a), spriteUrl(c.id, a), { frameWidth: 32, frameHeight: 32 });
+    preloadCats(this);
   }
 
   create(): void {
-    this.createTextures();
-    this.createAnims();
-
-    this.physics.world.setBounds(32, 40, WORLD_W - 64, WORLD_H - 72);
-    this.add.image(0, 0, "ground").setOrigin(0, 0).setDepth(0);
-
-    // Objetos com colisão nas bases
-    this.obstacles = this.physics.add.staticGroup();
-    for (const item of LAYOUT) {
-      const def = PROPS[item.prop];
-      this.add.image(item.x, item.y, def.key).setOrigin(0.5, 1).setDepth(item.y);
-      const zone = this.add.zone(item.x, item.y - def.body.h / 2, def.body.w, def.body.h);
-      this.obstacles.add(zone);
-      if (item.prop === "lamp") this.add.image(item.x, item.y - 4, "glow").setDepth(1);
-    }
+    const obstacles = buildPlaza(this);
 
     // Jogador (no multi, cada gato nasce num ponto da praça)
     const net = this.data_.net;
-    const spawn = net ? spawnFor(CATS.indexOf(this.playerChar.id as CatId)) : SPAWN;
-    this.player = this.physics.add.sprite(spawn.x, spawn.y, sheetKey(this.playerChar.id, "stand"));
-    this.player.setOrigin(0.5, 1);
-    setupCatBody(this.player);
-    this.player.play(animKey(this.playerChar.id, "stand"));
-    this.physics.add.collider(this.player, this.obstacles);
-    this.playerLabel = this.label(this.data_.playerName, "#ffd166");
+    const char = getCharacter(this.data_.characterId);
+    const spawn = net ? spawnFor(CATS.indexOf(char.id as CatId)) : SPAWN;
+    this.player = new PlayerCat(this, spawn.x, spawn.y, char, this.data_.playerName, "#ffd166", obstacles);
+    this.player.onLand = () => {
+      if (this.player.char.id === "chico") this.puff(this.player.x, this.player.y - 4);
+    };
 
     if (net) this.connect(net);
 
-    // Câmera
-    const cam = this.cameras.main;
-    cam.setBounds(0, 0, WORLD_W, WORLD_H);
-    cam.setRoundPixels(true);
-    cam.startFollow(this.player, true, 0.15, 0.15);
-    this.applyZoom();
-    this.scale.on("resize", this.applyZoom, this);
+    const offZoom = followCamera(this, this.player.feet);
 
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = kb.addKeys({ up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D }) as typeof this.keys;
+    // Espaço salta. Sem capturar a tecla, para não roubar o espaço de campos de texto.
+    const space = kb.addKey(K.SPACE, false);
+    space.on("down", () => {
+      if (isTyping()) return;
+      releaseButtonFocus();
+      this.player.jump(performance.now() / 1000);
+    });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off("resize", this.applyZoom, this);
+      offZoom();
       this.offs.splice(0).forEach((off) => off());
     });
     this.data_.onReady?.();
@@ -109,18 +89,13 @@ export class LobbyScene extends Phaser.Scene {
       left: k.left.isDown || k.a.isDown,
       right: k.right.isDown || k.d.isDown,
     };
-    const { vx, vy } = velocityFor(keys, speedFor(this.playerChar.stats.agilidade));
-    this.player.setVelocity(vx, vy);
-    this.idleMs = vx || vy ? 0 : this.idleMs + delta;
-    this.playAnim(this.player, this.playerChar.id, animFor(vx, vy, this.idleMs));
-    this.player.setDepth(this.player.y);
-    this.playerLabel.setPosition(Math.round(this.player.x), Math.round(this.player.y - 30)).setDepth(10000);
+    const { vx, vy } = velocityFor(keys, speedFor(this.player.char.stats.agilidade));
+    this.player.update(delta, vx, vy);
 
     const net = this.data_.net;
     if (net) {
       const now = performance.now();
-      const anim = animFor(vx, vy, this.idleMs);
-      const pos = this.sender.next({ x: this.player.x, y: this.player.y, vx, vy, anim }, now);
+      const pos = this.sender.next(this.player.state, now);
       if (pos) net.channel.sendPosition(pos).catch(() => {});
       for (const remote of this.remotes.values()) remote.update(now);
     }
@@ -142,7 +117,7 @@ export class LobbyScene extends Phaser.Scene {
   private syncPlayers(players: RoomPlayer[], myUid: string): void {
     const others = players.filter((p) => p.uid !== myUid);
     const me = players.find((p) => p.uid === myUid);
-    if (me && me.character !== this.playerChar.id) this.setPlayerCharacter(me.character);
+    if (me && me.character !== this.player.char.id) this.setPlayerCharacter(me.character);
 
     for (const p of others) {
       const existing = this.remotes.get(p.uid);
@@ -166,80 +141,31 @@ export class LobbyScene extends Phaser.Scene {
 
   /** Troca o gato do jogador local (escolhido no lobby). */
   setPlayerCharacter(id: CatId): void {
-    this.playerChar = getCharacter(id);
-    this.playAnim(this.player, id, "stand");
+    this.player.setCharacter(getCharacter(id));
   }
 
   playAnim(sprite: Phaser.GameObjects.Sprite, id: string, anim: AnimId): void {
-    const key = animKey(id, anim);
-    if (sprite.anims.currentAnim?.key !== key) sprite.play(key);
+    playAnim(sprite, id, anim);
   }
 
   /** Fumacinha de 3 quadros na posição (x, y). */
   puff(x: number, y: number): void {
-    const p = this.add.sprite(Math.round(x), Math.round(y), "puff", 0).setDepth(9999);
-    p.play("puff");
-    p.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => p.destroy());
+    puff(this, x, y);
   }
 
   makeLabel(text: string, color: string): Phaser.GameObjects.Text {
-    return this.label(text, color);
+    return makeLabel(this, text, color);
   }
+}
 
-  private label(text: string, color: string): Phaser.GameObjects.Text {
-    return this.add
-      .text(0, 0, text, { fontFamily: "VT323", fontSize: "16px", color, stroke: "#0b0a14", strokeThickness: 3, resolution: 4 })
-      .setOrigin(0.5, 1)
-      .setDepth(10000);
-  }
+/** Foco num campo de texto: o Espaço é dele, não do salto. */
+export function isTyping(): boolean {
+  const el = document.activeElement as HTMLElement | null;
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+}
 
-  private applyZoom(): void {
-    const { width, height } = this.scale.gameSize;
-    const zoom = Phaser.Math.Clamp(Math.floor(Math.min(width / 480, height / 320)), 2, 4);
-    this.cameras.main.setZoom(zoom);
-  }
-
-  private createTextures(): void {
-    if (this.textures.exists("ground")) return;
-    const ground = this.textures.createCanvas("ground", WORLD_W, WORLD_H)!;
-    drawGround(ground.getContext());
-    ground.refresh();
-
-    for (const def of Object.values(PROPS)) {
-      const t = this.textures.createCanvas(def.key, def.w, def.h)!;
-      def.draw(t.getContext());
-      t.refresh();
-    }
-
-    const glow = this.textures.createCanvas("glow", 120, 120)!;
-    drawGlow(glow.getContext(), 120);
-    glow.refresh();
-
-    const puff = this.textures.createCanvas("puff", PUFF_FRAME * PUFF_FRAMES, PUFF_FRAME)!;
-    drawPuff(puff.getContext());
-    for (let f = 0; f < PUFF_FRAMES; f++) puff.add(f, 0, f * PUFF_FRAME, 0, PUFF_FRAME, PUFF_FRAME);
-    puff.refresh();
-  }
-
-  private createAnims(): void {
-    if (!this.anims.exists("puff")) {
-      this.anims.create({
-        key: "puff",
-        frames: Array.from({ length: PUFF_FRAMES }, (_, f) => ({ key: "puff", frame: f })),
-        frameRate: 10,
-        repeat: 0,
-      });
-    }
-    for (const c of CHARACTERS)
-      for (const a of ANIM_IDS) {
-        const key = animKey(c.id, a);
-        if (this.anims.exists(key)) continue;
-        this.anims.create({
-          key,
-          frames: this.anims.generateFrameNumbers(sheetKey(c.id, a), { start: 0, end: ANIM_FRAMES[a] - 1 }),
-          frameRate: animFps(c.class, a),
-          repeat: isJumpAnim(a) ? 0 : -1,
-        });
-      }
-  }
+/** Um botão clicado antes guarda o foco; sem isso, o Espaço do salto também o apertaria. */
+export function releaseButtonFocus(): void {
+  const el = document.activeElement as HTMLElement | null;
+  if (el?.tagName === "BUTTON") el.blur();
 }

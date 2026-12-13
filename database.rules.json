@@ -88,8 +88,11 @@
           "seq": {
             ".validate": "newData.isNumber()"
           },
+          "z": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 32"
+          },
           "anim": {
-            ".validate": "(newData.val() == 'sit') || (newData.val() == 'stand') || (newData.val() == 'run_right') || (newData.val() == 'run_left') || (newData.val() == 'run_up') || (newData.val() == 'run_down')"
+            ".validate": "(newData.val() == 'sit') || (newData.val() == 'stand') || (newData.val() == 'run_right') || (newData.val() == 'run_left') || (newData.val() == 'run_up') || (newData.val() == 'run_down') || (newData.val() == 'jump_right') || (newData.val() == 'jump_left')"
           },
           "$other": {
             ".validate": false

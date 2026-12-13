@@ -70,4 +70,24 @@ describe("RemoteTrack", () => {
     for (let i = 1; i <= 100; i++) t.push(p(i, i), i * 125);
     expect(t.size).toBeLessThanOrEqual(20);
   });
+
+  it("interpola a altura z do salto", () => {
+    const t = new RemoteTrack();
+    t.push(p(1, 100, { z: 0, anim: "jump_right" }), 1000);
+    t.push(p(2, 100, { z: 16, anim: "jump_right" }), 1100);
+    expect(t.sample(1050 + INTERP_DELAY_MS)!.z).toBeCloseTo(8, 5);
+  });
+
+  it("sem z (versão antiga), fica no chão", () => {
+    const t = new RemoteTrack();
+    t.push(p(1, 100), 1000);
+    expect(t.sample(1000)!.z).toBe(0);
+  });
+
+  it("depois do último ponto, não continua subindo: mantém o z recebido", () => {
+    const t = new RemoteTrack();
+    t.push(p(1, 100, { z: 10, vx: 100 }), 1000);
+    expect(t.sample(1000 + INTERP_DELAY_MS + 100)!.z).toBe(10);
+  });
 });
+

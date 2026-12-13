@@ -5,7 +5,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const CATS = ["chico", "nezuko", "neskau"];
-const ANIMS = ["sit", "stand", "run_right", "run_left", "run_up", "run_down"];
+const ANIMS = ["sit", "stand", "run_right", "run_left", "run_up", "run_down", "jump_right", "jump_left"];
+/** Altura máxima do salto aceita na posição (o pulo mais alto tem 16 px). */
+const MAX_Z = 32;
 
 const or = (...xs) => xs.map((x) => `(${x})`).join(" || ");
 const and = (...xs) => xs.map((x) => `(${x})`).join(" && ");
@@ -149,6 +151,7 @@ const rules = {
           vx: number,
           vy: number,
           seq: number,
+          z: { ".validate": `newData.isNumber() && newData.val() >= 0 && newData.val() <= ${MAX_Z}` },
           anim: { ".validate": oneOf("newData.val()", ANIMS) },
           $other: deny,
         },

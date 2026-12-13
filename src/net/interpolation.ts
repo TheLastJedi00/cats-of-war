@@ -16,6 +16,8 @@ interface Sample extends PosUpdate {
 export interface TrackSample {
   x: number;
   y: number;
+  /** Altura do salto. */
+  z: number;
   anim: AnimId;
 }
 
@@ -46,16 +48,18 @@ export class RemoteTrack {
     if (render >= last.t) {
       const moving = last.vx !== 0 || last.vy !== 0;
       const dt = moving ? Math.min(render - last.t, EXTRAPOLATE_MAX_MS) / 1000 : 0;
-      return { x: last.x + last.vx * dt, y: last.y + last.vy * dt, anim: last.anim };
+      return { x: last.x + last.vx * dt, y: last.y + last.vy * dt, z: last.z ?? 0, anim: last.anim };
     }
-    if (render <= s[0].t) return { x: s[0].x, y: s[0].y, anim: s[0].anim };
+    if (render <= s[0].t) return { x: s[0].x, y: s[0].y, z: s[0].z ?? 0, anim: s[0].anim };
 
     let i = s.length - 1;
     while (i > 0 && s[i - 1].t > render) i--;
     const a = s[i - 1];
     const b = s[i];
-    if (Math.hypot(b.x - a.x, b.y - a.y) > TELEPORT_PX) return { x: b.x, y: b.y, anim: b.anim };
+    if (Math.hypot(b.x - a.x, b.y - a.y) > TELEPORT_PX) return { x: b.x, y: b.y, z: b.z ?? 0, anim: b.anim };
     const k = (render - a.t) / (b.t - a.t);
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, anim: k < 1 ? a.anim : b.anim };
+    const za = a.z ?? 0;
+    const zb = b.z ?? 0;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: za + (zb - za) * k, anim: k < 1 ? a.anim : b.anim };
   }
 }

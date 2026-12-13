@@ -7,7 +7,7 @@ import { toRoomSummary } from "./RtdbMatchService";
 function toPos(v: Record<string, unknown> | null): PosUpdate | null {
   if (!v) return null;
   const anim = ANIM_IDS.includes(v.anim as AnimId) ? (v.anim as AnimId) : "stand";
-  return { x: Number(v.x), y: Number(v.y), vx: Number(v.vx), vy: Number(v.vy), anim, seq: Number(v.seq) };
+  return { x: Number(v.x), y: Number(v.y), vx: Number(v.vx), vy: Number(v.vy), z: Number(v.z) || 0, anim, seq: Number(v.seq) };
 }
 
 /** RoomChannel no Realtime Database: rooms/{id}, roomPlayers/{id} e roomPos/{id}. */
@@ -74,6 +74,7 @@ export class RtdbRoomChannel implements RoomChannel {
       y: Math.round(pos.y * 10) / 10,
       vx: Math.round(pos.vx),
       vy: Math.round(pos.vy),
+      z: Math.min(32, Math.max(0, Math.round((pos.z ?? 0) * 10) / 10)),
       anim: pos.anim,
       seq: pos.seq,
     });
