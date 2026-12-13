@@ -1325,3 +1325,36 @@ body:has(#app[data-route="training"]) {
 .is-og .ledge-cats {
   display: none;
 }
+
+/* ---------- Guia de instalação no iOS (spec 012) ---------- */
+.install-guide {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  text-align: left;
+}
+.install-guide b {
+  font-weight: normal;
+  color: var(--color-gold);
+}
+.install-guide__share {
+  display: inline-block;
+  width: 14px;
+  height: 18px;
+  vertical-align: -2px;
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) 6px 0 / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 4px 2px / 6px 2px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 0 7px / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 12px 7px / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 0 16px / 14px 2px no-repeat;
+}
+.install-guide__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.menu__item[hidden] {
+  display: none;
+}
