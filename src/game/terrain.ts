@@ -142,9 +142,9 @@ export class Terrain {
       return "moved";
     }
     if (!this.inBounds(nx, ny) || this.higherAt(nx, ny, b.level)) return "blocked";
+    const dir = { x: nx - b.x, y: ny - b.y };
     b.x = nx;
     b.y = ny;
-    const dir = { x: nx - b.x, y: ny - b.y };
     return this.settle(b, who, dir) ? "fell" : "moved";
   }
 
