@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, type NetSfxId } from "../audio/sounds";
+import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import { getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
 import { CAT_SPAWNS, furniture, ROACH_ENTRIES, TILE, type Point } from "../data/house";
@@ -173,8 +173,8 @@ export class MatchScene extends TrainingScene {
     if (this.myChinelo && r instanceof NetRoach) r.crush(999, now);
   }
 
-  protected override onAttackSfx(id: NetSfxId): void {
-    playSfx(id);
+  protected override onAttackSfx(id: NetSfxId, transpose = 0): void {
+    playSfx(id, { transpose });
     this.md.match.sendSfx(id, this.t());
   }
 
@@ -258,7 +258,8 @@ export class MatchScene extends TrainingScene {
       m.onScore((s) => (this.score = s)),
       m.onBites((b) => this.onBite(b)),
       m.onMess((e) => this.onNetMess(e)),
-      m.onSfx((e) => playSfx(e.s, { gain: REMOTE_SFX_GAIN })),
+      // Golpes dos aliados: mais baixos e um pouco menos prioritários que os do próprio gato.
+      m.onSfx((e) => playSfx(e.s, { gain: REMOTE_SFX_GAIN, priority: 4 })),
       m.onEnded((e) => {
         if (!e || this.ended) return;
         this.ended = true;
@@ -359,7 +360,7 @@ export class MatchScene extends TrainingScene {
       return;
     }
     const atkSfx = mobAttackSoundId("barata", b.kind === "bite" ? "mordida" : "investida");
-    if (atkSfx) playSfx(atkSfx);
+    if (atkSfx) playSfx(atkSfx, { gain: ROACH_SFX_GAIN });
     const knock = b.kind === "charge" && b.dir ? { dir: b.dir, px: b.knockback ?? 0 } : undefined;
     const dmg = this.hurtPlayer(b.base, roach, knock);
     if (b.kind === "charge") this.log(`<b>Investida</b>: ${dmg} de dano.`);

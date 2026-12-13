@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { basicAttackSoundId, mobAttackSoundId, moveSoundId, playSfx, type NetSfxId } from "../audio/sounds";
+import { basicAttackSoundId, HOLD_SOUNDS, mobAttackSoundId, moveSoundId, playSfx, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
+import type { SfxVoice } from "../audio/sfx";
 import type { HitOptions } from "../combat/CatFighter";
 import { lerpRange } from "../combat/formulas";
 import type { CooldownView } from "../combat/recharge";
@@ -231,6 +232,11 @@ export class TrainingScene extends Phaser.Scene {
     const intent = f.use(slot, this.now());
     if (intent.kind === "queued") this.queuedSlot = slot;
     else if (intent.kind === "fire") this.execute(intent.move);
+    else if (intent.kind === "hold") {
+      const id = HOLD_SOUNDS[f.holding?.id ?? ""];
+      this.holdSfx?.stop();
+      this.holdSfx = id ? playSfx(id) : null;
+    }
     else if (intent.kind === "not_ready" && slot === "especial") this.log(`Energia em ${Math.floor(f.energy)}/100.`);
   }
 
@@ -397,6 +403,7 @@ export class TrainingScene extends Phaser.Scene {
     else p.sprite.clearTint();
 
     this.drawHoldBar(now);
+    this.updateHoldSfx();
     this.updatePosts(now, dt);
     this.updateRoaches(now, dt);
     this.updateClouds(now);
@@ -439,9 +446,22 @@ export class TrainingScene extends Phaser.Scene {
 
   // ---------- Golpes ----------
 
-  /** Toca o som do golpe; MatchScene sobrescreve para também sincronizar com aliados. */
-  protected onAttackSfx(id: NetSfxId): void {
-    playSfx(id);
+  /** Som da carga de um golpe de segurar (Barrigada); para quando a carga acaba. */
+  private holdSfx: SfxVoice | null = null;
+  /** Último Arranque, s (o seguido sobe 2 semitons). */
+  private lastArranque = -Infinity;
+
+  /** Toca o som do golpe; MatchScene sobrescreve para também sincronizar com aliados. `transpose` só vale aqui (a rede manda só o som). */
+  protected onAttackSfx(id: NetSfxId, transpose = 0): void {
+    playSfx(id, { transpose });
+  }
+
+  /** Para o som da carga assim que o gato não está mais segurando. */
+  private updateHoldSfx(): void {
+    if (this.holdSfx && !this.player.fighter.holding) {
+      this.holdSfx.stop();
+      this.holdSfx = null;
+    }
   }
 
   private execute(move: Move, held = 0): void {
@@ -459,7 +479,8 @@ export class TrainingScene extends Phaser.Scene {
         const target = nearestInRange(p, targets, move.range as number, alive);
         if (target) p.lookAt(target.x, target.y);
         const { boosted } = f.confirm(move, now);
-        this.onAttackSfx(basicAttackSoundId(f.id, boosted));
+        // A 2ª patada do combo sobe um semitom: o combo soa como sequência.
+        this.onAttackSfx(basicAttackSoundId(f.id, boosted), f.comboStep === 2 ? 1 : 0);
         swipe(this, p.x + p.face.x * 14, p.y - 10 - z + p.face.y * 8, p.face, boosted);
         // Na frente de um item pequeno ou da sapateira, a patada derruba em vez de bater.
         const ev = this.map.props.patada(p.x, p.y, p.face, p.level, now);
@@ -531,6 +552,8 @@ export class TrainingScene extends Phaser.Scene {
         const fromCamo = f.fromCamo(now);
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
+        // Saindo da Camuflagem é sempre crítico: o "ting" entra junto com o corte.
+        if (fromCamo) this.time.delayedCall(260, () => playSfx("atk_critico"));
         puff(this, p.x, p.y - 10);
         const spot = behind(p, target, 14);
         p.teleport(spot.x, spot.y);
@@ -561,7 +584,9 @@ export class TrainingScene extends Phaser.Scene {
           post.flag("reveal", 1.5, this.now());
         });
         f.confirm(move, now);
-        this.onAttackSfx(moveSoundId(move.id));
+        // Duas cargas seguidas: a segunda sai mais aguda.
+        this.onAttackSfx(moveSoundId(move.id), now - this.lastArranque < 1 ? 2 : 0);
+        this.lastArranque = now;
         this.log(`<b>Arranque</b>: ${f.cd.view(move.id, now).charges ?? 0} carga(s) sobrando.`);
         return;
       }
@@ -658,15 +683,15 @@ export class TrainingScene extends Phaser.Scene {
         this.log("Uma barata percebeu você.");
         return;
       case "windup":
-        playSfx(mobAttackSoundId("barata", "investida")!);
+        playSfx(mobAttackSoundId("barata", "investida")!, { gain: ROACH_SFX_GAIN });
         this.log("A barata <b>empinou</b>: vem investida!");
         return;
       case "bite":
-        playSfx(mobAttackSoundId("barata", "mordida")!);
+        playSfx(mobAttackSoundId("barata", "mordida")!, { gain: ROACH_SFX_GAIN });
         this.log(`<b>Mordidinha</b>: ${this.hurtPlayer(e.base, roach)} de dano.`);
         return;
       case "charge_hit":
-        playSfx(mobAttackSoundId("barata", "investida")!);
+        playSfx(mobAttackSoundId("barata", "investida")!, { gain: ROACH_SFX_GAIN });
         this.log(`<b>Investida</b>: ${this.hurtPlayer(e.base, roach, { dir: e.dir, px: e.knockback })} de dano e empurrão.`);
         return;
       case "dodge":

@@ -1187,3 +1187,47 @@ body:has(#app[data-route="training"]) {
   width: 32px;
   height: 32px;
 }
+
+/* ---------- Banco de sons (dev, spec 011) ---------- */
+.sounds {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+}
+.sounds h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  color: var(--color-gold);
+}
+.sounds h2 {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+  margin-bottom: var(--space-2);
+}
+.sounds__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sounds__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-2);
+}
+.sounds__btn {
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  text-align: left;
+}
+.sounds__btn b {
+  font-weight: normal;
+}
+.sounds__btn small {
+  color: var(--color-muted);
+}
