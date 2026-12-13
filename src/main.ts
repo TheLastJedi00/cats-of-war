@@ -12,6 +12,7 @@ import { matchScreen } from "./screens/match";
 import { loginScreen } from "./screens/login";
 import { menuScreen } from "./screens/menu";
 import { playScreen } from "./screens/play";
+import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
 import { mountSkyline } from "./ui/skyline";
 
@@ -24,6 +25,7 @@ const routes: Record<string, Screen> = {
   "/menu": menuScreen,
   "/play": playScreen,
   "/lobby": lobbyScreen,
+  "/training": trainingScreen,
   "/match": matchScreen,
 };
 

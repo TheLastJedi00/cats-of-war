@@ -14,10 +14,11 @@ import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { StatBar } from "../ui/StatBar";
 import { TextField } from "../ui/TextField";
 
-type Mode = "solo" | "multi";
+type Mode = "solo" | "multi" | "training";
 
 export const playScreen: Screen = (root, route) => {
-  const mode: Mode = route.params.get("mode") === "multi" ? "multi" : "solo";
+  const param = route.params.get("mode");
+  const mode: Mode = param === "multi" || param === "training" ? param : "solo";
   let current = selectedCharacter();
   const cleanups: (() => void)[] = [];
 
@@ -80,7 +81,9 @@ export const playScreen: Screen = (root, route) => {
   const actions =
     mode === "solo"
       ? [Button({ label: "Iniciar", onClick: () => navigate("/lobby", { mode: "solo" }) })]
-      : [
+      : mode === "training"
+        ? [Button({ label: "Treinar", onClick: () => navigate("/training") })]
+        : [
           Button({ label: "Buscar partida", onClick: () => openSearch() }),
           createButton(),
           Button({ label: "Entrar com código", variant: "ghost", onClick: () => openJoinByCode() }),
@@ -244,7 +247,7 @@ export const playScreen: Screen = (root, route) => {
         { class: "play__top" },
         Button({ label: "Voltar", variant: "ghost", onClick: () => navigate("/menu") }),
         h("h1", { class: "play__title" }, "Escolha seu gato"),
-        h("span", { class: "play__mode" }, mode === "solo" ? "Solo" : "Multiplayer"),
+        h("span", { class: "play__mode" }, { solo: "Solo", multi: "Multiplayer", training: "Treino" }[mode]),
       ),
       h("div", { class: "play__body" }, group, h("div", { class: "play__side" }, detail, h("div", { class: "play__action" }, ...actions, actionMsg))),
     ),
