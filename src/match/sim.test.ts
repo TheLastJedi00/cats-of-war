@@ -60,7 +60,8 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     sim.apply({ type: "hit", uid: "u1", cat: "nezuko", roach: r.id, dmg: 31 }, H0 + 0.2);
     expect(sim.alive).toBe(0);
     expect(sim.score.killed).toBe(1);
-    expect(sim.score.byCat.nezuko).toMatchObject({ killed: 1, damage: 62 });
+    // O dano que passa do HP que sobrava não conta.
+    expect(sim.score.byCat.nezuko).toMatchObject({ killed: 1, damage: 60 });
     // Golpe atrasado numa barata que já caiu não conta de novo.
     sim.apply({ type: "hit", uid: "u2", cat: "chico", roach: r.id, dmg: 31 }, H0 + 0.3);
     expect(sim.score.killed).toBe(1);
@@ -78,12 +79,14 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     const sim = new MatchSim(PLAN);
     run(sim, 0, H0 + 0.05);
     const [r] = sim.roaches();
-    const near = cat({ uid: "u1", cat: "chico", x: r.x + 60, y: r.y });
-    const far = cat({ uid: "u2", cat: "neskau", x: r.x - 400, y: r.y });
+    // O provocador fica longe, para o lado de dentro da sala; o outro gato fica perto.
+    const dir = r.x < 1024 ? 1 : -1;
+    const near = cat({ uid: "u1", cat: "chico", x: r.x, y: r.y + (r.y < 480 ? 60 : -60) });
+    const far = cat({ uid: "u2", cat: "neskau", x: r.x + dir * 400, y: r.y });
     sim.apply({ type: "status", uid: "u2", cat: "neskau", roach: r.id, status: "taunt", secs: 3 }, H0 + 0.1);
     const x0 = sim.roach(r.id)!.x;
     run(sim, H0 + 0.05, H0 + 1, [near, far]);
-    expect(sim.roach(r.id)!.x).toBeLessThan(x0 - 20);
+    expect((sim.roach(r.id)!.x - x0) * dir).toBeGreaterThan(20);
     sim.apply({ type: "status", uid: "u1", cat: "chico", roach: r.id, status: "stun", secs: 1 }, H0 + 1);
     const x1 = sim.roach(r.id)!.x;
     run(sim, H0 + 1, H0 + 1.5, [near, far]);
@@ -100,13 +103,15 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     const sim = new MatchSim(PLAN);
     run(sim, 0, H0 + 0.05);
     const [r] = sim.roaches();
-    const out = run(sim, H0 + 0.05, H0 + 0.4, [
+    // Quem está a 90 px: ela empina (0,5 s) e investe na direção dele.
+    const dy = r.y < 480 ? 90 : -90;
+    const out = run(sim, H0 + 0.05, H0 + 1.2, [
       cat({ uid: "a", x: r.x + 50, y: r.y, fainted: true }),
       cat({ uid: "b", x: r.x - 50, y: r.y, hidden: true }),
-      cat({ uid: "c", cat: "nezuko", x: r.x, y: r.y + 90 }),
+      cat({ uid: "c", cat: "nezuko", x: r.x, y: r.y + dy }),
     ]);
     expect(out.bites.every((b) => b.to === "c")).toBe(true);
-    expect(sim.roach(r.id)!.y).toBeGreaterThan(r.y + 10);
+    expect((sim.roach(r.id)!.y - r.y) * Math.sign(dy)).toBeGreaterThan(30);
   });
 });
 
@@ -156,7 +161,8 @@ describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
 
   it("ao amanhecer as baratas vão embora e a noite acaba", () => {
     const sim = new MatchSim(PLAN);
-    run(sim, 0, H0 + 0.05);
+    // A 1ª horda se espalha pela sala.
+    run(sim, 0, H0 + 20, []);
     const end = PREP_S + 4 * HOUR_S;
     // Pula direto para o fim da noite: as baratas que faltavam nascem de uma vez.
     run(sim, end - 0.05, end + 0.05, []);
