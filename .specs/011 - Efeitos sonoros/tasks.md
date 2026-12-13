@@ -32,3 +32,15 @@ Uma branch `feat/011-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 4.2 `npm test`, `npm run test:rules`, `npx tsc --noEmit` e `npm run build` sem erros
 - [ ] 4.3 Testar no Chrome (localhost 4200): colisão, salto, salto no sofá, escorregão na poça, queda de itens, copo quebrando, planta caindo e quebrando, TV caindo e quebrando, botão de mudo, todos os ataques no Treino e sincronização de sons entre 2 abas numa partida multiplayer
 - [x] 4.4 Abrir PR de `release/011-efeitos-sonoros` para `main`
+
+## 5. Revisão 1 — som 8-bit estilo Game Boy — `feat/011-chip`
+
+Mesmas regras: branch `feat/011-chip` saindo de `main`, um commit por task, TDD no motor, merge em `release/011-revisao-chip` e PR para `main`.
+
+- [ ] 5.1 Testes do motor de chip em `src/audio/chip.test.ts` (contexto falso): pulso com os 4 duty, tabela de onda, ruído LFSR longo e curto (período e repetição corretos), passos agendados em quadros de 1/60 s, envelope em 16 níveis, arpejo e vibrato, `stop()` cortando a voz, prioridade cortando o som mais velho quando passa de 8 vozes
+- [ ] 5.2 `src/audio/chip.ts`: canais `pulse1`, `pulse2`, `wave`, `noise`, partitura por passos, notas por nome, mixer com passa-baixa e compressor; `SfxEngine` passa a tocar partituras e devolver `stop()`
+- [ ] 5.3 Reescrever as 15 receitas de golpe em `src/audio/sounds.ts` conforme a tabela da revisão (duração 0,22–1,6 s, desenho ligado ao golpe), mais `atk_barrigada_carga`; atualizar `sounds.test.ts` (cobertura 1:1 continua, duração mínima por golpe)
+- [ ] 5.4 Reescrever as 14 receitas de movimento e sala conforme a tabela da revisão
+- [ ] 5.5 Disparos novos nas cenas: carga da Barrigada com `stop()`, 2ª patada um semitom acima, 2ª carga do Arranque mais aguda, Unhada crítica com "ting", baratas em horda com volume 0,6×
+- [ ] 5.6 Página de teste `#/sons` (só em dev): um botão por `SoundId` para ouvir e ajustar cada som sem entrar na partida
+- [ ] 5.7 Release: `npm test`, `npx tsc --noEmit`, `npm run build`; ouvir todos os sons em `#/sons` e no Treino no Chrome; PR com as decisões no topo
