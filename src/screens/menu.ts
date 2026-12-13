@@ -18,6 +18,7 @@ export const menuScreen: Screen = (root) => {
 
   const items: Item[] = [
     { label: "Solo", hint: "Ande pelo lobby sozinho e teste os controles.", action: () => navigate("/play", { mode: "solo" }) },
+    { label: "Treino", hint: "Teste os golpes e o salto nos arranhadores.", action: () => navigate("/play", { mode: "training" }) },
     { label: "Multiplayer", hint: "Busque uma partida com outros gatos.", action: () => navigate("/play", { mode: "multi" }) },
     {
       label: "Sair",
