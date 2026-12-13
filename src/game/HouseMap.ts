@@ -260,6 +260,7 @@ export class HouseMap {
     this.broken = [];
     for (const { f, img } of this.furn.values()) img.setVisible(true).setRotation(0).setPosition(f.id === "planta" ? this.plantImgX : img.x, img.y);
     this.tvImg.setVisible(true).setRotation(0).setY(this.tvImg.getData("y0") ?? this.tvImg.y);
+    this.tvGlow.setVisible(true);
     this.itemImgs.forEach((img) => img.destroy());
     this.itemImgs.clear();
     this.fallingImg.setVisible(false);

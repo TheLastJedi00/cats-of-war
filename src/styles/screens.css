@@ -924,3 +924,14 @@ body:has(#app[data-route="training"]) {
     animation: none;
   }
 }
+
+/* Spec 008: bagunça da rodada no painel do treino */
+.meter--mess .meter__fill {
+  background: #e8423a;
+}
+.training__mess {
+  margin: 0 0 8px;
+  padding-left: 14px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
