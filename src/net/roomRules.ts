@@ -12,11 +12,13 @@ export function leaderUid(room: RoomSummary): string | null {
   return uids.length ? uids.sort()[0] : null;
 }
 
-const allReady = (room: RoomSummary, players: RoomPlayer[]) =>
-  CATS.every((c) => {
-    const uid = room.slots[c];
-    return uid && players.some((p) => p.uid === uid && p.ready);
-  });
+/** Mínimo de jogadores presentes e prontos para iniciar uma partida multiplayer. */
+export const MIN_PLAYERS = 2;
+
+const allReady = (room: RoomSummary, players: RoomPlayer[]) => {
+  const occupied = CATS.map((c) => room.slots[c]).filter((uid): uid is string => !!uid);
+  return occupied.length >= MIN_PLAYERS && occupied.every((uid) => players.some((p) => p.uid === uid && p.ready));
+};
 
 /** O que este cliente deve fazer agora, dado o estado da sala (`now` no relógio do servidor). */
 export function nextRoomAction(room: RoomSummary, players: RoomPlayer[], myUid: string, now: number): RoomAction | null {
