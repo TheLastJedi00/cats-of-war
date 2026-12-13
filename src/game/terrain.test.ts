@@ -166,9 +166,11 @@ describe("Esconder, Sombra e luz", () => {
     expect(s).toMatchObject({ hidden: false, shade: true });
   });
 
-  it("a luz da TV ligada anula o Escondido (embaixo do sofá)", () => {
-    const s = hideState(fresh(), { ...base, tvOn: true, x: 45 * T, y: 6 * T, who: "nezuko" });
-    expect(s).toMatchObject({ hidden: false, lit: true });
+  it("a luz da TV ligada (do rack até a frente do sofá) anula o Escondido e o Sumiço", () => {
+    const t = fresh();
+    expect(hideState(t, { ...base, tvOn: true, x: 45 * T, y: 24 * T, who: "nezuko" })).toMatchObject({ hidden: false, lit: true });
+    expect(hideState(t, { ...base, tvOn: true, invisible: true, x: 45 * T, y: 12 * T, who: "nezuko" })).toMatchObject({ hidden: false, lit: true });
+    expect(hideState(t, { ...base, tvOn: true, x: 45 * T, y: 6 * T, who: "nezuko" }).hidden).toBe(true); // embaixo do sofá fica fora
   });
 
   it("atacar revela por um tempo: escondido, mas não Escondido", () => {
@@ -176,8 +178,8 @@ describe("Esconder, Sombra e luz", () => {
   });
 
   it("a luz não chega no móvel alto", () => {
-    expect(fresh().lit(45 * T, 3.8 * T, 2, true)).toBe(false);
-    expect(fresh().lit(45 * T, 6 * T, 1, true)).toBe(true);
-    expect(fresh().lit(45 * T, 6 * T, 1, false)).toBe(false);
+    expect(fresh().lit(45 * T, 12 * T, 2, true)).toBe(false);
+    expect(fresh().lit(45 * T, 23 * T, 1, true)).toBe(true);
+    expect(fresh().lit(45 * T, 23 * T, 1, false)).toBe(false);
   });
 });
