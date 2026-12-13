@@ -937,5 +937,21 @@ body:has(#app[data-route="training"]) {
 }
 .training__roaches {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
+}
+.training__roaches > p {
+  grid-column: 1 / -1;
+}
+.training__roaches .btn {
+  padding-inline: 4px;
+}
+.training__mess {
+  columns: 2;
+  column-gap: var(--space-3);
+}
+/* O painel cresceu com as baratas e a bagunça: não cobre o registro embaixo. */
+.training__panel {
+  max-height: calc(100% - 140px);
+  overflow-y: auto;
 }
