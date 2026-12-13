@@ -20,6 +20,17 @@ describe("authGuard", () => {
     expect(authGuard("/login", "unverified")).toBeNull();
   });
 
+  it("sessão do Firebase sem e-mail confirmado não entra no jogo", () => {
+    for (const path of ["/menu", "/play", "/lobby", "/match"]) {
+      expect(authGuard(path, "unverified")).toBe("/verify");
+    }
+  });
+
+  it("partida pronta exige sessão confirmada", () => {
+    expect(authGuard("/match", "anon")).toBe("/login");
+    expect(authGuard("/match", "verified")).toBeNull();
+  });
+
   it("sessão confirmada: login e verify levam ao menu", () => {
     expect(authGuard("/login", "verified")).toBe("/menu");
     expect(authGuard("/verify", "verified")).toBe("/menu");

@@ -1,0 +1,33 @@
+import type { AnimId } from "../data/characters";
+import type { CatId, RoomSummary } from "./MatchService";
+
+export interface RoomPlayer {
+  uid: string;
+  name: string;
+  character: CatId;
+  ready: boolean;
+  joinedAt: number;
+}
+
+/** Posição publicada por um jogador. `seq` cresce a cada envio. */
+export interface PosUpdate {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  anim: AnimId;
+  seq: number;
+}
+
+/** Canal de uma sala: estado, integrantes e posições em tempo real. */
+export interface RoomChannel {
+  readonly roomId: string;
+  /** Resumo da sala (null se ela deixou de existir). */
+  onRoom(cb: (room: RoomSummary | null) => void): () => void;
+  /** Integrantes. Lista vazia se o jogador perdeu acesso (saiu ou caiu). */
+  onPlayers(cb: (players: RoomPlayer[]) => void): () => void;
+  /** Posições dos outros jogadores (a própria não volta). `null` = o jogador saiu. */
+  onPosition(cb: (uid: string, pos: PosUpdate | null) => void): () => void;
+  sendPosition(pos: PosUpdate): Promise<void>;
+  close(): void;
+}

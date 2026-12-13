@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Regras do Firestore (spec 003). O que não está aqui fica fechado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validName(name) {
+      return name is string && name.size() >= 3 && name.size() <= 16;
+    }
+
+    function validCharacter(c) {
+      return c == null || c in ['chico', 'nezuko', 'neskau'];
+    }
+
+    // Perfil do jogador. Criado no cadastro, antes de confirmar o e-mail.
+    match /users/{uid} {
+      allow read: if signedInAs(uid);
+
+      allow create: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'lastCharacter'])
+        && request.resource.data.keys().hasAll(['displayName', 'createdAt'])
+        && validName(request.resource.data.displayName)
+        && request.resource.data.createdAt == request.time
+        && validCharacter(request.resource.data.get('lastCharacter', null));
+
+      allow update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'lastCharacter'])
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validName(request.resource.data.displayName)
+        && validCharacter(request.resource.data.get('lastCharacter', null));
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,93 @@
+import { onChildAdded, onChildChanged, onChildRemoved, onValue, ref, set, type Database } from "firebase/database";
+import { ANIM_IDS, type AnimId } from "../data/characters";
+import { isCat } from "./MatchService";
+import type { PosUpdate, RoomChannel, RoomPlayer } from "./RoomChannel";
+import { toRoomSummary } from "./RtdbMatchService";
+
+function toPos(v: Record<string, unknown> | null): PosUpdate | null {
+  if (!v) return null;
+  const anim = ANIM_IDS.includes(v.anim as AnimId) ? (v.anim as AnimId) : "stand";
+  return { x: Number(v.x), y: Number(v.y), vx: Number(v.vx), vy: Number(v.vy), anim, seq: Number(v.seq) };
+}
+
+/** RoomChannel no Realtime Database: rooms/{id}, roomPlayers/{id} e roomPos/{id}. */
+export class RtdbRoomChannel implements RoomChannel {
+  private unsubs: (() => void)[] = [];
+
+  constructor(
+    private readonly db: Database,
+    readonly roomId: string,
+    private readonly myUid: string,
+  ) {}
+
+  onRoom(cb: Parameters<RoomChannel["onRoom"]>[0]): () => void {
+    return this.track(
+      onValue(
+        ref(this.db, `rooms/${this.roomId}`),
+        (snap) => cb(toRoomSummary(this.roomId, snap.val())),
+        () => cb(null),
+      ),
+    );
+  }
+
+  onPlayers(cb: Parameters<RoomChannel["onPlayers"]>[0]): () => void {
+    return this.track(
+      onValue(
+        ref(this.db, `roomPlayers/${this.roomId}`),
+        (snap) => {
+          const players: RoomPlayer[] = [];
+          snap.forEach((child) => {
+            const v = child.val() as Record<string, unknown>;
+            if (!isCat(v.character)) return;
+            players.push({
+              uid: child.key!,
+              name: String(v.name ?? ""),
+              character: v.character,
+              ready: v.ready === true,
+              joinedAt: Number(v.joinedAt ?? 0),
+            });
+          });
+          cb(players.sort((a, b) => a.joinedAt - b.joinedAt));
+        },
+        // Sem permissão = o jogador não está mais na sala.
+        () => cb([]),
+      ),
+    );
+  }
+
+  onPosition(cb: Parameters<RoomChannel["onPosition"]>[0]): () => void {
+    const posRef = ref(this.db, `roomPos/${this.roomId}`);
+    const emit = (key: string | null, v: unknown) => {
+      if (key && key !== this.myUid) cb(key, toPos(v as Record<string, unknown> | null));
+    };
+    const offs = [
+      onChildAdded(posRef, (s) => emit(s.key, s.val()), () => {}),
+      onChildChanged(posRef, (s) => emit(s.key, s.val()), () => {}),
+      onChildRemoved(posRef, (s) => emit(s.key, null), () => {}),
+    ];
+    return this.track(() => offs.forEach((off) => off()));
+  }
+
+  async sendPosition(pos: PosUpdate): Promise<void> {
+    await set(ref(this.db, `roomPos/${this.roomId}/${this.myUid}`), {
+      x: Math.round(pos.x * 10) / 10,
+      y: Math.round(pos.y * 10) / 10,
+      vx: Math.round(pos.vx),
+      vy: Math.round(pos.vy),
+      anim: pos.anim,
+      seq: pos.seq,
+    });
+  }
+
+  close(): void {
+    this.unsubs.splice(0).forEach((off) => off());
+  }
+
+  private track(off: () => void): () => void {
+    this.unsubs.push(off);
+    return () => {
+      off();
+      this.unsubs = this.unsubs.filter((o) => o !== off);
+    };
+  }
+}

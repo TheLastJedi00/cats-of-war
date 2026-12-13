@@ -8,6 +8,7 @@ import { authGuard } from "./auth/guard";
 import { parseHash, Router, type Screen } from "./router";
 import { callbackScreen } from "./screens/callback";
 import { lobbyScreen } from "./screens/lobby";
+import { matchScreen } from "./screens/match";
 import { loginScreen } from "./screens/login";
 import { menuScreen } from "./screens/menu";
 import { playScreen } from "./screens/play";
@@ -23,6 +24,7 @@ const routes: Record<string, Screen> = {
   "/menu": menuScreen,
   "/play": playScreen,
   "/lobby": lobbyScreen,
+  "/match": matchScreen,
 };
 
 if (import.meta.env.DEV) {

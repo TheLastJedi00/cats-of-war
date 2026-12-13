@@ -7,16 +7,20 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4200",
-    "test": "vitest run"
+    "test": "vitest run",
+    "emulators": "node scripts/emulators.mjs",
+    "test:rules": "node scripts/test-rules.mjs",
+    "rules:build": "node scripts/build-database-rules.mjs"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "jsdom": "^31.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "firebase": "13.5.0",
     "phaser": "^4.3.0"
   }
 }
