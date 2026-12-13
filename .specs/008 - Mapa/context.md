@@ -23,6 +23,8 @@ Depende das specs 005 (salto e golpes), 007 (barata) e 003 (lobby em tempo real)
 - **Bater no rack derruba a TV:** a TV fica no fundo do rack, longe demais para ser alcançada pela frente; o golpe físico que pega o rack inteiro já serve.
 - **No Lobby a sala fica sempre arrumada:** valem andar, subir, esconder, a porta, a TV e o sol (pelo relógio do servidor). A bagunça vale no Treino e, depois, na partida. O estado da bagunça é uma lista de eventos, pronta para ir pela rede na spec da partida.
 - **Baratas:** um botão por entrada no Treino (até 3 vivas). O bueiro sai.
+- **Arte gerada em tempo de execução** (implementação): o `houseArt.ts` roda o mesmo `scripts/sprites/house.js` do preview, em vez de exportar PNGs para `public/assets/map/`. Uma fonte só para o jogo e o preview.
+- **Patada na sapateira** precisa estar colada nela (alcance de 26 px a partir da lateral).
 - **Colisão por altura em código próprio** (`terrain.ts`), no lugar dos grupos `low`/`high` de física da praça.
 
 ## Planta e tamanho
@@ -196,7 +198,7 @@ Porta, TV e sol são **funções do tempo** (`houseEvents.ts`). No Lobby usam o 
 - Vista de cima em 3/4, como a praça: o pé fica no chão e cada móvel é um bloco (tampo subido `z` px + frente de `z` px), com sombra.
 - **Paleta:** piso branco-lilás (`#f3f0f8`) com rejunte claro; parede lilás com rodapé branco; madeira (mesa, cadeiras com assento rosa, sapateira, rack); sofá azul-petróleo; toca de carpete bege com caminha rosa; planta verde em jarro de barro.
 - **Estados quebrados:** cadeira de lado, planta deitada com torrão, TV de cara no chão com o pé solto; copo deitado, controle aberto com pilhas, chinelo azul com tira amarela.
-- O gerador fica em `scripts/sprites/house.js` (o rascunho é o [house.js](./house.js) desta pasta). O `export-sprites.mjs` passa a exportar para `public/assets/map/`: `sala.png` (chão e paredes), um PNG por móvel, `tv.png`, `porta.png`, os estados quebrados (`cadeira_tombada_<lado>.png`, `planta_caida_<lado>.png`, `tv_caida.png`) e os itens (`copo.png`, `copo_caido.png`, `controle.png`, `controle_caido.png`, `chinelo.png`). Cacos, terra e pegadas são pintados em código na camada de sujeira.
+- O gerador fica em `scripts/sprites/house.js` (o rascunho é o [house.js](./house.js) desta pasta). ~~O `export-sprites.mjs` passa a exportar para `public/assets/map/`~~ (mudou: a arte é gerada em tempo de execução por `src/game/houseArt.ts`): `sala.png` (chão e paredes), um PNG por móvel, `tv.png`, `porta.png`, os estados quebrados (`cadeira_tombada_<lado>.png`, `planta_caida_<lado>.png`, `tv_caida.png`) e os itens (`copo.png`, `copo_caido.png`, `controle.png`, `controle_caido.png`, `chinelo.png`). Cacos, terra e pegadas são pintados em código na camada de sujeira.
 
 ## Treino na sala
 
@@ -233,13 +235,13 @@ scripts/sprites/house.js                    # gerador da arte da sala
 
 ## Entregáveis
 
-- [ ] `house.json` com a planta, alturas, zonas, itens, tombáveis, perigos e pesos da bagunça
-- [ ] Arte da sala exportada (chão, paredes, móveis, TV, porta, estados quebrados e itens)
-- [ ] Sala no Lobby e no Treino, no lugar da praça
-- [ ] Subir, descer e esconder-se nos móveis, com testes
-- [ ] Itens pequenos caindo ao passar e ficando no chão até o fim da rodada
-- [ ] Cadeiras, jarro e TV tombando com golpes físicos, com cacos, terra, água e faíscas
-- [ ] Medidor de bagunça e `Nova rodada` no Treino
-- [ ] Porta, TV e sol por relógio, iguais para todos no Lobby
-- [ ] Baratas entrando pela porta, janela e cozinha, reagindo aos móveis e à bagunça
-- [ ] Arranhão vermelho (e 3ª patada azul) visíveis no piso branco
+- [x] `house.json` com a planta, alturas, zonas, itens, tombáveis, perigos e pesos da bagunça
+- [x] Arte da sala gerada em tempo de execução (chão, paredes, móveis, TV, porta, estados quebrados e itens)
+- [x] Sala no Lobby e no Treino, no lugar da praça
+- [x] Subir, descer e esconder-se nos móveis, com testes
+- [x] Itens pequenos caindo ao passar e ficando no chão até o fim da rodada
+- [x] Cadeiras, jarro e TV tombando com golpes físicos, com cacos, terra, água e faíscas
+- [x] Medidor de bagunça e `Nova rodada` no Treino
+- [x] Porta, TV e sol por relógio, iguais para todos no Lobby (teste com 2 contas ao mesmo tempo ainda pendente)
+- [x] Baratas entrando pela porta, janela e cozinha, reagindo aos móveis e à bagunça
+- [x] Arranhão vermelho (e 3ª patada azul) visíveis no piso branco
