@@ -5,6 +5,8 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   email_invalid: "E-mail inválido. Confira se digitou certo.",
   email_not_confirmed: "Confirme seu e-mail para entrar. Enviamos o link quando você criou a conta.",
   user_already_exists: "Já existe uma conta com esse e-mail. Entre com ela ou use outro e-mail.",
+  username_taken: "Esse username já está em uso.",
+  username_invalid: "Use de 3 a 16 caracteres: letras, números e _, sem espaços.",
   weak_password: "Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.",
   rate_limited: "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.",
   network: "Sem conexão com o servidor. Verifique sua internet e tente de novo.",
@@ -24,6 +26,8 @@ const BY_PROVIDER_CODE: Record<string, AuthErrorCode> = {
   "auth/too-many-requests": "rate_limited",
   "auth/network-request-failed": "network",
   email_not_confirmed: "email_not_confirmed",
+  username_taken: "username_taken",
+  username_invalid: "username_invalid",
 };
 
 export function authMessage(code: AuthErrorCode): string {
