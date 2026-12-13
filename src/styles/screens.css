@@ -1097,3 +1097,88 @@ body:has(#app[data-route="training"]) {
 @media (prefers-reduced-motion: reduce) {
   .night__warn-secs { animation: none; }
 }
+
+/* ---------- Resultado da noite (spec 009) ---------- */
+.result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(11 10 20 / 0.72);
+  overflow-y: auto;
+}
+.result__card {
+  width: min(100%, 620px);
+  padding: var(--space-5) var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+}
+.result__dawn {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.result__stars {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 48px;
+  line-height: 1;
+  color: var(--color-line);
+}
+.result__stars .is-on {
+  color: var(--color-gold);
+}
+.result__title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  font-weight: normal;
+  color: var(--color-gold);
+}
+.result__score {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-6);
+  width: min(100%, 340px);
+  margin: 0;
+  font-size: var(--text-md);
+  text-align: left;
+}
+.result__score dd {
+  margin: 0;
+  text-align: right;
+}
+.result__total {
+  padding-top: var(--space-1);
+  border-top: 2px solid var(--color-line);
+  color: var(--color-gold);
+}
+.result__cats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.result__cats th {
+  font-weight: normal;
+  color: var(--color-muted);
+  padding: 0 var(--space-1);
+}
+.result__cats td {
+  padding: 2px var(--space-1);
+}
+.result__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+}
+.result__who b {
+  font-weight: normal;
+  color: var(--color-ink);
+}
+.result__who canvas,
+.result__who img {
+  width: 32px;
+  height: 32px;
+}

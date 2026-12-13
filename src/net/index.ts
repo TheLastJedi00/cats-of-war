@@ -24,3 +24,13 @@ import { serverNow } from "./serverTime";
 /** Horário do servidor (ms), para a contagem começar junto em todas as abas. */
 export const serverTime = (): number => (firebase ? serverNow(firebase.database) : Date.now());
 export { countdownLabel, leaderUid, nextRoomAction, type RoomAction } from "./roomRules";
+
+import type { MatchChannel } from "./MatchChannel";
+import { RtdbMatchChannel } from "./RtdbMatchChannel";
+
+/** Canal da partida (spec 009) para o jogador logado, ou null sem Firebase/sessão. `clock` é o tempo da partida em s. */
+export function openMatch(roomId: string, clock: () => number): MatchChannel | null {
+  const uid = firebase?.auth.currentUser?.uid;
+  return firebase && uid ? new RtdbMatchChannel(firebase.database, roomId, uid, clock) : null;
+}
+export type { MatchChannel } from "./MatchChannel";
