@@ -2,7 +2,7 @@ import { auth } from "../auth";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
-import { CATS, isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
+import { CATS, countdownLabel, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
 import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -86,9 +86,62 @@ export const lobbyScreen: Screen = async (root, route) => {
       ),
     Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit }),
   );
+  let room: RoomSummary | null = null;
+  let players: RoomPlayer[] = [];
+
   // ---------- Ações da sala ----------
   const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
-  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat) : null;
+  const readyBtn = Button({ label: "Pronto", onClick: () => void toggleReady() });
+  const readyLabel = readyBtn.querySelector(".btn__label")!;
+  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat, readyBtn) : null;
+  const countdown = h("div", { class: "countdown", "aria-live": "assertive", hidden: "" },
+    h("p", { class: "countdown__title" }, "A partida vai começar"),
+    h("p", { class: "countdown__num" }, ""),
+  );
+  const countdownNum = countdown.querySelector(".countdown__num")!;
+  if (joined) lobby.append(countdown);
+
+  const amReady = () => !!players.find((p) => p.uid === myUid)?.ready;
+  async function toggleReady(): Promise<void> {
+    if (!joined || !match) return;
+    readyBtn.disabled = true;
+    try {
+      await match.setReady(joined.roomId, !amReady());
+    } catch {
+      /* o estado volta pelo canal; nada a fazer */
+    } finally {
+      readyBtn.disabled = false;
+    }
+  }
+
+  /** Atualiza botões e contagem; o líder escreve as mudanças de estado da sala. */
+  let acting = false;
+  let leaving = false;
+  function tick(): void {
+    if (!joined || !match || !myUid || !room || leaving) return;
+    const ready = amReady();
+    readyLabel.textContent = ready ? "Cancelar Pronto" : "Pronto";
+    readyBtn.classList.toggle("btn--primary", !ready);
+    readyBtn.classList.toggle("btn--secondary", ready);
+    const starting = room.status === "starting" && room.startsAt !== undefined;
+    changeCat.disabled = starting;
+    countdown.hidden = !starting;
+    if (starting) countdownNum.textContent = countdownLabel(room.startsAt!, serverTime());
+
+    const action = nextRoomAction(room, players, myUid, serverTime());
+    if (!action || acting) return;
+    if (action === "goToMatch") {
+      leaving = true;
+      keepRoom = true; // a tela de partida continua na sala
+      navigate("/match", { room: joined.roomId, cat: joined.character });
+      return;
+    }
+    acting = true;
+    const id = joined.roomId;
+    const run = action === "start" ? match.startCountdown(id) : action === "cancel" ? match.cancelCountdown(id) : match.markStarted(id);
+    run.catch(() => {}).finally(() => (acting = false));
+  }
+  const ticker = joined ? window.setInterval(tick, 100) : 0;
   lobby.append(hud, hint, ...(actions ? [actions] : []));
 
   function openPicker(): void {
@@ -124,15 +177,15 @@ export const lobbyScreen: Screen = async (root, route) => {
   const overlayCleanups: (() => void)[] = [];
 
   // Estado da sala alimenta o painel.
-  let room: RoomSummary | null = null;
-  let players: RoomPlayer[] = [];
   channel?.onRoom((r) => {
     room = r;
     roomPanel?.update(room, players);
+    tick();
   });
   channel?.onPlayers((ps) => {
     players = ps;
     roomPanel?.update(room, players);
+    tick();
   });
 
   // Caiu e o servidor liberou a vaga (rede instável, aba suspensa): oferece voltar.
@@ -162,6 +215,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 5000);
 
   const cleanup = () => {
+    clearInterval(ticker);
     overlayCleanups.splice(0).forEach((fn) => fn());
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
