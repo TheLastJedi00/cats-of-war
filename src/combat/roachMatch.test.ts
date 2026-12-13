@@ -28,10 +28,16 @@ const roamer = (roam: () => { x: number; y: number }) => new RoachAI(MOB, ENTRY,
 
 describe("barata na partida: passeio pela sala inteira", () => {
   it("sem gato, anda até um ponto longe da entrada e depois escolhe outro", () => {
-    const ai = roamer(points({ x: 700, y: 100 }, { x: 700, y: 500 }));
-    run(ai, 0, 10);
-    expect(Math.hypot(ai.x - 700, ai.y - 100)).toBeLessThan(10);
-    run(ai, 10, 8);
+    const ai = roamer(points({ x: 500, y: 100 }, { x: 500, y: 500 }));
+    let closest = Infinity;
+    let now = 0;
+    for (let i = 0; i < 9 / DT; i++) {
+      now += DT;
+      ai.step(now, DT, FAR, OPEN_WORLD);
+      closest = Math.min(closest, Math.hypot(ai.x - 500, ai.y - 100));
+    }
+    expect(closest).toBeLessThan(4);
+    run(ai, now, 7);
     expect(ai.y).toBeGreaterThan(400);
   });
 
