@@ -955,3 +955,145 @@ body:has(#app[data-route="training"]) {
   max-height: calc(100% - 140px);
   overflow-y: auto;
 }
+
+/* ---------- Partida: uma noite na sala (spec 009) ---------- */
+.night .lobby__hud {
+  align-items: flex-start;
+}
+.night__top {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  pointer-events: none;
+}
+.night__time {
+  display: grid;
+  justify-items: center;
+}
+.night__clock {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  color: var(--color-gold);
+}
+.night__phase,
+.night__label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.night__stat {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+.night__stat > :last-child {
+  font-size: var(--text-md);
+  font-weight: normal;
+}
+.night__points {
+  color: var(--color-gold);
+}
+.night__warn {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-5);
+  background: rgb(11 10 20 / 0.88);
+  box-shadow: 0 0 0 2px var(--color-danger);
+  pointer-events: none;
+  text-align: center;
+}
+.night__warn[hidden] {
+  display: none;
+}
+.night__warn-title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-danger);
+}
+.night__warn-text {
+  font-size: var(--text-md);
+}
+.night__warn-secs {
+  font-family: var(--font-display);
+  font-size: var(--text-d-md);
+  font-weight: normal;
+  color: var(--color-gold);
+  animation: night-tick 1s steps(2) infinite;
+}
+@keyframes night-tick {
+  50% { color: var(--color-ink); }
+}
+.night__panel {
+  position: absolute;
+  right: var(--space-4);
+  top: 120px;
+  width: 250px;
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+.night__hordes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.night__horde {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-size: var(--text-sm);
+  line-height: 1.05;
+  color: var(--color-muted);
+}
+.night__horde b {
+  font-weight: normal;
+  color: var(--color-ink);
+}
+.night__horde i {
+  font-style: normal;
+  font-size: 16px;
+}
+.night__horde.is-on {
+  color: var(--color-ink);
+}
+.night__horde.is-on i {
+  color: var(--color-danger);
+}
+.night__horde.is-done {
+  opacity: 0.55;
+}
+.night__faint {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-3) var(--space-5);
+  background: rgb(11 10 20 / 0.88);
+  box-shadow: 0 0 0 2px var(--color-line);
+  font-size: var(--text-lg);
+  color: var(--color-danger);
+  pointer-events: none;
+}
+.night__faint[hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .night__panel { display: none; }
+  .night__top { top: auto; bottom: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night__warn-secs { animation: none; }
+}
