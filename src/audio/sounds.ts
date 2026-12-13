@@ -1,285 +1,253 @@
 import type { FighterId } from "../data/moves";
-import { sfx, type SfxRecipe, type TriggerOptions } from "./sfx";
+import { soundFrames, type ChipSound, type Step } from "./chip";
+import { sfx, type PlayOptions, type SfxVoice } from "./sfx";
 
-interface SoundDef {
-  recipe: SfxRecipe;
+/**
+ * Catálogo de sons (spec 011, revisão 1): partituras do chip 8-bit no estilo Game Boy.
+ * Cada passo é [nota, volume 0–15, quadros de 1/60 s, nota final, volume final].
+ * O som conta o golpe: o miado do Miado Trovão mia, a Barrigada carrega, a Unhada teleporta.
+ */
+interface SoundDef extends ChipSound {
   cooldownMs?: number;
-  durationMs?: number;
 }
 
+/** Prioridades (maior corta menor quando faltam vozes). */
+const P = { move: 1, mob: 2, room: 3, attack: 5 } as const;
+
+/** n repetições de uma sequência de passos. */
+const rep = (n: number, steps: Step[]): Step[] => Array.from({ length: n }, () => steps).flat();
+const hz = (note: number, semis: number) => note * 2 ** (semis / 12);
+
 const RECIPES = {
-  // --- Movimento, colisão e ambiente ---
+  // ---------- Movimento, colisão e ambiente ----------
   collision: {
+    priority: P.move,
     cooldownMs: 250,
-    durationMs: 110,
-    recipe: (b) => {
-      b.tone({ type: "triangle", freq: 130, toFreq: 52, dur: 0.09, vol: 0.55 });
-      b.noise({ dur: 0.06, vol: 0.25, filter: "lowpass", freq: 380 });
-    },
+    noise: { steps: [[6000, 12, 2], [4000, 8, 2], [3000, 4, 3, undefined, 0]] },
+    pulse1: { duty: 0.5, vol: 0.6, steps: [["E2", 8, 4, "C2", 0]] },
   },
   jump: {
+    priority: P.move,
     cooldownMs: 80,
-    durationMs: 150,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 210, toFreq: 520, dur: 0.13, vol: 0.32 });
-      b.tone({ type: "triangle", freq: 260, toFreq: 600, dur: 0.11, delay: 0.02, vol: 0.22 });
-    },
+    pulse1: { duty: 0.5, steps: [["C4", 12, 12, "C6", 4]] },
+    pulse2: { duty: 0.25, delay: 2, vol: 0.5, steps: [["G4", 9, 12, "G6", 0]] },
   },
   jump_bounce: {
+    priority: P.move,
     cooldownMs: 100,
-    durationMs: 260,
-    recipe: (b) => {
-      b.tone({ type: "sine", freq: 180, toFreq: 560, dur: 0.11, vol: 0.48 });
-      b.tone({ type: "sine", freq: 520, toFreq: 300, dur: 0.07, delay: 0.1, vol: 0.35 });
-      b.tone({ type: "sine", freq: 300, toFreq: 720, dur: 0.09, delay: 0.16, vol: 0.3 });
-    },
+    pulse1: { duty: 0.25, vibrato: { depth: 0.6, rate: 14 }, steps: [["C4", 13, 8, "G5", 11], ["G5", 11, 6, "D5", 9], ["D5", 9, 8, "A5", 6], ["A5", 6, 8, "F5", 0]] },
+    wave: { table: "tri", steps: [["C3", 10, 10, "G3", 4], ["G3", 4, 10, "C3", 0]] },
   },
   land: {
+    priority: P.move,
     cooldownMs: 80,
-    durationMs: 100,
-    recipe: (b) => {
-      b.tone({ type: "triangle", freq: 145, toFreq: 68, dur: 0.08, vol: 0.4 });
-      b.noise({ dur: 0.05, vol: 0.18, filter: "lowpass", freq: 500 });
-    },
+    noise: { steps: [[5000, 10, 2], [3500, 6, 4, undefined, 0]] },
+    wave: { table: "hollow", steps: [["A1", 8, 5, "F1", 0]] },
   },
   slip: {
+    priority: P.move,
     cooldownMs: 260,
-    durationMs: 260,
-    recipe: (b) => {
-      b.tone({ type: "sine", freq: 640, toFreq: 230, dur: 0.14, vol: 0.4 });
-      b.tone({ type: "sine", freq: 230, toFreq: 510, dur: 0.11, delay: 0.12, vol: 0.32 });
-      b.noise({ dur: 0.12, delay: 0.04, vol: 0.22, filter: "bandpass", freq: 1400, toFreq: 650, q: 1.8 });
-    },
+    pulse1: { duty: 0.125, vibrato: { depth: 0.5, rate: 10 }, steps: [["C5", 12, 10, "C6", 10], ["C6", 10, 14, "F4", 0]] },
+    pulse2: { duty: 0.5, delay: 4, vol: 0.4, steps: [["G4", 8, 10, "G5", 6], ["G5", 6, 10, "C4", 0]] },
+    noise: { delay: 14, steps: [[40000, 10, 6], [25000, 7, 16, 9000, 0]] },
   },
 
-  // --- Itens caindo e móveis quebrando ---
+  // ---------- Itens caindo e móveis quebrando ----------
   item_fall: {
+    priority: P.room,
     cooldownMs: 60,
-    durationMs: 240,
-    recipe: (b) => {
-      b.tone({ type: "triangle", freq: 540, toFreq: 190, dur: 0.22, vol: 0.32 });
-    },
+    pulse1: { duty: 0.125, steps: [["C6", 11, 27, "C4", 2]] },
+    pulse2: { duty: 0.25, delay: 3, vol: 0.5, steps: [["C6", 8, 24, "C4", 0]] },
   },
   remote_click: {
+    priority: P.room,
     cooldownMs: 80,
-    durationMs: 90,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 1150, toFreq: 680, dur: 0.045, vol: 0.34 });
-      b.noise({ dur: 0.035, vol: 0.3, filter: "highpass", freq: 1800 });
-    },
+    pulse1: { duty: 0.25, steps: [["C6", 12, 1], [null, 0, 2], ["G6", 10, 1], [null, 0, 1], ["E6", 8, 5, "E6", 0]] },
+    noise: { mode: "short", steps: [[80000, 9, 1], [null, 0, 2], [90000, 7, 1]] },
   },
   slipper_hit: {
+    priority: P.room,
     cooldownMs: 70,
-    durationMs: 140,
-    recipe: (b) => {
-      b.tone({ type: "triangle", freq: 230, toFreq: 75, dur: 0.1, vol: 0.52 });
-      b.noise({ dur: 0.08, vol: 0.38, filter: "bandpass", freq: 720, q: 1.2 });
-    },
+    noise: { steps: [[14000, 15, 2], [9000, 12, 4], [6000, 8, 12, 4000, 0]] },
+    pulse1: { duty: 0.5, steps: [["A2", 12, 5, "D2", 0]] },
   },
   chair_fall: {
+    priority: P.room,
     cooldownMs: 120,
-    durationMs: 260,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 155, toFreq: 48, dur: 0.18, vol: 0.55 });
-      b.noise({ dur: 0.2, vol: 0.42, filter: "lowpass", freq: 620, toFreq: 180 });
-      b.tone({ type: "triangle", freq: 110, toFreq: 52, dur: 0.1, delay: 0.12, vol: 0.35 });
-    },
+    pulse1: { duty: 0.125, vol: 0.6, steps: [["F3", 7, 6, "C3", 0]] },
+    wave: { table: "hollow", delay: 4, steps: [["D2", 14, 6, "A1", 4], [null, 0, 8], ["E2", 11, 5, "B1", 2], [null, 0, 6], ["D2", 7, 5, "A1", 0]] },
+    noise: { delay: 4, steps: [[9000, 13, 4, 6000, 4], [null, 0, 10], [8000, 9, 3, 6000, 0], [null, 0, 8], [7000, 6, 3, 5000, 0]] },
   },
   glass_break: {
+    priority: P.room,
     cooldownMs: 80,
-    durationMs: 360,
-    recipe: (b) => {
-      b.noise({ dur: 0.22, vol: 0.48, filter: "highpass", freq: 2400 });
-      b.tone({ type: "triangle", freq: 2350, toFreq: 1650, dur: 0.07, vol: 0.3 });
-      b.tone({ type: "triangle", freq: 3150, toFreq: 2100, dur: 0.08, delay: 0.04, vol: 0.28 });
-      b.tone({ type: "triangle", freq: 1820, toFreq: 1180, dur: 0.09, delay: 0.09, vol: 0.24 });
-      // Respingo d'água logo após o estilhaço
-      b.noise({ dur: 0.2, delay: 0.08, vol: 0.3, filter: "bandpass", freq: 1400, toFreq: 480, q: 1.4 });
-    },
+    noise: { steps: [[90000, 15, 3], [60000, 12, 4], [45000, 9, 10, 20000, 5], [16000, 7, 16, 9000, 0]] },
+    pulse1: { duty: 0.125, arp: [0, 7, 12, 19], steps: [["E7", 10, 6], ["C7", 8, 6], ["A6", 6, 10, "A6", 0]] },
+    pulse2: { duty: 0.25, delay: 5, arp: [0, 12, 5], steps: [["G7", 8, 5], ["D7", 6, 9, "D7", 0]] },
   },
   plant_fall: {
+    priority: P.room,
     cooldownMs: 120,
-    durationMs: 240,
-    recipe: (b) => {
-      b.noise({ dur: 0.22, vol: 0.32, filter: "bandpass", freq: 950, toFreq: 420, q: 1.3 });
-      b.tone({ type: "triangle", freq: 200, toFreq: 105, dur: 0.2, vol: 0.35 });
-    },
+    noise: { steps: [[30000, 5, 12, 15000, 9], [15000, 9, 14, 8000, 2]] },
+    pulse1: { duty: 0.5, vibrato: { depth: 0.3, rate: 5 }, steps: [["A4", 10, 36, "A2", 2]] },
   },
   plant_break: {
+    priority: P.room,
     cooldownMs: 120,
-    durationMs: 380,
-    recipe: (b) => {
-      // Barro/cerâmica espatifando + terra espalhando
-      b.tone({ type: "triangle", freq: 135, toFreq: 46, dur: 0.18, vol: 0.58 });
-      b.noise({ dur: 0.26, vol: 0.5, filter: "bandpass", freq: 1650, toFreq: 460, q: 1.1 });
-      b.tone({ type: "square", freq: 780, toFreq: 310, dur: 0.07, delay: 0.03, vol: 0.25 });
-      b.tone({ type: "square", freq: 540, toFreq: 210, dur: 0.08, delay: 0.08, vol: 0.22 });
-      b.noise({ dur: 0.18, delay: 0.12, vol: 0.28, filter: "lowpass", freq: 520 });
-    },
+    noise: { steps: [[20000, 15, 4], [12000, 13, 6], [8000, 10, 16, 5000, 4], [30000, 6, 20, 40000, 0]] },
+    wave: { table: "growl", steps: [["C2", 15, 4, "G1", 10], ["G1", 10, 12, "D1", 0]] },
+    pulse1: { duty: 0.125, delay: 3, arp: [0, 5, 12], steps: [["C6", 10, 4], ["G5", 8, 4], ["E5", 6, 8, "E5", 0]] },
   },
   tv_fall: {
+    priority: P.room,
     cooldownMs: 120,
-    durationMs: 280,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 170, toFreq: 62, dur: 0.25, vol: 0.45 });
-      b.noise({ dur: 0.2, vol: 0.26, filter: "lowpass", freq: 500 });
-    },
+    pulse1: { duty: 0.5, steps: [["E4", 12, 42, "E2", 6]] },
+    wave: { table: "saw", steps: [["E2", 8, 42, "E1", 3]] },
+    noise: { mode: "short", delay: 6, steps: [[50000, 3, 36, 70000, 12]] },
   },
   tv_break: {
+    priority: P.room,
     cooldownMs: 120,
-    durationMs: 460,
-    recipe: (b) => {
-      // Impacto pesado + tela estourando + faísca elétrica
-      b.tone({ type: "sawtooth", freq: 115, toFreq: 36, dur: 0.26, vol: 0.65 });
-      b.noise({ dur: 0.28, vol: 0.55, filter: "highpass", freq: 1900 });
-      b.tone({ type: "triangle", freq: 2400, toFreq: 1200, dur: 0.09, delay: 0.04, vol: 0.28 });
-      b.tone({ type: "square", freq: 920, toFreq: 1850, dur: 0.06, delay: 0.14, vol: 0.28 });
-      b.tone({ type: "sawtooth", freq: 1650, toFreq: 620, dur: 0.1, delay: 0.2, vol: 0.24 });
-      b.noise({ dur: 0.12, delay: 0.16, vol: 0.3, filter: "bandpass", freq: 3200, q: 3 });
-    },
+    noise: { steps: [[20000, 15, 4], [10000, 14, 8], [7000, 11, 22, 4000, 3], [30000, 4, 20, 50000, 0]] },
+    wave: { table: "growl", steps: [["C2", 15, 6, "F1", 8], ["F1", 8, 22, "C1", 0]] },
+    pulse2: { duty: 0.125, delay: 8, arp: [0, 13, 5, 18, 2, 11], steps: [["C6", 8, 30, "C6", 2]] },
+    pulse1: { duty: 0.25, delay: 30, steps: [["B6", 10, 50, "B3", 0]] },
   },
 
-  // --- Ataques dedicados: básico e 3ª patada por classe ---
+  // ---------- Golpes: Patada e 3ª patada de cada gato ----------
   atk_patada: {
+    priority: P.attack,
     cooldownMs: 60,
-    durationMs: 110,
-    recipe: (b) => {
-      b.tone({ type: "triangle", freq: 350, toFreq: 165, dur: 0.08, vol: 0.42 });
-      b.noise({ dur: 0.06, vol: 0.28, filter: "bandpass", freq: 1400, q: 1.5 });
-    },
+    pulse1: { duty: 0.125, steps: [["A5", 12, 4, "D5", 8], ["D5", 8, 9, "A4", 0]] },
+    noise: { delay: 3, steps: [[25000, 12, 2], [15000, 7, 5, undefined, 0]] },
   },
   atk_patada_chico: {
+    priority: P.attack,
     cooldownMs: 80,
-    durationMs: 180,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 175, toFreq: 52, dur: 0.15, vol: 0.56 });
-      b.tone({ type: "sine", freq: 110, toFreq: 42, dur: 0.16, vol: 0.5 });
-      b.noise({ dur: 0.09, vol: 0.34, filter: "lowpass", freq: 480 });
-    },
+    pulse1: { duty: 0.5, steps: [["E4", 11, 5, "A3", 6]] },
+    wave: { table: "growl", delay: 4, steps: [["C2", 15, 6, "G1", 10], ["G1", 12, 14, "D1", 0]] },
+    noise: { delay: 4, steps: [[12000, 15, 3], [7000, 12, 6], [4500, 8, 16, 3000, 0]] },
   },
   atk_patada_nezuko: {
+    priority: P.attack,
     cooldownMs: 80,
-    durationMs: 170,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 1020, toFreq: 270, dur: 0.12, vol: 0.4 });
-      b.noise({ dur: 0.11, vol: 0.36, filter: "highpass", freq: 2200 });
-    },
+    noise: { mode: "short", steps: [[160000, 14, 3, 90000, 10], [null, 0, 3], [150000, 13, 3, 80000, 9], [null, 0, 3], [140000, 12, 5, 70000, 0]] },
+    pulse1: { duty: 0.125, steps: [["E7", 10, 2, "A6", 6], [null, 0, 4], ["D7", 9, 2, "G6", 5], [null, 0, 4], ["C7", 8, 4, "F6", 0]] },
+    pulse2: { duty: 0.25, delay: 16, steps: [["A5", 6, 9, "E5", 0]] },
   },
   atk_patada_neskau: {
+    priority: P.attack,
     cooldownMs: 80,
-    durationMs: 160,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 860, toFreq: 1380, dur: 0.06, vol: 0.36 });
-      b.tone({ type: "square", freq: 1320, toFreq: 540, dur: 0.08, delay: 0.055, vol: 0.32 });
-      b.noise({ dur: 0.06, delay: 0.02, vol: 0.24, filter: "bandpass", freq: 2800, q: 2.5 });
-    },
+    pulse1: { duty: 0.25, arp: [0, 12, 24, 12], steps: [["E5", 13, 16, "E5", 5], ["E5", 5, 8, "E5", 0]] },
+    pulse2: { duty: 0.125, steps: [["B6", 8, 14, "E5", 0]] },
+    noise: { mode: "short", steps: [[60000, 10, 2], [null, 0, 2], [90000, 9, 2], [null, 0, 3], [70000, 8, 2], [null, 0, 3], [100000, 6, 4, undefined, 0]] },
   },
 
-  // --- Ataques dedicados: Chico (Tank) ---
+  // ---------- Golpes: Chico ----------
+  atk_barrigada_carga: {
+    priority: P.attack,
+    pulse1: { duty: [0.5, 0.25, 0.25], vibrato: { depth: 0.3, rate: 12 }, steps: [["C3", 8, 30, "G4", 12], ["G4", 12, 18, "C6", 14], ["C6", 13, 24]] },
+    pulse2: { duty: 0.125, arp: [0, 7], vol: 0.6, steps: [["C4", 4, 30, "G5", 8], ["G5", 8, 18, "C7", 10], ["C7", 10, 24]] },
+  },
   atk_barrigada: {
+    priority: P.attack,
     cooldownMs: 120,
-    durationMs: 280,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 120, toFreq: 225, dur: 0.09, vol: 0.45 });
-      b.tone({ type: "sawtooth", freq: 210, toFreq: 54, dur: 0.19, delay: 0.08, vol: 0.6 });
-      b.noise({ dur: 0.16, delay: 0.07, vol: 0.4, filter: "lowpass", freq: 520 });
-    },
+    pulse1: { duty: 0.5, steps: [["C3", 12, 3], ["E3", 12, 3], ["C3", 12, 3], ["E3", 12, 3], ["G3", 13, 4], ["C4", 8, 10, "C3", 0]] },
+    wave: { table: "growl", delay: 14, steps: [["C2", 15, 6, "F1", 12], ["F1", 11, 18, "C1", 0]] },
+    noise: { delay: 14, steps: [[10000, 15, 4], [6000, 12, 8], [4000, 8, 12, 2500, 0]] },
   },
   atk_miado_trovao: {
+    priority: P.attack,
     cooldownMs: 150,
-    durationMs: 420,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 260, toFreq: 92, dur: 0.28, vol: 0.52 });
-      b.noise({ dur: 0.3, delay: 0.04, vol: 0.42, filter: "lowpass", freq: 900, toFreq: 240 });
-      b.tone({ type: "triangle", freq: 440, toFreq: 660, dur: 0.18, delay: 0.16, vol: 0.3 });
-    },
+    // "Miaaau": sobe, segura com vibrato e cai; o canal de onda dobra uma oitava abaixo.
+    pulse1: { duty: [0.25, 0.5, 0.5], vibrato: { depth: 0.4, rate: 7, delay: 8 }, steps: [["C4", 10, 6, "G4", 13], ["G4", 13, 18, "E4", 11], ["E4", 11, 16, "C4", 0]] },
+    wave: { table: "growl", steps: [["C3", 9, 6, "G3", 11], ["G3", 11, 18, "E3", 9], ["E3", 9, 16, "C3", 0]] },
+    // Trovão rolando.
+    noise: { delay: 14, steps: [[6000, 12, 6], [4000, 14, 10], [3000, 11, 14, 2000, 6], [2500, 6, 14, 1800, 0]] },
+    // "Ding" do escudo.
+    pulse2: { duty: 0.125, delay: 56, arp: [0, 12], steps: [["E6", 11, 4], ["E6", 9, 18, "E6", 0]] },
   },
   atk_muralha_de_pelos: {
+    priority: P.attack,
     cooldownMs: 150,
-    durationMs: 360,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 190, toFreq: 380, dur: 0.18, vol: 0.4 });
-      b.tone({ type: "triangle", freq: 285, toFreq: 570, dur: 0.22, delay: 0.08, vol: 0.38 });
-      b.noise({ dur: 0.18, vol: 0.28, filter: "bandpass", freq: 1100, toFreq: 2200, q: 2 });
-    },
+    // Pelo arrepiando e duas vozes que se fecham numa quinta firme.
+    noise: { mode: "short", steps: [[20000, 6, 24, 90000, 12], [90000, 6, 12, 90000, 0]] },
+    pulse1: { duty: 0.25, steps: [["C3", 9, 20, "G4", 12], ["G4", 13, 20], ["G4", 12, 20, "G4", 0]] },
+    pulse2: { duty: 0.25, steps: [["C3", 9, 20, "D5", 12], ["D5", 13, 20], ["D5", 12, 20, "D5", 0]] },
+    wave: { table: "saw", delay: 20, steps: [["G2", 12, 40, "G2", 0]] },
   },
 
-  // --- Ataques dedicados: Nezuko (Stealth) ---
+  // ---------- Golpes: Nezuko ----------
   atk_sumico: {
+    priority: P.attack,
     cooldownMs: 120,
-    durationMs: 260,
-    recipe: (b) => {
-      b.noise({ dur: 0.22, vol: 0.38, filter: "bandpass", freq: 1500, toFreq: 320, q: 1.5 });
-      b.tone({ type: "sine", freq: 420, toFreq: 190, dur: 0.18, vol: 0.3 });
-    },
+    noise: { steps: [[50000, 14, 3], [30000, 11, 6, 15000, 6], [12000, 6, 14, 8000, 0]] },
+    // Some afinando: duty 50% → 12,5% e o volume caindo em degraus até zero.
+    pulse1: { duty: [0.5, 0.25, 0.125], vibrato: { depth: 0.3, rate: 9 }, steps: [["G5", 11, 12, "D5", 9], ["D5", 9, 12, "G4", 5], ["G4", 5, 24, "C4", 0]] },
   },
   atk_unhada_na_sombra: {
+    priority: P.attack,
     cooldownMs: 120,
-    durationMs: 280,
-    recipe: (b) => {
-      b.tone({ type: "sine", freq: 580, toFreq: 180, dur: 0.08, vol: 0.32 });
-      b.tone({ type: "sawtooth", freq: 1450, toFreq: 320, dur: 0.15, delay: 0.07, vol: 0.48 });
-      b.noise({ dur: 0.12, delay: 0.07, vol: 0.42, filter: "highpass", freq: 2600 });
-    },
+    // Warp (arpejo desce-sobe) → 3 quadros de silêncio → corte.
+    pulse1: { duty: 0.25, arp: [0, 12, 7, 19], steps: [["C5", 10, 6, "C4", 8], ["C4", 8, 6, "C6", 8], [null, 0, 3], ["A6", 14, 3, "E5", 10], ["E5", 10, 22, "A4", 0]] },
+    noise: { mode: "short", delay: 15, steps: [[150000, 15, 3], [110000, 12, 4, 60000, 7], [60000, 7, 10, 40000, 0]] },
+    pulse2: { duty: 0.125, delay: 15, steps: [["E7", 10, 3, "A5", 4], ["A5", 4, 8, "E5", 0]] },
+  },
+  atk_critico: {
+    priority: P.attack,
+    pulse1: { duty: 0.125, vibrato: { depth: 0.2, rate: 12 }, steps: [["E7", 12, 3], ["B7", 11, 26, "B7", 0]] },
+    pulse2: { duty: 0.25, delay: 3, steps: [["E7", 7, 26, "E7", 0]] },
   },
   atk_tempestade_de_pelos: {
+    priority: P.attack,
     cooldownMs: 150,
-    durationMs: 420,
-    recipe: (b) => {
-      b.noise({ dur: 0.38, vol: 0.44, filter: "bandpass", freq: 520, toFreq: 2100, q: 1.8 });
-      b.tone({ type: "triangle", freq: 310, toFreq: 540, dur: 0.18, vol: 0.3 });
-      b.tone({ type: "triangle", freq: 540, toFreq: 250, dur: 0.2, delay: 0.17, vol: 0.28 });
-    },
+    // Redemoinho: o "pitch" do ruído sobe e desce; dois pulsos com vibrato largo alternando.
+    noise: { steps: [[20000, 6, 10, 60000, 12], [60000, 12, 10, 20000, 9], [20000, 9, 10, 70000, 13], [70000, 13, 10, 25000, 10], [25000, 10, 10, 60000, 12], [60000, 12, 10, 20000, 8], [20000, 8, 15, 40000, 0]] },
+    pulse1: { duty: 0.125, vibrato: { depth: 2, rate: 4 }, steps: [["E5", 8, 40], ["E5", 9, 35, "E5", 0]] },
+    pulse2: { duty: 0.25, delay: 8, vibrato: { depth: 2, rate: 4 }, steps: [["B4", 6, 40], ["B4", 7, 30, "B4", 0]] },
+    wave: { table: "tri", steps: [["E2", 6, 75, "E2", 0]] },
   },
 
-  // --- Ataques dedicados: Neskau (Speedster) ---
+  // ---------- Golpes: Neskau ----------
   atk_arranque: {
+    priority: P.attack,
     cooldownMs: 80,
-    durationMs: 200,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 420, toFreq: 1220, dur: 0.14, vol: 0.38 });
-      b.noise({ dur: 0.14, vol: 0.3, filter: "highpass", freq: 1800 });
-    },
+    pulse1: { duty: 0.25, steps: [["C4", 12, 10, "C6", 13], ["C6", 13, 4], ["C6", 8, 16, "G5", 0]] },
+    pulse2: { duty: 0.125, delay: 2, steps: [["C5", 6, 10, "C7", 8], ["C7", 8, 6, "C7", 0]] },
+    noise: { steps: [[40000, 8, 8, 150000, 14], [150000, 14, 4], [150000, 3, 2]] },
   },
   atk_miau_miau_miau: {
+    priority: P.attack,
     cooldownMs: 120,
-    durationMs: 420,
-    recipe: (b) => {
-      const freqs = [560, 680, 620, 760, 880];
-      freqs.forEach((f, i) => {
-        b.tone({ type: "square", freq: f, toFreq: f * 0.58, dur: 0.055, delay: i * 0.075, vol: 0.3 });
-      });
-    },
+    // Cinco "mi-au" subindo de tom, um por patada (0,12 s cada).
+    pulse1: { duty: 0.25, steps: [0, 1, 2, 3, 4].flatMap((i): Step[] => [[hz(659, 2 * i), 12, 3, hz(988, 2 * i), 12], [hz(988, 2 * i), 12, 3, hz(659, 2 * i), 4], [null, 0, 1]]) },
+    pulse2: { duty: 0.125, vol: 0.4, delay: 1, steps: [0, 1, 2, 3, 4].flatMap((i): Step[] => [[hz(1318, 2 * i), 8, 5, hz(988, 2 * i), 0], [null, 0, 2]]) },
+    noise: { mode: "short", steps: rep(5, [[90000, 10, 2], [null, 0, 5]]) },
   },
   atk_tres_da_manha: {
+    priority: P.attack,
     cooldownMs: 150,
-    durationMs: 440,
-    recipe: (b) => {
-      const notes = [523, 659, 784, 1046];
-      notes.forEach((f, i) => {
-        b.tone({ type: "square", freq: f, toFreq: f * 1.06, dur: 0.095, delay: i * 0.075, vol: 0.34 });
-      });
-      b.tone({ type: "triangle", freq: 1046, toFreq: 1568, dur: 0.14, delay: 0.28, vol: 0.32 });
-    },
+    // Fanfarra hiperativa: arpejo de Dó maior por 2 oitavas, trinado e eco (o rastro).
+    pulse1: { duty: 0.25, steps: [["C5", 13, 5], ["E5", 13, 5], ["G5", 13, 5], ["C6", 13, 5], ["E6", 13, 5], ["G6", 13, 5], ["C7", 13, 5], ...rep(4, [["C7", 12, 3], ["D7", 12, 3]] as Step[]), ["C7", 12, 24, "C7", 0]] },
+    pulse2: { duty: 0.5, delay: 3, vol: 0.5, steps: [["C5", 10, 5], ["E5", 10, 5], ["G5", 10, 5], ["C6", 10, 5], ["E6", 10, 5], ["G6", 10, 5], ["C7", 10, 5], ...rep(4, [["C7", 9, 3], ["D7", 9, 3]] as Step[]), ["C7", 9, 24, "C7", 0]] },
+    wave: { table: "tri", steps: [["C3", 12, 6], [null, 0, 2], ["C3", 12, 6], [null, 0, 2], ["G2", 12, 6], [null, 0, 2], ["C3", 12, 6], [null, 0, 2], ["E3", 12, 6], [null, 0, 2], ["G3", 12, 6], [null, 0, 2], ["C4", 12, 30, "C4", 0]] },
+    noise: { mode: "short", steps: rep(9, [[100000, 6, 2], [null, 0, 6]]) },
   },
 
-  // --- Ataques dedicados: Barata (Mob) ---
+  // ---------- Golpes: Barata ----------
   atk_barata_mordida: {
-    cooldownMs: 90,
-    durationMs: 110,
-    recipe: (b) => {
-      b.tone({ type: "square", freq: 680, toFreq: 210, dur: 0.06, vol: 0.36 });
-      b.noise({ dur: 0.05, vol: 0.32, filter: "bandpass", freq: 2100, q: 2.2 });
-    },
+    priority: P.mob,
+    cooldownMs: 120,
+    noise: { mode: "short", steps: [[70000, 13, 2], [null, 0, 3], [80000, 12, 2], [null, 0, 1], [60000, 6, 5, undefined, 0]] },
+    pulse1: { duty: 0.125, steps: [["D6", 9, 2], [null, 0, 3], ["F6", 8, 2], [null, 0, 1], ["D6", 4, 5, "A5", 0]] },
   },
   atk_barata_investida: {
+    priority: P.mob,
     cooldownMs: 120,
-    durationMs: 240,
-    recipe: (b) => {
-      b.tone({ type: "sawtooth", freq: 310, toFreq: 600, dur: 0.09, vol: 0.34 });
-      b.tone({ type: "sawtooth", freq: 580, toFreq: 230, dur: 0.13, delay: 0.08, vol: 0.36 });
-      b.noise({ dur: 0.18, vol: 0.24, filter: "bandpass", freq: 1600, toFreq: 900, q: 2.5 });
-    },
+    // "Bzzz" das asas subindo e a batida no fim.
+    pulse1: { duty: 0.125, arp: [0, 1], steps: [["A3", 8, 24, "A4", 12]] },
+    pulse2: { duty: 0.25, arp: [1, 0], vol: 0.6, steps: [["A3", 6, 24, "A4", 9]] },
+    noise: { delay: 24, steps: [[15000, 14, 3], [9000, 9, 7, 6000, 0]] },
   },
 } satisfies Record<string, SoundDef>;
 
@@ -320,6 +288,11 @@ export const MOVE_SOUNDS: Record<string, NetSfxId> = {
   "tres-da-manha": "atk_tres_da_manha",
 };
 
+/** Som que toca enquanto o golpe de segurar carrega (só local). */
+export const HOLD_SOUNDS: Record<string, SoundId> = {
+  barrigada: "atk_barrigada_carga",
+};
+
 /** Som da 3ª patada potencializada de cada personagem. */
 export const BOOSTED_PATADA_SOUNDS: Record<FighterId, NetSfxId> = {
   chico: "atk_patada_chico",
@@ -347,15 +320,20 @@ export function mobAttackSoundId(mobId: string, attackId: string): SoundId | nul
 
 /** Volume atenuado usado para sons sincronizados de outros jogadores. */
 export const REMOTE_SFX_GAIN = 0.65;
+/** Volume dos sons das baratas (são muitas na horda). */
+export const ROACH_SFX_GAIN = 0.6;
 
-/** Toca um efeito sonoro do catálogo. */
-export function playSfx(id: SoundId, opts: Pick<TriggerOptions, "gain" | "cooldownMs"> = {}): boolean {
-  const def = RECIPES[id];
-  return sfx.trigger(id, def.recipe, {
-    cooldownMs: opts.cooldownMs ?? def.cooldownMs,
-    durationMs: def.durationMs,
-    gain: opts.gain,
-  });
+/** Duração de um som, s. */
+export function soundDuration(id: SoundId): number {
+  return soundFrames(RECIPES[id]) / 60;
+}
+
+/** Toca um efeito sonoro do catálogo. Devolve a voz (para `stop()`) ou null. */
+export function playSfx(id: SoundId, opts: Pick<PlayOptions, "gain" | "cooldownMs" | "transpose" | "priority"> = {}): SfxVoice | null {
+  const def: SoundDef = RECIPES[id];
+  return sfx.play(id, def, { ...opts, cooldownMs: opts.cooldownMs ?? def.cooldownMs });
 }
 
 export const ALL_SOUND_IDS = Object.keys(RECIPES) as SoundId[];
+/** Só para os testes conferirem as partituras. */
+export const RECIPES_FOR_TEST: Record<string, SoundDef> = RECIPES;

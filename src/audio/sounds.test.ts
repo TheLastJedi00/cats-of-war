@@ -11,6 +11,7 @@ import {
   MOVE_SOUNDS,
   moveSoundId,
   NET_SFX_IDS,
+  soundDuration,
   type SoundId,
 } from "./sounds";
 
@@ -57,6 +58,34 @@ describe("catálogo de sons (Spec 011)", () => {
   it("todos os NET_SFX_IDS existem no catálogo principal", () => {
     for (const id of NET_SFX_IDS) {
       expect(ALL_SOUND_IDS).toContain(id);
+    }
+  });
+
+  it("golpes duram o suficiente para contar o golpe (revisão 1): patada ≥ 0,2 s, os outros ≥ 0,35 s, nada passa de 1,7 s", () => {
+    expect(soundDuration("atk_patada")).toBeGreaterThanOrEqual(0.2);
+    const heavy = [...Object.values(MOVE_SOUNDS), ...Object.values(BOOSTED_PATADA_SOUNDS), "atk_barata_investida"] as SoundId[];
+    for (const id of heavy) expect(soundDuration(id), id).toBeGreaterThanOrEqual(0.35);
+    for (const id of ALL_SOUND_IDS) expect(soundDuration(id), id).toBeLessThanOrEqual(1.7);
+    expect(soundDuration("atk_miado_trovao")).toBeGreaterThanOrEqual(1.2);
+    expect(soundDuration("atk_tres_da_manha")).toBeGreaterThanOrEqual(1.4);
+  });
+
+  it("todas as partituras são válidas para o chip (notas conhecidas, volume 0–15, quadros inteiros)", async () => {
+    const { renderChannel, CHANNELS } = await import("./chip");
+    const { RECIPES_FOR_TEST } = await import("./sounds");
+    for (const [id, def] of Object.entries(RECIPES_FOR_TEST)) {
+      let any = false;
+      for (const c of CHANNELS) {
+        const ch = def[c];
+        if (!ch) continue;
+        any = true;
+        for (const [, vol, frames, , volTo] of ch.steps) {
+          expect(Number.isInteger(frames) && frames > 0, `${id}.${c} quadros`).toBe(true);
+          expect(vol >= 0 && vol <= 15 && (volTo === undefined || (volTo >= 0 && volTo <= 15)), `${id}.${c} volume`).toBe(true);
+        }
+        expect(() => renderChannel(ch), `${id}.${c}`).not.toThrow();
+      }
+      expect(any, id).toBe(true);
     }
   });
 });
