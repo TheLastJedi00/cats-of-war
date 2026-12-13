@@ -11,6 +11,7 @@ import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
 import { Overlay } from "../ui/Overlay";
+import { SoundToggle } from "../ui/SoundToggle";
 import { selectCharacter } from "../game/selection";
 import { CatPicker, RoomPanel } from "./lobbyRoom";
 
@@ -73,6 +74,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   const hint = h("p", { class: "lobby__hint" }, "WASD ou setas andam, Espaço salta. Esc volta ao menu.");
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
+  const sound = SoundToggle();
   const hud = h(
     "div",
     { class: "lobby__hud" },
@@ -84,7 +86,7 @@ export const lobbyScreen: Screen = async (root, route) => {
         h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
         h("p", { class: "lobby__mode" }, "Solo"),
       ),
-    Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit }),
+    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
@@ -248,6 +250,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   game.scene.add("lobby", LobbyScene, true, { characterId: char.id, playerName, net, clock: serverTime, onReady: () => loading.remove() });
 
   return () => {
+    sound.destroy();
     cleanup();
     game.destroy(true);
   };
