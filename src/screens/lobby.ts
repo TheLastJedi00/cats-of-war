@@ -2,14 +2,17 @@ import { auth } from "../auth";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
-import { isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel } from "../net";
-import { navigate, type Screen } from "../router";
+import { CATS, countdownLabel, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
+import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
+import { Overlay } from "../ui/Overlay";
+import { selectCharacter } from "../game/selection";
+import { CatPicker, RoomPanel } from "./lobbyRoom";
 
 export const lobbyScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
@@ -68,23 +71,125 @@ export const lobbyScreen: Screen = async (root, route) => {
   // ---------- HUD ----------
   const exit = () => navigate("/menu");
   const hint = h("p", { class: "lobby__hint" }, "Use WASD ou as setas para andar. Esc volta ao menu.");
+  const myUid = auth?.user()?.id;
+  const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const hud = h(
     "div",
     { class: "lobby__hud" },
-    h(
-      "div",
-      { class: "lobby__who panel" },
-      h("p", { class: "lobby__player" }, playerName),
-      h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
-      h("p", { class: "lobby__mode" }, joined ? `Sala ${joined.code}` : "Solo"),
-    ),
+    roomPanel?.el ??
+      h(
+        "div",
+        { class: "lobby__who panel" },
+        h("p", { class: "lobby__player" }, playerName),
+        h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
+        h("p", { class: "lobby__mode" }, "Solo"),
+      ),
     Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit }),
   );
-  lobby.append(hud, hint);
+  let room: RoomSummary | null = null;
+  let players: RoomPlayer[] = [];
+
+  // ---------- Ações da sala ----------
+  const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
+  const readyBtn = Button({ label: "Pronto", onClick: () => void toggleReady() });
+  const readyLabel = readyBtn.querySelector(".btn__label")!;
+  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat, readyBtn) : null;
+  const countdown = h("div", { class: "countdown", "aria-live": "assertive", hidden: "" },
+    h("p", { class: "countdown__title" }, "A partida vai começar"),
+    h("p", { class: "countdown__num" }, ""),
+  );
+  const countdownNum = countdown.querySelector(".countdown__num")!;
+  if (joined) lobby.append(countdown);
+
+  const amReady = () => !!players.find((p) => p.uid === myUid)?.ready;
+  async function toggleReady(): Promise<void> {
+    if (!joined || !match) return;
+    readyBtn.disabled = true;
+    try {
+      await match.setReady(joined.roomId, !amReady());
+    } catch {
+      /* o estado volta pelo canal; nada a fazer */
+    } finally {
+      readyBtn.disabled = false;
+    }
+  }
+
+  /** Atualiza botões e contagem; o líder escreve as mudanças de estado da sala. */
+  let acting = false;
+  let leaving = false;
+  function tick(): void {
+    if (!joined || !match || !myUid || !room || leaving) return;
+    const ready = amReady();
+    readyLabel.textContent = ready ? "Cancelar Pronto" : "Pronto";
+    readyBtn.classList.toggle("btn--primary", !ready);
+    readyBtn.classList.toggle("btn--secondary", ready);
+    const starting = room.status === "starting" && room.startsAt !== undefined;
+    changeCat.disabled = starting;
+    countdown.hidden = !starting;
+    if (starting) countdownNum.textContent = countdownLabel(room.startsAt!, serverTime());
+
+    const action = nextRoomAction(room, players, myUid, serverTime());
+    if (!action || acting) return;
+    if (action === "goToMatch") {
+      leaving = true;
+      keepRoom = true; // a tela de partida continua na sala
+      navigate("/match", { room: joined.roomId, cat: joined.character });
+      return;
+    }
+    acting = true;
+    const id = joined.roomId;
+    const run = action === "start" ? match.startCountdown(id) : action === "cancel" ? match.cancelCountdown(id) : match.markStarted(id);
+    run.catch(() => {}).finally(() => (acting = false));
+  }
+  const ticker = joined ? window.setInterval(tick, 100) : 0;
+  lobby.append(hud, hint, ...(actions ? [actions] : []));
+
+  function openPicker(): void {
+    if (!joined || !match || !myUid) return;
+    const service = match;
+    const taken = CATS.filter((c) => room?.slots[c] && room.slots[c] !== myUid);
+    const picker = CatPicker(
+      {
+        current: joined.character,
+        taken,
+        onPick: async (id) => {
+          try {
+            joined = await service.changeCharacter(joined!, id);
+            selectCharacter(id);
+            // A URL guarda o gato desta aba (volta com ele ao recarregar).
+            history.replaceState(null, "", buildHash("/lobby", { mode: "multi", room: joined.roomId, cat: id }));
+            return null;
+          } catch (e) {
+            return e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown");
+          }
+        },
+      },
+      () => close(),
+    );
+    const overlay = Overlay("Trocar gato", picker.content, () => close());
+    overlay.panel.classList.add("picker");
+    function close(): void {
+      picker.destroy();
+      overlay.close();
+    }
+    overlayCleanups.push(close);
+  }
+  const overlayCleanups: (() => void)[] = [];
+
+  // Estado da sala alimenta o painel.
+  channel?.onRoom((r) => {
+    room = r;
+    roomPanel?.update(room, players);
+    tick();
+  });
+  channel?.onPlayers((ps) => {
+    players = ps;
+    roomPanel?.update(room, players);
+    tick();
+  });
 
   // Caiu e o servidor liberou a vaga (rede instável, aba suspensa): oferece voltar.
   let lostShown = false;
-  const myUid = auth?.user()?.id;
   channel?.onPlayers((players) => {
     if (lostShown || !myUid || players.some((p) => p.uid === myUid)) return;
     lostShown = true;
@@ -103,12 +208,15 @@ export const lobbyScreen: Screen = async (root, route) => {
   });
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") exit();
+    // Com um overlay aberto, o Esc é dele (fecha o overlay).
+    if (e.key === "Escape" && !document.querySelector(".overlay")) exit();
   };
   document.addEventListener("keydown", onKey);
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 5000);
 
   const cleanup = () => {
+    clearInterval(ticker);
+    overlayCleanups.splice(0).forEach((fn) => fn());
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     channel?.close();
