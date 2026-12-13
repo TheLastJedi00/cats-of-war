@@ -16,7 +16,11 @@
       "size": "4 cm",
       "weight": "1 g",
       "bio": "Sai dos bueiros quando a feira fecha, atrás das sobras de fruta. Sozinha quase não machuca, mas é rápida para o tamanho, morde quem chega perto e, quando se sente encurralada, se lança numa investida em linha reta. Gatos espertos pulam por cima.",
-      "personality": ["Nervosa", "Teimosa", "Noturna"],
+      "personality": [
+        "Nervosa",
+        "Teimosa",
+        "Noturna"
+      ],
       "stats": {
         "hp": 60,
         "carapaca": 20,
@@ -63,6 +67,16 @@
         "Camuflada, a Nezuko chega nas costas sem ser vista."
       ],
       "respawnMs": 2000,
+      "wander": {
+        "rx": 50,
+        "ry": 30,
+        "repickMs": 1600
+      },
+      "leash": {
+        "range": 220,
+        "ms": 3000
+      },
+      "recoverMs": 400,
       "palette": "Carapaça marrom-avermelhada brilhante, faixa clara no escudo atrás da cabeça, pernas e antenas escuras."
     }
   ]

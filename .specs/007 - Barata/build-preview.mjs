@@ -18,7 +18,7 @@ const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const html = readFileSync(join(dir, "preview.template.html"), "utf8")
   .replace("__CHARS__", () => safe(read(join(root, "src/data/characters.json"))))
   .replace("__MOVES__", () => safe(read(join(root, "src/data/moves.json"))))
-  .replace("__MOBS__", () => safe(read(join(dir, "mobs.json"))))
+  .replace("__MOBS__", () => safe(read(join(root, "src/data/mobs.json"))))
   .replace("/*__SPRITES__*/", () => t001.slice(start, end))
   .replace("/*__MOB_SPRITES__*/", () => readFileSync(join(dir, "mob-sprites.js"), "utf8"));
 writeFileSync(join(dir, "preview.html"), html);
