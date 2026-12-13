@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Barata (Spec 007)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --gold: #ffd166; --good: #6fdc8c;
+    --c: #b0663a; --danger: #f26368;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2e2230 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--c); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); }
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  p { line-height: 1.55; }
+  .sect { margin-top: 24px; padding: 20px; }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 5px 9px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+  button.small[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, var(--panel2)); }
+
+  /* ---------- Ficha (Mobdex) ---------- */
+  .dex { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+  .stage { position: relative; height: 260px; border: 3px solid var(--line); overflow: hidden;
+    background: linear-gradient(180deg, transparent 0 72%, #1b1622 72% 100%), radial-gradient(ellipse at 50% 45%, #4a2c24 0%, #221a26 70%); }
+  .stage canvas { position: absolute; left: 50%; bottom: 30px; width: 224px; height: 224px; margin-left: -112px; image-rendering: pixelated; }
+  .stage .sh { position: absolute; left: 50%; bottom: 26px; width: 150px; height: 14px; margin-left: -75px; border-radius: 50%; background: rgba(0,0,0,.5); }
+  .stage .no { position: absolute; top: 8px; left: 10px; font-size: 22px; font-weight: bold; color: rgba(255,255,255,.18); letter-spacing: 2px; }
+  .stage .fl { position: absolute; bottom: 6px; left: 10px; font-size: 11px; color: rgba(255,255,255,.6); }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .strip canvas { width: 64px; height: 64px; image-rendering: pixelated; background: var(--deep); border: 2px solid var(--line); }
+  .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title h2 { margin: 0; font-size: 26px; letter-spacing: 2px; }
+  .badge { font-size: 11px; padding: 3px 8px; background: var(--danger); color: var(--deep); font-weight: bold; letter-spacing: 2px; text-transform: uppercase; }
+  .species { color: var(--muted); font-size: 13px; margin-top: 4px; font-style: italic; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0; }
+  .fact { background: var(--deep); padding: 6px 8px; font-size: 13px; }
+  .fact b { display: block; color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: normal; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border: 2px solid var(--line); }
+  .box { background: var(--panel2); padding: 12px 14px; margin-top: 12px; }
+  .box p { margin: 0; font-size: 13px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+  .derived { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+  .derived div { background: var(--deep); padding: 6px 8px; font-size: 14px; }
+  .derived span { display: block; color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .atk { border-left: 4px solid var(--c); background: var(--deep); padding: 8px 10px; margin-top: 8px; }
+  .atk .nm { font-weight: bold; font-size: 15px; }
+  .atk .pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .pill { font-size: 11px; padding: 2px 7px; border: 2px solid var(--line); background: var(--panel2); }
+
+  /* ---------- Arena ---------- */
+  .top { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .entry {
+    --ec: var(--line);
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px;
+    background: var(--panel2); border: 3px solid transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .entry[aria-selected="true"] { border-color: var(--ec); background: color-mix(in srgb, var(--ec) 20%, var(--panel2)); }
+  .entry canvas { width: 56px; height: 56px; image-rendering: pixelated; flex: none; }
+  .entry .nm { font-size: 16px; font-weight: bold; }
+  .entry .cl { font-size: 11px; color: var(--ec); text-transform: uppercase; letter-spacing: 2px; }
+  .keys { color: var(--muted); font-size: 11px; line-height: 1.8; padding: 4px; }
+  .keys kbd { display: inline-block; min-width: 20px; padding: 0 4px; text-align: center; border: 2px solid var(--line); background: var(--deep); color: var(--ink); font: inherit; }
+  .play { padding: 14px; display: grid; gap: 10px; }
+  #arena { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; border: 3px solid var(--line); background: #191630; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .meter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .meter .b { width: 140px; height: 12px; background: var(--deep); border: 2px solid var(--line); position: relative; overflow: hidden; }
+  .meter .b i { position: absolute; inset: 0 auto 0 0; background: var(--good); }
+  .log { font-size: 12px; color: var(--muted); min-height: 54px; line-height: 1.5; background: var(--deep); padding: 6px 10px; border: 2px solid var(--line); }
+  .log b { color: var(--ink); }
+
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  table.cmp th { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  table.cmp td.n { font-weight: bold; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 10px; }
+  .note code { color: var(--gold); }
+
+  @media (max-width: 900px) {
+    .dex, .top { grid-template-columns: 1fr; }
+    .list { flex-direction: row; overflow-x: auto; }
+    .entry { min-width: 180px; }
+    .keys { display: none; }
+    .sect { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mob<span>dex</span></h1>
+    <div class="sub">Cats of War · Spec 007 · primeiro mob hostil · preview de revisão</div>
+  </header>
+
+  <section class="px sect" style="margin-top:0">
+    <div class="dex">
+      <div>
+        <div class="stage" id="stage"><div class="sh"></div><div class="no">#M01</div><canvas id="big" width="32" height="32"></canvas><div class="fl" id="fl"></div></div>
+        <div class="controls" id="animBtns"></div>
+        <div class="controls"><button class="small" id="flip">Virar ←/→</button></div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <div id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="sect px">
+    <h3>Teste: a barata no campo de treino</h3>
+    <div class="top">
+      <nav class="list px" id="list" role="tablist" aria-label="Gato"></nav>
+      <main class="play">
+        <div class="bar">
+          <div class="meter" id="catHp"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="small" id="more">Soltar mais uma</button>
+            <button class="small" id="reset">Reiniciar</button>
+          </div>
+        </div>
+        <canvas id="arena" width="800" height="400" tabindex="0" aria-label="Arena: o gato e as baratas"></canvas>
+        <div class="log" id="log" aria-live="polite"></div>
+      </main>
+    </div>
+  </section>
+
+  <section class="sect px">
+    <h3>Números contra cada gato</h3>
+    <div id="cmp"></div>
+    <p class="note" id="rules"></p>
+  </section>
+</div>
+
+<script>
+const DATA = {"attributes":[{"id":"vigor","name":"Vigor","description":"Resistência física. Define o HP máximo.","formula":"HP = 300 + Vigor × 6"},{"id":"garra","name":"Garra","description":"Força dos ataques. Multiplica o dano base das habilidades.","formula":"Dano = DanoBase × (Garra / 60)"},{"id":"pelagem","name":"Pelagem","description":"Defesa. Reduz o dano recebido.","formula":"Redução = Pelagem / (Pelagem + 100)"},{"id":"agilidade","name":"Agilidade","description":"Velocidade de movimento e de recarga da esquiva.","formula":"Velocidade = 80 + Agilidade × 1,2 px/s"},{"id":"furtividade","name":"Furtividade","description":"Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.","formula":"Raio de detecção = 160 − Furtividade × 1,2 px"},{"id":"instinto","name":"Instinto","description":"Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.","formula":"Crítico = Instinto × 0,3% · Percepção = Instinto px"}],"rules":{"scale":"1 a 100","budget":360,"note":"Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."},"classes":{"tank":{"name":"Tank","color":"#4a90e2","mechanic":"Provocação","mechanicDescription":"Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."},"stealth":{"name":"Stealth","color":"#9b6bdf","mechanic":"Camuflagem","mechanicDescription":"Pode ficar invisível. Atacar ou receber dano revela o personagem."},"speedster":{"name":"Speedster","color":"#f5a623","mechanic":"Embalo","mechanicDescription":"Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."}},"matchups":"Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)","characters":[{"id":"chico","number":1,"name":"Chico","breed":"Gato malhado (tigrado cinza)","class":"tank","height":"32 cm","weight":"7,8 kg","favoriteFood":"Sardinha da feira","personality":["Leal","Teimoso","Comilão"],"bio":"Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.","stats":{"vigor":95,"garra":60,"pelagem":90,"agilidade":35,"furtividade":30,"instinto":50},"derived":{"hp":870,"reducao":"47%","velocidade":"122 px/s","deteccao":"124 px","critico":"15%"},"abilities":[{"type":"Passiva","name":"Couro de Rua","cooldown":null,"description":"Com menos de 50% de HP, recebe 15% menos dano."},{"type":"Ativa","name":"Barrigada","cooldown":6,"description":"Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."},{"type":"Ativa","name":"Miado Trovão","cooldown":10,"description":"Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."},{"type":"Especial","name":"Muralha de Pelos","cooldown":40,"description":"Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."}],"strongAgainst":"Neskau: as provocações e a Barrigada interrompem o Embalo.","weakAgainst":"Nezuko: os críticos dela ignoram metade da Pelagem.","palette":"Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"},{"id":"nezuko","number":2,"name":"Nezuko","breed":"Gata persa (marrom)","class":"stealth","height":"25 cm","weight":"4,6 kg","favoriteFood":"Patê de salmão","personality":["Observadora","Sarcástica","Paciente"],"bio":"Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.","stats":{"vigor":50,"garra":75,"pelagem":45,"agilidade":60,"furtividade":95,"instinto":35},"derived":{"hp":600,"reducao":"31%","velocidade":"152 px/s","deteccao":"46 px","critico":"10,5%"},"abilities":[{"type":"Passiva","name":"Pelúcia Silenciosa","cooldown":null,"description":"Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."},{"type":"Ativa","name":"Sumiço","cooldown":8,"description":"Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."},{"type":"Ativa","name":"Unhada na Sombra","cooldown":7,"description":"Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."},{"type":"Especial","name":"Tempestade de Pelos","cooldown":45,"description":"Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."}],"strongAgainst":"Chico: os críticos dela ignoram metade da Pelagem.","weakAgainst":"Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.","palette":"Marrom com juba creme, olhos cobre semicerrados, laço roxo"},{"id":"neskau","number":3,"name":"Neskau","breed":"Gata siamesa (seal point)","class":"speedster","height":"27 cm","weight":"3,9 kg","favoriteFood":"Ração crocante de frango (come em 10 segundos)","personality":["Agitada","Falante","Competitiva"],"bio":"Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.","stats":{"vigor":55,"garra":60,"pelagem":40,"agilidade":95,"furtividade":45,"instinto":65},"derived":{"hp":630,"reducao":"29%","velocidade":"194 px/s","deteccao":"106 px","critico":"19,5%"},"abilities":[{"type":"Passiva","name":"Zoomies","cooldown":null,"description":"Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."},{"type":"Ativa","name":"Arranque","cooldown":4,"description":"Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."},{"type":"Ativa","name":"Miau-Miau-Miau","cooldown":6,"description":"Uma sequência de 5 patadas rápidas no alvo à frente."},{"type":"Especial","name":"Três da Manhã","cooldown":40,"description":"Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."}],"strongAgainst":"Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.","weakAgainst":"Chico: as provocações e a Barrigada interrompem o Embalo.","palette":"Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"}]};
+const MV = {"rules":{"damage":"Dano = DanoBase × (Garra / 60) × (1 − Redução do alvo)","crit":"Crítico = ×1,5 (chance = Instinto × 0,3%)","energy":"Energia do especial: 0 a 100. Ganha +1 por segundo e mais pela fonte da classe. Cheia, o especial fica pronto.","aim":"A Patada mira sozinha o alvo mais próximo. Golpes de direção saem para onde o gato está virado; golpes com alvo pegam o inimigo mais próximo no alcance.","keys":{"move":"WASD / setas","padrao":"J","golpe1":"K","golpe2":"L","especial":"I","salto":"Espaço"}},"recharge":{"ataque":"Sem recarga: o intervalo entre patadas vem da Agilidade.","recarga":"Recarga simples: usa e espera.","segurar":"Segurar para carregar: quanto mais tempo segurando, mais forte. Soltar dispara.","cargas":"Cargas: guarda mais de um uso; cada carga volta sozinha.","ao_sair":"A recarga só começa quando o efeito acaba.","energia":"Especial: enche a barra de Energia em vez de recarga por tempo."},"energySources":{"tank":{"label":"Apanhando","description":"+1 de Energia a cada 10 de dano recebido (antes da redução). Quanto mais apanha, mais cedo a Muralha fica pronta."},"stealth":{"label":"Críticos e sombra","description":"+6 por acerto crítico e +2 por segundo em Camuflagem."},"speedster":{"label":"Correndo","description":"+1 a cada 40 px percorridos. Parada, só ganha o +1 por segundo base."}},"jump":{"name":"Salto","description":"Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Passa por cima de obstáculos baixos (bancos, caixotes, arbustos). No ar não ataca: o golpe apertado sai no pouso.","formula":"Recarga = 5 − Agilidade × 0,03 s","frames":"5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho","cats":{"chico":{"height":10,"airMs":420,"distance":40,"note":"Pulo baixo e pesado: levanta uma nuvem de poeira no pouso."},"nezuko":{"height":14,"airMs":480,"distance":56,"note":"Pouso silencioso: pular não quebra a Camuflagem."},"neskau":{"height":16,"airMs":440,"distance":72,"note":"Pulo mais longo e não perde Embalo no ar."}}},"basic":{"id":"patada","slot":"padrao","name":"Patada","shape":"melee","range":28,"damageBase":30,"recharge":{"type":"ataque","formula":"Intervalo = 1,0 − Agilidade × 0,004 s"},"description":"Golpe básico de todos os gatos. A cada 3 patadas, a terceira sai potencializada (+50% de dano) com um efeito da classe.","boosted":{"chico":"Patada Pesada: empurra o alvo 24 px.","nezuko":"Arranhão: o alvo sangra 30 de dano em 2 s.","neskau":"Patada Elétrica: ganha 1 acúmulo de Embalo."}},"moves":[{"id":"barrigada","cat":"chico","slot":"golpe1","name":"Barrigada","ability":"Barrigada","shape":"line","range":[64,128],"width":24,"damageBase":[60,100],"recharge":{"type":"segurar","seconds":6,"holdMs":800},"effects":["Avança em linha","Empurra quem estiver no caminho","Atordoa 0,8 s"],"description":"Segure para carregar até 0,8 s: a distância vai de 64 a 128 px e o dano de 60 a 100. Soltar dispara a barrigada em linha reta.","why":"A habilidade Barrigada, com a carga mostrando o peso do Tank: quanto mais ele toma impulso, mais longe vai."},{"id":"miado-trovao","cat":"chico","slot":"golpe2","name":"Miado Trovão","ability":"Miado Trovão","shape":"circle_self","radius":96,"damageBase":30,"recharge":{"type":"recarga","seconds":10},"effects":["Área em volta","Provoca por 3 s","Escudo de 15% do HP máximo"],"description":"Um miado que estremece a praça: acerta todos num raio de 96 px, provoca os inimigos por 3 s e dá um escudo de 15% do HP máximo.","why":"Provocação é a mecânica do Tank; o escudo segura a pancada que vem em seguida."},{"id":"muralha-de-pelos","cat":"chico","slot":"especial","name":"Muralha de Pelos","ability":"Muralha de Pelos","shape":"self","radius":0,"damageBase":0,"recharge":{"type":"energia"},"effects":["4 s","Imune a empurrão","Devolve 30% do dano recebido"],"description":"Arrepia o pelo por 4 s: fica imune a empurrões e devolve 30% de todo dano recebido a quem bateu.","why":"Especial do Tank: transforma a pancada que ele aguenta em dano. A Energia enche apanhando."},{"id":"sumico","cat":"nezuko","slot":"golpe1","name":"Sumiço","ability":"Sumiço","shape":"self","radius":0,"damageBase":0,"recharge":{"type":"ao_sair","seconds":8},"effects":["Invisível por 3 s","+20% de velocidade","Entra em Camuflagem na hora"],"description":"Some numa nuvem de pelo: invisível por 3 s e 20% mais rápida. A recarga de 8 s só começa quando ela reaparece.","why":"Camuflagem sob comando; prepara a Unhada na Sombra crítica."},{"id":"unhada-na-sombra","cat":"nezuko","slot":"golpe2","name":"Unhada na Sombra","ability":"Unhada na Sombra","shape":"target_blink","range":128,"damageBase":70,"recharge":{"type":"recarga","seconds":7},"effects":["À distância: até 128 px","Aparece atrás do alvo","Sempre crítico saindo da Camuflagem","Recarga zera se derrotar o alvo"],"description":"Escolhe o inimigo mais próximo em até 128 px, aparece atrás dele e golpeia. Saindo da Camuflagem é sempre crítico, com o bônus da Pelúcia Silenciosa (×2).","why":"Golpe de assassina à distância: some, aparece nas costas e acaba a luta."},{"id":"tempestade-de-pelos","cat":"nezuko","slot":"especial","name":"Tempestade de Pelos","ability":"Tempestade de Pelos","shape":"circle_target","range":140,"radius":72,"damageBase":20,"ticks":3,"recharge":{"type":"energia"},"effects":["Área à distância: até 140 px","Raio de 72 px por 3 s","Cega quem está dentro","20 de dano por segundo","Nezuko invisível dentro da nuvem"],"description":"Arremessa uma nuvem de pelos em até 140 px. Por 3 s, quem está dentro fica cego e toma 20 de dano por segundo; Nezuko fica invisível enquanto estiver na nuvem.","why":"Área de controle que cria sombra para a Stealth caçar. A Energia enche com críticos e tempo camuflada."},{"id":"arranque","cat":"neskau","slot":"golpe1","name":"Arranque","ability":"Arranque","shape":"line","range":112,"width":20,"damageBase":45,"recharge":{"type":"cargas","seconds":4,"charges":2},"effects":["Avança 112 px atravessando","Dano em todos no caminho","Revela camuflados","2 cargas"],"description":"Dispara 112 px em linha, atravessando e ferindo todos no caminho. Guarda 2 cargas; cada uma volta em 4 s.","why":"Mobilidade de Speedster, e revela a Nezuko (o triângulo de vantagens)."},{"id":"miau-miau-miau","cat":"neskau","slot":"golpe2","name":"Miau-Miau-Miau","ability":"Miau-Miau-Miau","shape":"cone","range":40,"angle":70,"damageBase":14,"hits":5,"recharge":{"type":"recarga","seconds":6},"effects":["Cone curto à frente","5 patadas em 0,6 s","Cada patada que acerta adianta 0,4 s a recarga do Arranque"],"description":"Cinco patadas rápidas num cone de 40 px à frente, em 0,6 s. Cada uma que acerta adianta 0,4 s a recarga do Arranque.","why":"Muitos golpes pequenos, cada um ganhando o bônus de Embalo; emenda com mais Arranques."},{"id":"tres-da-manha","cat":"neskau","slot":"especial","name":"Três da Manhã","ability":"Três da Manhã","shape":"self","radius":0,"damageBase":8,"recharge":{"type":"energia"},"effects":["5 s","Embalo no máximo","Recargas 50% mais rápidas","Imagens residuais causam 8 de dano a quem atravessam"],"description":"Modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais que fere quem passar por ele.","why":"O especial da Speedster é correr mais. A Energia enche correndo."}]};
+const MOBS = {"rules":{"damage":"Dano do mob = DanoBase × (1 − Redução do gato). A Redução vem da Pelagem do gato (spec 001).","taken":"Dano no mob = DanoBase × (Garra / 60) × (1 − Redução do mob). A Redução do mob vem da Carapaça: Carapaça / (Carapaça + 100).","detection":"O mob percebe o gato quando ele chega ao raio de detecção do gato (160 − Furtividade × 1,2 px). Camuflado, só é percebido se atacar ou encostar.","dodge":"Investidas são golpes em linha no chão: o gato no ar (salto) não é atingido."},"mobs":[{"id":"barata","number":1,"name":"Barata","species":"Barata-americana (Periplaneta americana)","threat":"Fraca","habitat":"Bueiros, ralos e os fundos da feira","size":"4 cm","weight":"1 g","bio":"Sai dos bueiros quando a feira fecha, atrás das sobras de fruta. Sozinha quase não machuca, mas é rápida para o tamanho, morde quem chega perto e, quando se sente encurralada, se lança numa investida em linha reta. Gatos espertos pulam por cima.","personality":["Nervosa","Teimosa","Noturna"],"stats":{"hp":60,"carapaca":20,"speed":70,"chaseSpeed":96},"attacks":[{"id":"mordida","name":"Mordidinha","shape":"melee","range":16,"damageBase":10,"windupMs":250,"cooldown":1.2,"description":"Morde quem está encostado. Avisa abrindo as mandíbulas por 0,25 s."},{"id":"investida","name":"Investida","shape":"line","range":110,"width":16,"damageBase":18,"windupMs":500,"dashMs":300,"cooldown":4,"knockback":16,"minRange":40,"description":"Empina, balança as antenas por 0,5 s e dispara 110 px em linha reta. Quem está no chão no caminho toma dano e é empurrado 16 px. Saltar por cima esquiva."}],"behavior":["Anda em zigue-zague perto de onde nasceu enquanto não percebe ninguém.","Percebe o gato pelo raio de detecção dele; a Nezuko camuflada passa despercebida.","Persegue o gato percebido. De 40 a 110 px, com a Investida pronta, empina e dispara.","Encostada, morde a cada 1,2 s.","Perde o interesse se o gato ficar a mais de 220 px por 3 s.","Atordoada para; cega perde o alvo; provocada vai atrás de quem provocou."],"tips":["Pule quando ela empinar: a Investida passa por baixo.","Duas ou três patadas bastam.","Camuflada, a Nezuko chega nas costas sem ser vista."],"respawnMs":2000,"wander":{"rx":50,"ry":30,"repickMs":1600},"leash":{"range":220,"ms":3000},"recoverMs":400,"palette":"Carapaça marrom-avermelhada brilhante, faixa clara no escudo atrás da cabeça, pernas e antenas escuras."}]};
+
+/* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
+// Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
+const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
+
+const CHARS = {
+  chico: {
+    head: { rx: 8, ry: 6.2 }, body: { rx: 9.5, ry: 7.5 },
+    ear: { out: [8, 8.5], tip: [9.5, 3], in: [13.5, 5.5] }, earSide: 4,
+    tailW: 1.7, tailSit: [-6, -54, -96], legW: 1.6,
+    cut: [[9, 3], [10, 3], [9, 4]], // orelha esquerda rasgada
+    pattern: "tabby", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 0.75, stride: 0.85, bob: 1, lift: 1 },    // Tank: pesado, mais lento
+    pal: { ...FUR_GRAY, i: "#e79a9a", e: "#8bd14a", p: "#14200a", w: "#ffffff", n: "#e07a86", c: "#3a7bd5", g: "#ffd23f" }
+  },
+  nezuko: {
+    head: { rx: 8, ry: 6 }, body: { rx: 9, ry: 7 },
+    ear: { out: [8.5, 8], tip: [10, 5], in: [13, 6] }, earSide: 2.2,
+    tailW: 2.2, tailSit: [0, -50, -100], legW: 1.5, fluff: true,
+    pattern: "ruff", eyeY: 11, sleepy: true, acc: "bow",
+    motion: { speed: 1, stride: 1, bob: 0, lift: 0.35, walkLift: 1.1 }, // Stealth: estável e silenciosa, sem quicar (de frente/costas as patas ainda alternam)
+    pal: { ...FUR_BROWN, i: "#c98aa0", e: "#ffa630", p: "#1a0d00", w: "#ffffff", n: "#c9849a", v: "#a66bff", V: "#7440d0" }
+  },
+  neskau: {
+    head: { rx: 7, ry: 6 }, body: { rx: 7.5, ry: 7 },
+    ear: { out: [8.5, 8.5], tip: [8.5, 1.5], in: [13.5, 5.5] }, earSide: 5.5,
+    tailW: 1.3, tailSit: [-6, -50, -90, -125], legW: 1.2,
+    pattern: "points", eyeY: 10, sleepy: false, acc: "scarf",
+    motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
+    pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
+           i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  }
+};
+
+const N = 32, CX = 15.5;
+const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inR = (r, x, y) => !!r && inEll(x, y, r[0], r[1], r[2], r[3]);
+const sgn = (p, a, b) => (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
+function inTri(p, a, b, c) {
+  const d1 = sgn(p, a, b), d2 = sgn(p, b, c), d3 = sgn(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function shrink(t, k) {
+  const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+  return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+}
+const mirrorPts = t => t.map(([x, y]) => [31 - x, y]);
+const shiftPts = (t, dx, dy) => t.map(([x, y]) => [x + dx, y + dy]);
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const grid = v => [...Array(N)].map(() => Array(N).fill(v));
+
+// formas
+const ell = (cx, cy, rx, ry, part, o = {}) => ({ t: "e", cx, cy, rx, ry, part, ...o });
+const tri = (pts, part, o = {}) => ({ t: "t", pts, part, ...o });
+const cap = (pts, w, part, o = {}) => ({ t: "c", pts, w, part, ...o });
+function hit(s, x, y) {
+  if (s.t === "e") return inEll(x, y, s.cx, s.cy, s.rx, s.ry);
+  if (s.t === "t") return inTri([x, y], ...s.pts);
+  for (let i = 0; i < s.pts.length - 1; i++) if (distSeg([x, y], s.pts[i], s.pts[i + 1]) <= s.w) return true;
+  return false;
+}
+
+// cauda: polilinha a partir da base, cada segmento com um ângulo (graus); "sway" balança mais na ponta
+function tailPts(base, angles, len, sway, phase) {
+  const pts = [base]; let [x, y] = base;
+  angles.forEach((a, i) => {
+    const w = (i + 1) / angles.length;
+    const ang = (a + sway * w * Math.sin(phase - i * 0.8)) * Math.PI / 180;
+    x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+    pts.push([x, y]);
+  });
+  return pts;
+}
+
+/* ----- Poses ----- */
+function faceFront(eyeY, noseY, sleepy) {
+  const f = [];
+  [[10, 11, 12], [19, 20, 21]].forEach(xs => {
+    if (sleepy) {
+      xs.forEach(x => f.push([x, eyeY - 1, "o"]));
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"]);
+    } else {
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"],
+             [xs[0], eyeY + 1, "e"], [xs[1], eyeY + 1, "p"], [xs[2], eyeY + 1, "e"]);
+    }
+  });
+  f.push([15, noseY, "n"], [16, noseY, "n"], [15, noseY + 1, "m"], [16, noseY + 1, "m"], [14, noseY + 2, "m"], [17, noseY + 2, "m"]);
+  return f;
+}
+
+// cabeça de frente (ou de costas, sem rosto)
+function frontHead(C, dy, back) {
+  const earL = shiftPts([C.ear.out, C.ear.tip, C.ear.in], 0, dy), earR = mirrorPts(earL);
+  const s = [tri(earL, "ear"), tri(earR, "ear")];
+  if (!back) s.push(tri(shrink(earL, 0.5), "ear", { overlay: true, tone: "i" }), tri(shrink(earR, 0.5), "ear", { overlay: true, tone: "i" }));
+  s.push(ell(CX, 11 + dy, C.head.rx, C.head.ry, "head"));
+  if (!back) s.push(ell(CX, 14.5 + dy, 3, 2.2, "head", { overlay: true, tone: "l" }));
+  return s;
+}
+
+function poseSit(C, f) {
+  const ph = f * Math.PI / 2;
+  const tail = tailPts([22, 28], C.tailSit, 4.5, 16, ph);
+  return {
+    view: "front", headC: [CX, 11], cut: C.cut, fluffMinY: 9,
+    shapes: [
+      cap(tail, C.tailW, "tail"),
+      ell(CX, 23, C.body.rx, C.body.ry, "body"),
+      ell(CX, 24, C.body.rx * 0.45, 5, "body", { overlay: true, tone: "l" }),
+      ell(12.5, 28.5, 2.2, 1.6, "paw"), ell(18.5, 28.5, 2.2, 1.6, "paw"),
+      ...frontHead(C, 0, false)
+    ],
+    features: faceFront(C.eyeY, 13, C.sleepy),
+    mask: [CX, 13.5, 4.3, 3.6], chest: [CX, 18.5, 9, 2.6], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17], [25, 17]], tag: [15, 18], bow: [21, 7],
+    scarfEnd: [[7, 18], [6, 19], [7, 19], [5, 20], [6, 20], [4, 21], [5, 21]]
+  };
+}
+
+// vista lateral, olhando para a direita (esquerda = espelho)
+function poseSide(C, f, run) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = run && f % 2 === 1 ? -M.bob : 0;
+  const bx = 13.5, by = 20 + bob, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = run ? 24 : 23.5, hy = (run ? 13.5 : 12.5) + bob, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const A = run ? 3.2 * M.stride : 0;
+  const legs = [
+    { sx: shoulder + 0.8, o: 0, far: false }, { sx: shoulder - 0.8, o: 0.7, far: true },
+    { sx: hip - 0.8, o: Math.PI, far: false }, { sx: hip + 0.8, o: Math.PI + 0.7, far: true }
+  ].map(l => {
+    const fx = l.sx + A * Math.cos(ph + l.o) + (run ? 0 : (l.far ? -0.4 : 0.4));
+    const fy = 29 - (run ? Math.max(0, Math.sin(ph + l.o)) * 2.2 * M.lift : 0);
+    const o = l.far ? { far: true } : {};
+    return [cap([[l.sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  });
+  const tail = run
+    ? tailPts([bx - brx + 1.2, by - 1.5], [-170, -155, -140], 3, 12, ph)
+    : tailPts([bx - brx + 1.2, by - 1.5], [-120, -90, -65], 3, 16, ph);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const wave = f % 2;
+  const scarfEnd = run
+    ? [0, 1, 2, 3, 4, 5].flatMap(i => {
+        const x = Math.round(hx - 5 - i), y = Math.round(hy + 3 - i * 0.35 + (i > 2 ? wave : 0));
+        return i < 3 ? [[x, y], [x, y + 1]] : [[x, y]];
+      })
+    : [[hx - 5, hy + 3], [hx - 6, hy + 4], [hx - 5, hy + 4], [hx - 7, hy + 5], [hx - 6, hy + 5]].map(([x, y]) => [Math.round(x), Math.round(y)]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...legs.filter((_, i) => i % 2 === 1).flat(),
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...legs.filter((_, i) => i % 2 === 0).flat(),
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+
+// andando de frente (para baixo) ou de costas (para cima)
+function poseWalk(C, f, back) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = f % 2 === 1 ? -M.bob : 0;
+  const lk = 2 * (M.walkLift ?? M.lift);
+  const liftA = Math.max(0, Math.sin(ph)) * lk, liftB = Math.max(0, -Math.sin(ph)) * lk;
+  const lw = C.legW + 0.3, by = 21 + bob;
+  const leg = (x, y0, lift, o = {}) => [cap([[x, y0], [x, 29 - lift]], lw, "leg", o), ell(x, 29 - lift, 1.8, 1.1, "paw", o)];
+  const nearLegs = [...leg(12.5, by + 2, liftA), ...leg(18.5, by + 2, liftB)];
+  const farLegs = [...leg(9.5, by + 3, liftB, { far: true }), ...leg(21.5, by + 3, liftA, { far: true })];
+  const body = ell(CX, by, C.body.rx * 0.8, 5, "body");
+  let tail, shapes;
+  if (back) {
+    tail = tailPts([CX, 24 + bob], [-90, -70, -40], 3.4, 20, ph);
+    shapes = [...farLegs, body, ...nearLegs, ...frontHead(C, bob, true), cap(tail, C.tailW, "tail")];
+  } else {
+    tail = tailPts([19, 19 + bob], [-30, -70, -100], 3.5, 14, ph);
+    shapes = [...farLegs, cap(tail, C.tailW, "tail"), body,
+      ell(CX, by + 2, C.body.rx * 0.4, 3.5, "body", { overlay: true, tone: "l" }),
+      ...nearLegs, ...frontHead(C, bob, false)];
+  }
+  return {
+    view: back ? "back" : "front", headC: [CX, 11 + bob], fluffMinY: 9 + bob,
+    shapes,
+    features: back ? [] : faceFront(C.eyeY + bob, 13 + bob, C.sleepy),
+    mask: back ? null : [CX, 13.5 + bob, 4.3, 3.6], chest: back ? null : [CX, 18.5 + bob, 9, 2.6],
+    tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17 + bob], [25, 17 + bob]], tag: back ? null : [15, 18 + bob], bow: [21, 7 + bob],
+    scarfEnd: back ? [[15, 19 + bob], [16, 19 + bob], [15, 20 + bob], [16, 21 + bob]]
+                   : [[9, 19 + bob], [9, 20 + bob], [8, 21 + bob], [9, 21 + bob], [8, 22 + bob]]
+  };
+}
+
+/* ----- Salto (spec 005): 5 quadros de lado, olhando para a direita ----- */
+// by/hy = altura do corpo/cabeça no quadro; f/h = pés da frente/de trás [deslocamento x, y do pé]; tail = ângulos da cauda.
+const JUMP_KEYS = [
+  { label: "Agacha",   by: 22.5, hx: 24.5, hy: 15.5, f: [[1.5, 29], [0.5, 29]],  h: [[-1, 29], [0, 29]],     tail: [-165, -155, -145] },
+  { label: "Impulso",  by: 19,   hx: 25,   hy: 11,   f: [[4, 21.5], [3, 22.5]],  h: [[-5, 29], [-4, 28.5]],  tail: [-178, -172, -165] },
+  { label: "Subindo",  by: 18,   hx: 24,   hy: 11.5, f: [[2.5, 23], [1.5, 23.5]], h: [[1.5, 23.5], [2.5, 24]], tail: [-145, -115, -90] },
+  { label: "Descendo", by: 18.5, hx: 24.5, hy: 12.5, f: [[3.5, 27], [2.5, 26.5]], h: [[-3, 25], [-2, 25.5]],  tail: [-165, -140, -115] },
+  { label: "Pouso",    by: 22,   hx: 24,   hy: 15,   f: [[2, 29], [1, 29]],      h: [[0, 29], [1, 29]],       tail: [-155, -145, -135] }
+];
+function poseJump(C, f) {
+  const K = JUMP_KEYS[f], M = C.motion;
+  const amp = M.stride * (0.6 + 0.4 * Math.min(1, M.lift)); // Nezuko estica menos: pulo contido
+  const bx = 13.5, by = K.by, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = K.hx, hy = K.hy, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const leg = (sx, [dx, fy], far) => {
+    const fx = sx + dx * amp, o = far ? { far: true } : {};
+    return [cap([[sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  };
+  const near = [...leg(shoulder + 0.8, K.f[0], false), ...leg(hip - 0.8, K.h[0], false)];
+  const far = [...leg(shoulder - 0.8, K.f[1], true), ...leg(hip + 0.8, K.h[1], true)];
+  const tail = tailPts([bx - brx + 1.2, by - 1.5], K.tail, 3, 6, f);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const air = f >= 1 && f <= 3;
+  const scarfEnd = [0, 1, 2, 3, 4].map(i => [Math.round(hx - 5 - i), Math.round(hy + 3 - (air ? i * 0.5 : -i * 0.3))]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...far,
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...near,
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+const ANIMS = {
+  sit:        { label: "Sentado",  frames: 4, fps: 4,  pose: (C, f) => poseSit(C, f) },
+  stand:      { label: "Em pé",    frames: 4, fps: 4,  pose: (C, f) => poseSide(C, f, false) },
+  run_right:  { label: "Direita",  frames: 4, fps: 10, pose: (C, f) => poseSide(C, f, true) },
+  run_left:   { label: "Esquerda", frames: 4, fps: 10, pose: (C, f) => ({ ...poseSide(C, f, true), mirror: true }) },
+  run_up:     { label: "Cima",     frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, true) },
+  run_down:   { label: "Baixo",    frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, false) },
+  jump_right: { label: "Salto",    frames: 5, fps: 10, pose: (C, f) => poseJump(C, f) },
+  jump_left:  { label: "Salto ←",  frames: 5, fps: 10, pose: (C, f) => ({ ...poseJump(C, f), mirror: true }) }
+};
+
+/* ----- Padrões de pelagem ----- */
+const PATTERNS = {
+  tabby(x, y, k, c, P) {
+    if (c !== "b") return c;
+    const [hx, hy] = P.headC;
+    if (k === "body") {
+      if (P.view === "side") return (x + (y >> 2)) % 3 === 0 ? "d" : c;
+      if (P.view === "back" && (x === 15 || x === 16)) return "d";
+      return (y + Math.round(Math.abs(x - CX) / 3)) % 3 === 0 ? "d" : c;
+    }
+    if (k === "leg") return y % 3 === 0 ? "d" : c;
+    if (k === "tail") return (x + y) % 3 === 0 ? "d" : c;
+    if (k === "head") {
+      if (P.view === "front") {
+        const rx = x - Math.round(hx - CX), ry = y - Math.round(hy - 11);
+        const M = [[13, 8], [14, 7], [15, 8], [16, 8], [17, 7], [18, 8], [15, 6], [16, 6]];
+        if (M.some(([a, b]) => a === rx && b === ry)) return "d";
+        if ((ry === 12 || ry === 14) && (rx <= 10 || rx >= 21)) return "d";
+      } else if (P.view === "back") {
+        if (y < hy + 2 && Math.abs(x - hx) < 4 && (y - Math.round(hy)) % 2 === 0) return "d";
+      } else {
+        if (y < hy - 1 && (x + y) % 3 === 0) return "d";
+        if (y === Math.round(hy + 1) && x < hx - 1 && x > hx - 4) return "d";
+      }
+    }
+    return c;
+  },
+  ruff(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if ((k === "body" || k === "head") && inR(P.chest, x, y)) return "l";  // juba creme
+    if (k === "tail" && inR(P.tailTip, x, y)) return "d";
+    return c;
+  },
+  points(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
+    if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
+    return c;
+  }
+};
+
+/* ----- Acessórios ----- */
+const NECK_PARTS = new Set(["head", "body"]);
+function band(part, a, b, w, fn) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (NECK_PARTS.has(part[y][x]) && distSeg([x, y], a, b) <= w) fn(x, y);
+}
+const ACCESSORIES = {
+  collar(g, part, P) {
+    band(part, P.neck[0], P.neck[1], 0.55, (x, y) => { g[y][x] = "c"; });
+    if (P.tag) { const [tx, ty] = P.tag; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy]) => { g[ty + dy][tx + dx] = "g"; }); }
+  },
+  bow(g, part, P) {
+    const [cx, cy] = P.bow;
+    [[-2, -1], [-2, 0], [-2, 1], [-1, 0], [1, 0], [2, -1], [2, 0], [2, 1]].forEach(([dx, dy]) => { g[cy + dy][cx + dx] = "v"; });
+    g[cy][cx] = "V";
+  },
+  scarf(g, part, P) {
+    const a = shiftPts(P.neck, 0.5, 0.5);
+    const inBand = new Set();
+    band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
+    inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
+    P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  }
+};
+
+/* ----- Renderização ----- */
+const SHADE = { b: "s", d: "D", l: "L" };
+function buildSprite(C, P) {
+  const part = grid(null), tone = grid(null), far = grid(false);
+  for (let y = 0; y < 30; y++) for (let x = 1; x < 31; x++) {
+    for (const s of P.shapes) {
+      if (!hit(s, x, y)) continue;
+      if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
+      part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
+    }
+  }
+  (P.cut || []).forEach(([x, y]) => { part[y][x] = null; });
+
+  // pelo fofo (persa): expande a silhueta de forma irregular
+  if (C.fluff) {
+    const add = [];
+    for (let y = Math.max(1, P.fluffMinY); y < 30; y++) for (let x = 1; x < 31; x++) {
+      if (part[y][x]) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [part[y + dy]?.[x + dx], far[y + dy]?.[x + dx]]).find(v => v[0]);
+      // patas ficam sem pelo extra para o passo continuar visível
+      if (nb && !["ear", "leg", "paw"].includes(nb[0]) && (x * 13 + y * 7) % 5 < 3) add.push([x, y, nb[0], nb[1]]);
+    }
+    add.forEach(([x, y, k, fr]) => { part[y][x] = k; far[y][x] = fr; });
+  }
+
+  const code = grid(null);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = part[y][x]; if (!k) continue;
+    let c = PATTERNS[C.pattern](x, y, k, tone[y][x] || "b", P);
+    if (far[y][x]) c = SHADE[c] || c;
+    code[y][x] = c;
+  }
+
+  // sombreamento: luz vindo de cima/esquerda
+  const out = code.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = code[y][x], k = part[y][x]; if (!c || !SHADE[c]) continue;
+    const up = part[y - 1]?.[x];
+    const edge = !part[y][x + 1] || !part[y + 1]?.[x];
+    const chin = k !== "head" && k !== "ear" && up === "head";
+    const legTop = (k === "leg" || k === "paw") && up === "body";
+    const tailEdge = k === "body" && part[y][x + 1] === "tail";
+    if (edge || chin || legTop || tailEdge) out[y][x] = SHADE[c];
+  }
+
+  P.features.forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
+  ACCESSORIES[C.acc](out, part, P);
+
+  // contorno
+  let fin = out.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (out[y][x]) continue;
+    let near = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) near = true;
+    if (near) fin[y][x] = "o";
+  }
+  if (P.mirror) fin = fin.map(r => r.slice().reverse());
+  return fin;
+}
+
+function drawSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(ox, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = grid[y][x]; if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+// todas as animações de todos os personagens, pré-calculadas
+const FRAMES = Object.fromEntries(Object.entries(CHARS).map(([id, C]) => [id,
+  Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(C, A.pose(C, f)))]))
+]));
+
+
+
+/* ---------- Mobs: sprites 32x32 gerados por código (spec 007) ----------
+ * Barata de lado, olhando para a direita; a esquerda é o espelho.
+ * Saída: MOB_FRAMES[id][anim] = lista de grades 32x32 com chaves da paleta (ou null).
+ * Usado pelo preview da spec 007 e pelo scripts/export-sprites.mjs.
+ */
+const MOB_N = 32;
+
+const MOB_PAL = {
+  barata: {
+    o: "#160c07", // contorno
+    d: "#3e2214", // carapaça escura
+    m: "#6b3a1f", // carapaça
+    l: "#9a5a2e", // carapaça clara
+    h: "#d9a066", // brilho
+    p: "#d8b47c", // faixa clara do escudo
+    w: "#2a160c", // emenda das asas
+    k: "#4a2814", // cabeça
+    e: "#050302", // olho
+    g: "#2b1a10", // pernas
+    G: "#1a0f08", // pernas do outro lado
+    a: "#6e4126", // antena
+    A: "#3a2215", // antena do outro lado
+    b: "#b07a4c", // barriga (de costas)
+    f: "#f2ecff"  // piscando (dano)
+  }
+};
+
+function mobBlank() { return Array.from({ length: MOB_N }, () => Array(MOB_N).fill(null)); }
+function mobPut(g, x, y, c) {
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && x < MOB_N && y >= 0 && y < MOB_N) g[y][x] = c;
+}
+function mobLine(g, x0, y0, x1, y1, c) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2));
+  for (let i = 0; i <= n; i++) mobPut(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+}
+/** Elipse girada; shade(nx, ny) escolhe a cor pela posição normalizada (-1 a 1). */
+function mobEllipse(g, cx, cy, rx, ry, rot, shade) {
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const px = x + 0.5 - cx, py = y + 0.5 - cy;
+    const lx = px * cs + py * sn, ly = -px * sn + py * cs;
+    const nx = lx / rx, ny = ly / ry;
+    if (nx * nx + ny * ny <= 1) g[y][x] = shade(nx, ny);
+  }
+}
+/** Contorno por dentro: pixel do corpo com vizinho vazio vira contorno. */
+function mobOutline(g, body) {
+  const edge = [];
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    if (!body.has(g[y][x])) continue;
+    const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !(g[y + dy] && g[y + dy][x + dx]));
+    if (out) edge.push([x, y]);
+  }
+  for (const [x, y] of edge) g[y][x] = "o";
+}
+
+/* Pose da barata:
+ * tilt (rad, negativo = frente para cima), dy, headDx, mand (0 fechada, 1, 2 aberta),
+ * ant/antFar (ângulo da base em graus, 0 = frente, negativo = para cima), bend (curva por segmento),
+ * legs(i, far) -> { swing, lift }, flash */
+function roachGrid(P) {
+  const g = mobBlank();
+  const pivot = [8, 28.5];
+  const OX = -2.5; // corpo um pouco à esquerda: sobra espaço para as antenas
+  const T = (x, y) => {
+    const dx = x - pivot[0], dy = y - pivot[1], c = Math.cos(P.tilt || 0), s = Math.sin(P.tilt || 0);
+    return [pivot[0] + dx * c - dy * s + OX, pivot[1] + dx * s + dy * c + (P.dy || 0)];
+  };
+  const legs = P.legs || (() => ({ swing: 0, lift: 0 }));
+  const hips = [20.5, 16, 11], reach = [6.5, 1.5, -7.5], knee = [1.2, 0.2, -1.6];
+  const drawLegs = (far) => legs && hips.forEach((hx, i) => {
+    const { swing, lift } = legs(i, far);
+    const [x0, y0] = T(hx + (far ? 1.4 : 0), far ? 25.4 : 26.4);
+    const fx = hx + (far ? 1.4 : 0) + reach[i] + swing + OX, fy = (far ? 28.7 : 29.7) - lift;
+    const kx = (x0 + fx) / 2 + knee[i], ky = Math.min(y0, fy) - 2.2;
+    mobLine(g, x0, y0, kx, ky, far ? "G" : "g");
+    mobLine(g, kx, ky, fx, fy, far ? "G" : "g");
+  });
+  const antenna = (base, ang, bend, c) => {
+    let [x, y] = base, a = ang;
+    for (let i = 0; i < 7; i++) {
+      const nx = x + Math.cos(a * Math.PI / 180) * 1.9, ny = y + Math.sin(a * Math.PI / 180) * 1.9;
+      mobLine(g, x, y, nx, ny, c); x = nx; y = ny; a += bend;
+    }
+  };
+  const hd = P.headDx || 0;
+
+  drawLegs(true);
+  antenna(T(26.6 + hd, 23.6), (P.antFar ?? P.ant) + 10, P.bend, "A");
+
+  const body = new Set(["d", "m", "l", "h", "p", "k", "w"]);
+  const [bx, by] = T(14, 24.2);
+  mobEllipse(g, bx, by, 9.6, 4.3, P.tilt || 0, (nx, ny) =>
+    Math.abs(ny + 0.25) < 0.07 && nx < 0.7 && nx > -0.8 ? "w" : ny < -0.5 ? (nx > -0.3 && nx < 0.45 ? "h" : "l") : ny < 0.15 ? "m" : "d");
+  const [px, py] = T(22.4, 23.3);
+  mobEllipse(g, px, py, 3.9, 3.3, P.tilt || 0, (nx, ny) => (Math.hypot(nx, ny) > 0.6 && ny < 0.45 ? "p" : ny > 0.4 ? "m" : "d"));
+  const [hx, hy] = T(26.3 + hd, 25.6);
+  mobEllipse(g, hx, hy, 2.2, 2.5, P.tilt || 0, () => "k");
+  mobOutline(g, body);
+  const [ex, ey] = T(26.9 + hd, 24.6);
+  mobPut(g, ex, ey, "e");
+  if (P.mand) {
+    const [mx, my] = T(28.6 + hd, 26.6);
+    mobPut(g, mx, my, "o");
+    if (P.mand > 1) { mobPut(g, mx + 0.8, my - 0.9, "o"); mobPut(g, mx + 0.8, my + 0.9, "o"); }
+  }
+  const [cx, cy] = T(4.6, 23.4);
+  mobLine(g, cx, cy, cx - 1.8, cy - 1, "g");
+
+  drawLegs(false);
+  antenna(T(27.6 + hd, 23.8), P.ant, P.bend, "a");
+
+  if (P.flash) for (const row of g) row.forEach((c, x) => { if (c && c !== "e") row[x] = "f"; });
+  return g;
+}
+
+/** Barata de costas, pernas para cima mexendo. */
+function roachDead(f) {
+  const g = mobBlank();
+  const body = new Set(["d", "m", "l", "b", "k", "p"]);
+  mobEllipse(g, 15, 26, 9.6, 4, 0, (nx, ny) => (ny < 0.1 ? (Math.floor((nx + 1) * 5) % 2 ? "b" : "l") : "d"));
+  mobEllipse(g, 24, 26.5, 3.6, 3, 0, (nx, ny) => (ny < 0 ? "p" : "d"));
+  mobEllipse(g, 27.6, 27, 2, 2.2, 0, () => "k");
+  mobOutline(g, body);
+  const w = [0, 1, 0, -1][f % 4];
+  [[20, 1], [15, -1], [10, 1]].forEach(([x, s], i) => {
+    const kx = x + (i - 1) * 1.5 + s * w, ky = 18.5;
+    mobLine(g, x, 22.5, kx, ky, "g");
+    mobLine(g, kx, ky, kx + (i - 1) * 1.6 - s * w, 16 + (i % 2), "g");
+    mobLine(g, x + 1.5, 22.5, kx + 1.5, ky + 0.5, "G");
+  });
+  mobLine(g, 29, 26, 31, 28.5, "a");
+  mobLine(g, 29, 27, 31, 30, "A");
+  return g;
+}
+
+const tripod = (f) => (i, far) => {
+  const phase = f * Math.PI / 2 + ((i % 2 === 0) !== far ? 0 : Math.PI);
+  return { swing: 2.2 * Math.sin(phase), lift: Math.max(0, Math.cos(phase)) * 1.3 };
+};
+
+const MOB_ANIMS = {
+  barata: {
+    idle:    { label: "Parada",    frames: 4, fps: 6,  pose: f => roachGrid({ ant: -74 + 8 * Math.sin(f * Math.PI / 2), antFar: -66 + 8 * Math.cos(f * Math.PI / 2), bend: 7 }) },
+    run:     { label: "Correndo",  frames: 4, fps: 14, pose: f => roachGrid({ ant: -58 + (f % 2) * 5, antFar: -50, bend: 5, legs: tripod(f) }) },
+    windup:  { label: "Empinando", frames: 4, fps: 12, pose: f => roachGrid({ tilt: -0.2, ant: f % 2 ? -92 : -62, antFar: f % 2 ? -64 : -90, bend: 7, mand: 1,
+                                                                              legs: (i) => ({ swing: i === 0 ? 1.5 : 0, lift: i === 0 ? 2.2 : 0 }) }) },
+    charge:  { label: "Investida", frames: 2, fps: 16, pose: f => roachGrid({ tilt: 0.05, dy: 0.5, ant: -172, antFar: -176, bend: 2,
+                                                                              legs: (i) => ({ swing: f ? -3.2 : -1.6, lift: 0 }) }) },
+    bite:    { label: "Mordida",   frames: 3, fps: 12, pose: f => roachGrid({ tilt: 0.04, headDx: [1, 2, 0.5][f], mand: [1, 2, 1][f], ant: -66, bend: 7 }) },
+    hurt:    { label: "Dano",      frames: 2, fps: 12, pose: f => roachGrid({ ant: -84, bend: 5, flash: f === 0 }) },
+    dead:    { label: "Derrotada", frames: 4, fps: 8,  pose: f => roachDead(f) }
+  }
+};
+
+const mirrorGrid = (g) => g.map(row => [...row].reverse());
+
+/** MOB_FRAMES[id][anim_right|anim_left] = quadros. */
+const MOB_FRAMES = {};
+for (const [id, anims] of Object.entries(MOB_ANIMS)) {
+  MOB_FRAMES[id] = {};
+  for (const [a, A] of Object.entries(anims)) {
+    const frames = [...Array(A.frames)].map((_, f) => A.pose(f));
+    MOB_FRAMES[id][`${a}_right`] = frames;
+    MOB_FRAMES[id][`${a}_left`] = frames.map(mirrorGrid);
+  }
+}
+
+function drawMobSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  if (!ox) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const c = grid[y][x];
+    if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+
+/* ---------- Dados ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fmt = (n, d = 1) => Number(n.toFixed(d)).toLocaleString("pt-BR");
+const ROACH = MOBS.mobs[0];
+const BITE = ROACH.attacks.find(a => a.id === "mordida"), CHARGE = ROACH.attacks.find(a => a.id === "investida");
+const roachRed = ROACH.stats.carapaca / (ROACH.stats.carapaca + 100);
+const clsOf = ch => DATA.classes[ch.class];
+const stat = ch => {
+  const s = ch.stats;
+  return { hp: 300 + s.vigor * 6, red: s.pelagem / (s.pelagem + 100), speed: 80 + s.agilidade * 1.2, crit: s.instinto * 0.003,
+    mul: s.garra / 60, interval: 1 - s.agilidade * 0.004, jumpCd: 5 - s.agilidade * 0.03, detect: 160 - s.furtividade * 1.2 };
+};
+const sprCache = {};
+function spr(kind, id, anim, f) {
+  const k = `${kind}:${id}:${anim}:${f}`;
+  if (!sprCache[k]) {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    if (kind === "cat") drawSprite(c, FRAMES[id][anim][f], CHARS[id].pal); else drawMobSprite(c, MOB_FRAMES[id][anim][f], MOB_PAL[id]);
+    sprCache[k] = c;
+  }
+  return sprCache[k];
+}
+
+/* ---------- Ficha ---------- */
+let dexAnim = "idle", dexSide = "right", dexFrame = 0, dexTimer = 0;
+function renderSheet() {
+  const s = ROACH.stats;
+  document.getElementById("sheet").innerHTML = `
+    <div class="title"><h2>${esc(ROACH.name)}</h2><span class="badge">Ameaça ${esc(ROACH.threat)}</span></div>
+    <div class="species">${esc(ROACH.species)}</div>
+    <div class="facts">
+      <div class="fact"><b>Habitat</b>${esc(ROACH.habitat)}</div>
+      <div class="fact"><b>Tamanho</b>${esc(ROACH.size)}</div>
+      <div class="fact"><b>Peso</b>${esc(ROACH.weight)}</div>
+    </div>
+    <div class="tags">${ROACH.personality.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+    <div class="box"><h3>Bio</h3><p>${esc(ROACH.bio)}</p></div>
+    <div class="box"><h3>Números</h3><div class="derived">
+      <div><span>HP</span>${s.hp}</div>
+      <div><span>Carapaça</span>${s.carapaca} (${fmt(roachRed * 100, 0)}% de redução)</div>
+      <div><span>Velocidade</span>${s.speed} px/s · perseguindo ${s.chaseSpeed}</div>
+      <div><span>Reaparece</span>${fmt(ROACH.respawnMs / 1000)} s</div>
+    </div></div>
+    <div class="box"><h3>Ataques</h3>${ROACH.attacks.map(a => `
+      <div class="atk"><div class="nm">${esc(a.name)}</div>
+        <div class="pills"><span class="pill">${a.shape === "line" ? `Linha · ${a.range} px` : `Corpo a corpo · ${a.range} px`}</span>
+          <span class="pill">Dano base ${a.damageBase}</span><span class="pill">Aviso ${fmt(a.windupMs / 1000, 2)} s</span><span class="pill">Recarga ${fmt(a.cooldown)} s</span></div>
+        <p>${esc(a.description)}</p></div>`).join("")}</div>
+    <div class="box"><h3>Comportamento</h3><ul>${ROACH.behavior.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+    <div class="box"><h3>Dicas</h3><ul>${ROACH.tips.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+    <div class="box"><h3>Paleta</h3><p>${esc(ROACH.palette)}</p></div>`;
+  const btns = document.getElementById("animBtns");
+  btns.innerHTML = Object.entries(MOB_ANIMS.barata).map(([a, A]) => `<button class="small" data-a="${a}">${esc(A.label)}</button>`).join("");
+  btns.querySelectorAll("button").forEach(b => b.onclick = () => setDexAnim(b.dataset.a));
+  document.getElementById("flip").onclick = () => { dexSide = dexSide === "right" ? "left" : "right"; setDexAnim(dexAnim); };
+  setDexAnim("idle");
+}
+function setDexAnim(a) {
+  dexAnim = a; dexFrame = 0;
+  document.querySelectorAll("#animBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+  const A = MOB_ANIMS.barata[a], key = `${a}_${dexSide}`;
+  document.getElementById("strip").innerHTML = "";
+  MOB_FRAMES.barata[key].forEach(g => { const c = document.createElement("canvas"); c.width = c.height = 32; drawMobSprite(c, g, MOB_PAL.barata); document.getElementById("strip").append(c); });
+  clearInterval(dexTimer);
+  const draw = () => {
+    const frames = MOB_FRAMES.barata[key];
+    drawMobSprite(document.getElementById("big"), frames[dexFrame], MOB_PAL.barata);
+    document.getElementById("fl").textContent = `${A.label} · ${dexFrame + 1}/${frames.length} · ${A.fps} fps`;
+    dexFrame = (dexFrame + 1) % frames.length;
+  };
+  draw(); dexTimer = setInterval(draw, 1000 / A.fps);
+}
+
+/* ---------- Arena ---------- */
+const W = 400, H = 200, DRAIN = { x: 330, y: 150 };
+const canvas = document.getElementById("arena"), ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const keys = new Set();
+let current = 0, cat, roaches, floats, logLines;
+const now = () => performance.now() / 1000;
+
+function log(html) { logLines.unshift(html); logLines = logLines.slice(0, 3); document.getElementById("log").innerHTML = logLines.join("<br>"); }
+function newRoach(x = DRAIN.x, y = DRAIN.y) {
+  return { x, y, hx: x, hy: y, hp: ROACH.stats.hp, state: "wander", t: 0, target: null, face: [-1, 0], side: "left",
+    biteReadyAt: 0, chargeReadyAt: now() + 1, aggro: false, farFor: 0, flash: 0, dash: null, dodged: false, hitCat: false, deadAt: 0, frameT: 0 };
+}
+function reset() {
+  const ch = DATA.characters[current], st = stat(ch);
+  cat = { ch, id: ch.id, st, x: 90, y: 110, z: 0, face: [1, 0], horiz: "right", anim: "stand", hp: st.hp, jump: null, jumpReadyAt: 0,
+    nextAttack: 0, patadas: 0, lastCombat: now(), camo: false, kb: null, t: 0 };
+  roaches = [newRoach()]; floats = []; logLines = [];
+  log(`<b>${esc(ch.name)}</b> contra a barata. <b>J</b> patada, <b>Espaço</b> salta. Pule quando ela empinar.`);
+  renderList();
+}
+function float(x, y, text, color) { floats.push({ x: x + (Math.random() - 0.5) * 12, y, text, color, t: 0 }); }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clampX = x => Math.min(W - 12, Math.max(12, x)), clampY = y => Math.min(H - 6, Math.max(40, y));
+const airborne = () => !!cat.jump && cat.jump.t >= 0.07 && cat.jump.t < 0.07 + cat.jump.J.airMs / 1000;
+
+function hurtCat(base, from, knock) {
+  const dmg = Math.max(1, Math.round(base * (1 - cat.st.red)));
+  cat.hp = Math.max(1, cat.hp - dmg); cat.lastCombat = now(); cat.camo = false;
+  float(cat.x, cat.y - 36, `-${dmg}`, "#f26368");
+  if (knock) { const k = Math.hypot(...from) || 1; cat.kb = { dx: from[0] / k * knock, dy: from[1] / k * knock, t: 0 }; }
+  return dmg;
+}
+function hitRoach(r, base) {
+  const crit = Math.random() < cat.st.crit;
+  const dmg = Math.max(1, Math.round(base * cat.st.mul * (crit ? 1.5 : 1) * (1 - roachRed)));
+  r.hp = Math.max(0, r.hp - dmg); r.flash = 0.15; r.aggro = true;
+  float(r.x, r.y - 22, String(dmg), crit ? "#ffd166" : "#f2ecff");
+  if (r.hp <= 0) { r.state = "dead"; r.deadAt = now(); r.dash = null; log("<b>Barata</b> derrotada. Outra sai do bueiro em 2 s."); }
+}
+function patada() {
+  if (cat.jump || now() < cat.nextAttack) return;
+  cat.nextAttack = now() + cat.st.interval; cat.patadas++; cat.lastCombat = now(); cat.camo = false;
+  const boosted = cat.patadas % 3 === 0;
+  let best = null, bd = 1e9;
+  for (const r of roaches) { const d = dist(cat, r); if (r.state !== "dead" && d <= MV.basic.range + 8 && d < bd) { best = r; bd = d; } }
+  cat.swipe = { t: 0, boosted };
+  if (!best) return;
+  const k = bd || 1; cat.face = [(best.x - cat.x) / k, (best.y - cat.y) / k]; if (Math.abs(cat.face[0]) > 0.2) cat.horiz = cat.face[0] > 0 ? "right" : "left";
+  hitRoach(best, MV.basic.damageBase * (boosted ? 1.5 : 1));
+}
+function jump() {
+  if (cat.jump || now() < cat.jumpReadyAt) return;
+  cat.jump = { t: 0, J: MV.jump.cats[cat.id], dir: moveVec() };
+  cat.jumpReadyAt = now() + cat.st.jumpCd;
+}
+function moveVec() {
+  let x = 0, y = 0;
+  if (keys.has("a") || keys.has("arrowleft")) x--; if (keys.has("d") || keys.has("arrowright")) x++;
+  if (keys.has("w") || keys.has("arrowup")) y--; if (keys.has("s") || keys.has("arrowdown")) y++;
+  const k = Math.hypot(x, y); return k ? [x / k, y / k] : [0, 0];
+}
+
+/* IA da barata: passear → perceber → perseguir → morder / empinar e investir. */
+function updateRoach(r, dt, n) {
+  r.t += dt; r.frameT += dt; r.flash = Math.max(0, r.flash - dt);
+  if (r.state === "dead") {
+    if (n - r.deadAt > ROACH.respawnMs / 1000) Object.assign(r, newRoach(), { state: "wander" });
+    return;
+  }
+  const d = dist(r, cat), toCat = [(cat.x - r.x) / (d || 1), (cat.y - r.y) / (d || 1)];
+  const seen = !cat.camo && d <= cat.st.detect;
+  if (!r.aggro && seen) { r.aggro = true; log("A barata percebeu você."); }
+  if (r.aggro) { r.farFor = d > 220 ? r.farFor + dt : 0; if (r.farFor > 3) { r.aggro = false; r.state = "wander"; log("A barata perdeu o interesse."); } }
+  const go = (dx, dy, sp) => { r.x = clampX(r.x + dx * sp * dt); r.y = clampY(r.y + dy * sp * dt); if (Math.abs(dx) > 0.1) r.side = dx > 0 ? "right" : "left"; };
+
+  switch (r.state) {
+    case "wander": {
+      if (r.aggro) { r.state = "chase"; break; }
+      if (!r.target || dist(r, r.target) < 4 || r.t > 1.6) { r.target = { x: clampX(r.hx + (Math.random() - 0.5) * 100), y: clampY(r.hy + (Math.random() - 0.5) * 60) }; r.t = 0; }
+      const k = dist(r, r.target) || 1; const zig = Math.sin(n * 9) * 0.5;
+      go((r.target.x - r.x) / k - zig * (r.target.y - r.y) / k, (r.target.y - r.y) / k + zig * (r.target.x - r.x) / k, ROACH.stats.speed);
+      r.anim = "run";
+      break;
+    }
+    case "chase": {
+      if (!r.aggro) { r.state = "wander"; break; }
+      if (d <= BITE.range + 8 && n >= r.biteReadyAt) { r.state = "bite_windup"; r.t = 0; r.side = toCat[0] > 0 ? "right" : "left"; break; }
+      if (d >= CHARGE.minRange && d <= CHARGE.range && n >= r.chargeReadyAt) {
+        r.state = "windup"; r.t = 0; r.face = toCat; r.side = toCat[0] > 0 ? "right" : "left";
+        r.lane = { x0: r.x, y0: r.y, x1: clampX(r.x + toCat[0] * CHARGE.range), y1: clampY(r.y + toCat[1] * CHARGE.range) };
+        log("A barata <b>empinou</b>: vem investida!"); break;
+      }
+      if (d > BITE.range) go(toCat[0], toCat[1], ROACH.stats.chaseSpeed);
+      r.anim = d > BITE.range ? "run" : "idle";
+      break;
+    }
+    case "bite_windup":
+      r.anim = "bite";
+      if (r.t >= BITE.windupMs / 1000) {
+        r.biteReadyAt = n + BITE.cooldown;
+        if (d <= BITE.range + 10) { const dmg = hurtCat(BITE.damageBase); log(`<b>Mordidinha</b>: ${dmg} de dano.`); }
+        r.state = "chase"; r.t = 0;
+      }
+      break;
+    case "windup":
+      r.anim = "windup";
+      if (r.t >= CHARGE.windupMs / 1000) { r.state = "charge"; r.t = 0; r.dodged = false; r.hitCat = false; }
+      break;
+    case "charge": {
+      r.anim = "charge";
+      const L = r.lane, p = Math.min(1, r.t / (CHARGE.dashMs / 1000));
+      r.x = L.x0 + (L.x1 - L.x0) * p; r.y = L.y0 + (L.y1 - L.y0) * p;
+      if (!r.hitCat && !r.dodged && dist(r, cat) <= CHARGE.width / 2 + 10) {
+        if (airborne()) { r.dodged = true; float(cat.x, cat.y - 52, "Esquiva!", "#6fdc8c"); log("<b>Esquiva!</b> A investida passou por baixo do salto."); }
+        else { r.hitCat = true; const dmg = hurtCat(CHARGE.damageBase, [L.x1 - L.x0, L.y1 - L.y0], CHARGE.knockback); log(`<b>Investida</b>: ${dmg} de dano e empurrão.`); }
+      }
+      if (p >= 1) { r.state = "recover"; r.t = 0; r.chargeReadyAt = n + CHARGE.cooldown; }
+      break;
+    }
+    case "recover":
+      r.anim = "idle";
+      if (r.t >= 0.4) { r.state = "chase"; r.t = 0; }
+      break;
+  }
+}
+
+let last = performance.now();
+function tick(t) {
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
+  const n = now();
+  cat.t += dt;
+  if (cat.id === "nezuko" && !cat.camo && n - cat.lastCombat >= 2) cat.camo = true;
+  const mv = moveVec(), moving = mv[0] || mv[1];
+  if (cat.kb) { cat.kb.t += dt; cat.x = clampX(cat.x + cat.kb.dx * dt / 0.15); cat.y = clampY(cat.y + cat.kb.dy * dt / 0.15); if (cat.kb.t >= 0.15) cat.kb = null; }
+  if (cat.jump) {
+    const J = cat.jump, air = J.J.airMs / 1000; J.t += dt;
+    if (J.t < 0.07) { cat.z = 0; cat.frame = 0; }
+    else if (J.t < 0.07 + air) {
+      const u = (J.t - 0.07) / air; cat.z = J.J.height * 4 * u * (1 - u); cat.frame = u < 0.25 ? 1 : u < 0.55 ? 2 : 3;
+      cat.x = clampX(cat.x + J.dir[0] * J.J.distance / air * dt); cat.y = clampY(cat.y + J.dir[1] * J.J.distance / air * dt);
+    } else if (J.t < 0.07 + air + 0.09) { cat.z = 0; cat.frame = 4; } else cat.jump = null;
+    cat.anim = "jump_" + cat.horiz;
+  } else if (moving) {
+    cat.face = mv; if (Math.abs(mv[0]) > 0.2) cat.horiz = mv[0] > 0 ? "right" : "left";
+    cat.x = clampX(cat.x + mv[0] * cat.st.speed * dt); cat.y = clampY(cat.y + mv[1] * cat.st.speed * dt);
+    cat.anim = Math.abs(mv[0]) >= Math.abs(mv[1]) ? "run_" + (mv[0] > 0 ? "right" : "left") : (mv[1] > 0 ? "run_down" : "run_up");
+  } else cat.anim = "stand";
+  for (const r of roaches) updateRoach(r, dt, n);
+  if (cat.swipe) { cat.swipe.t += dt; if (cat.swipe.t > 0.18) cat.swipe = null; }
+  floats.forEach(f => f.t += dt); floats = floats.filter(f => f.t < 0.9);
+  draw(n);
+  const hp = document.getElementById("catHp");
+  hp.innerHTML = `HP ${esc(cat.ch.name)} <span class="b"><i style="width:${cat.hp / cat.st.hp * 100}%"></i></span> ${Math.ceil(cat.hp)}/${cat.st.hp}${cat.camo ? " · camuflada" : ""} · salto ${now() < cat.jumpReadyAt ? fmt(cat.jumpReadyAt - now()) + " s" : "pronto"}`;
+  requestAnimationFrame(tick);
+}
+
+function draw(n) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = "#221e36"; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 * 8; x < W; x += 16) { ctx.fillStyle = (x + y) % 32 ? "#2f2a47" : "#363150"; ctx.fillRect(x + 1, y + 1, 14, 14); }
+  ctx.fillStyle = "#16131f"; ctx.fillRect(0, 0, W, 34); ctx.fillStyle = "#4a4370"; ctx.fillRect(0, 32, W, 2);
+  // bueiro
+  ctx.fillStyle = "#0b0a14"; ctx.fillRect(DRAIN.x - 12, DRAIN.y - 6, 24, 10);
+  ctx.fillStyle = "#55546a"; for (let i = 0; i < 5; i++) ctx.fillRect(DRAIN.x - 11 + i * 5, DRAIN.y - 6, 2, 10);
+  // aviso da investida: faixa no chão
+  for (const r of roaches) if (r.state === "windup" || r.state === "charge") {
+    const L = r.lane, a = r.state === "windup" ? 0.4 + 0.25 * Math.sin(n * 30) : 0.3;
+    ctx.strokeStyle = `rgba(242, 99, 104, ${a})`; ctx.lineWidth = CHARGE.width; ctx.beginPath(); ctx.moveTo(L.x0, L.y0); ctx.lineTo(L.x1, L.y1); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  const things = [...roaches.map(r => ({ y: r.y, draw: () => drawRoach(r, n) })), { y: cat.y, draw: drawCat }].sort((a, b) => a.y - b.y);
+  for (const t of things) t.draw();
+  ctx.textAlign = "center"; ctx.font = "bold 9px ui-monospace, monospace";
+  for (const f of floats) { ctx.globalAlpha = 1 - f.t / 0.9; ctx.fillStyle = "#0b0a14"; ctx.fillText(f.text, f.x + 1, f.y - f.t * 18 + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t * 18); }
+  ctx.globalAlpha = 1;
+}
+function shadow(x, y, w, z = 0) { const s = Math.max(0.5, 1 - z / 40); ctx.fillStyle = "rgba(11,10,20,.45)"; ctx.beginPath(); ctx.ellipse(x, y - 1, w * s, 3 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+function drawCat() {
+  shadow(cat.x, cat.y, 9, cat.z);
+  const anim = cat.anim, frames = FRAMES[cat.id][anim];
+  const f = anim.startsWith("jump") ? Math.min(frames.length - 1, cat.frame || 0) : Math.floor(cat.t * (anim.startsWith("run") ? 10 : 4)) % frames.length;
+  ctx.globalAlpha = cat.camo ? 0.55 : 1;
+  ctx.drawImage(spr("cat", cat.id, anim, f), Math.round(cat.x - 16), Math.round(cat.y - 32 - cat.z));
+  ctx.globalAlpha = 1;
+  if (cat.swipe) {
+    const a = Math.atan2(cat.face[1], cat.face[0]); ctx.strokeStyle = cat.swipe.boosted ? "#ffd166" : "#f2ecff";
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(cat.x + cat.face[0] * 12, cat.y - 10 + cat.face[1] * 8, 11 + i * 3, a - 0.9, a + 0.9); ctx.stroke(); }
+  }
+}
+function drawRoach(r, n) {
+  const A = MOB_ANIMS.barata;
+  let anim = r.state === "dead" ? "dead" : r.flash > 0 ? "hurt" : (r.anim || "idle");
+  const frames = MOB_FRAMES.barata[`${anim}_${r.side}`];
+  const f = anim === "dead" ? Math.min(frames.length - 1, Math.floor((n - r.deadAt) * A.dead.fps)) % frames.length : anim === "hurt" ? 0 : Math.floor(r.frameT * A[anim].fps) % frames.length;
+  shadow(r.x, r.y, 9);
+  ctx.globalAlpha = r.state === "dead" ? Math.max(0, 1 - (n - r.deadAt) / (ROACH.respawnMs / 1000)) : 1;
+  ctx.drawImage(spr("mob", "barata", `${anim}_${r.side}`, f), Math.round(r.x - 16), Math.round(r.y - 30));
+  ctx.globalAlpha = 1;
+  if (r.state !== "dead") {
+    ctx.fillStyle = "#0b0a14"; ctx.fillRect(Math.round(r.x - 9), Math.round(r.y - 26), 18, 4);
+    ctx.fillStyle = "#f26368"; ctx.fillRect(Math.round(r.x - 8), Math.round(r.y - 25), Math.round(16 * r.hp / ROACH.stats.hp), 2);
+  }
+  if (r.state === "windup" && Math.floor(n * 8) % 2) { ctx.fillStyle = "#f26368"; ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("!", r.x, r.y - 30); }
+}
+
+/* ---------- Lista de gatos e tabela ---------- */
+function renderList() {
+  const el = document.getElementById("list");
+  el.innerHTML = DATA.characters.map((ch, i) => `<button class="entry" role="tab" aria-selected="${i === current}" data-i="${i}" style="--ec:${clsOf(ch).color}">
+    <canvas width="32" height="32"></canvas><span><span class="nm">${esc(ch.name)}</span><br><span class="cl">${esc(clsOf(ch).name)}</span></span></button>`).join("")
+    + `<div class="keys"><kbd>WASD</kbd> anda · <kbd>J</kbd> patada · <kbd>Espaço</kbd> salta · <kbd>1</kbd>-<kbd>3</kbd> troca</div>`;
+  el.querySelectorAll(".entry").forEach(b => {
+    drawSprite(b.querySelector("canvas"), FRAMES[DATA.characters[b.dataset.i].id].sit[0], CHARS[DATA.characters[b.dataset.i].id].pal);
+    b.onclick = () => { current = +b.dataset.i; reset(); canvas.focus({ preventScroll: true }); };
+  });
+}
+function renderCmp() {
+  const rows = DATA.characters.map(ch => {
+    const st = stat(ch), pat = Math.round(MV.basic.damageBase * st.mul * (1 - roachRed));
+    const hits = Math.ceil(ROACH.stats.hp / pat);
+    return `<tr><td><b style="color:${clsOf(ch).color}">${esc(ch.name)}</b></td><td class="n">${pat}</td><td class="n">${hits}</td>
+      <td class="n">${Math.max(1, Math.round(BITE.damageBase * (1 - st.red)))}</td><td class="n">${Math.max(1, Math.round(CHARGE.damageBase * (1 - st.red)))}</td>
+      <td class="n">${fmt(st.detect, 0)} px${ch.class === "stealth" ? " (0 camuflada)" : ""}</td>
+      <td class="n">${Math.ceil(st.hp / Math.max(1, Math.round(BITE.damageBase * (1 - st.red))))}</td></tr>`;
+  }).join("");
+  document.getElementById("cmp").innerHTML = `<table class="cmp"><thead><tr><th>Gato</th><th>Patada na barata</th><th>Patadas para derrubar</th>
+    <th>Mordidinha no gato</th><th>Investida no gato</th><th>Barata percebe a</th><th>Mordidas para derrubar o gato</th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.getElementById("rules").innerHTML = Object.values(MOBS.rules).map(esc).join("<br>");
+}
+
+/* ---------- Entrada ---------- */
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("button")) { if (e.key === " ") e.preventDefault(); }
+  const k = e.key.toLowerCase();
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "j"].includes(k) && document.activeElement === canvas) e.preventDefault();
+  if (e.repeat) { keys.add(k); return; }
+  keys.add(k);
+  if (document.activeElement !== canvas) return;
+  if (k === "j") patada();
+  if (k === " ") jump();
+  const nn = Number(e.key); if (nn >= 1 && nn <= 3) { current = nn - 1; reset(); }
+});
+document.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+canvas.addEventListener("pointerdown", () => canvas.focus());
+document.getElementById("reset").onclick = () => { reset(); canvas.focus({ preventScroll: true }); };
+document.getElementById("more").onclick = () => { if (roaches.length < 3) roaches.push(newRoach(DRAIN.x - roaches.length * 20, DRAIN.y - roaches.length * 30)); canvas.focus({ preventScroll: true }); };
+
+renderSheet(); renderCmp(); reset();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

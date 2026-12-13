@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ANIM_FRAMES, ANIM_IDS, CHARACTERS } from "./characters";
+import { MOB_ANIM_IDS, MOB_ANIMS, MOBS } from "./mobs";
 
 /** Largura de um PNG, lida do cabeçalho IHDR. */
 const pngWidth = (file: string) => readFileSync(file).readUInt32BE(16);
@@ -18,5 +19,15 @@ describe("spritesheets exportadas", () => {
       const file = join(process.cwd(), "public/assets/sprites", `${id}_${anim}.png`);
       expect(pngWidth(file), `${id}_${anim}`).toBe(ANIM_FRAMES[anim] * 32);
     }
+  });
+});
+
+describe("spritesheets dos mobs", () => {
+  it.each(MOBS.map((m) => m.id))("%s tem as 7 animações, para os dois lados", (id) => {
+    for (const anim of MOB_ANIM_IDS)
+      for (const side of ["right", "left"]) {
+        const file = join(process.cwd(), "public/assets/sprites", `${id}_${anim}_${side}.png`);
+        expect(pngWidth(file), `${id}_${anim}_${side}`).toBe(MOB_ANIMS[anim].frames * 32);
+      }
   });
 });
