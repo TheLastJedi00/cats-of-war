@@ -1,6 +1,6 @@
 import type { AuthStatus } from "./AuthService";
 
-const PUBLIC_DEV = new Set(["/ui"]);
+const PUBLIC_DEV = new Set(["/ui", "/sons"]);
 const CALLBACK = "/auth/callback";
 
 /** Para onde redirecionar antes de abrir `path`, ou null para seguir. */

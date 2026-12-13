@@ -197,6 +197,11 @@ export class CatFighter {
   }
 
   /** O golpe saiu: gasta a recarga e aplica os efeitos em si mesmo. */
+  /** Patadas seguidas no combo atual: 1, 2 ou 3 (a 3ª é a potencializada). */
+  get comboStep(): number {
+    return ((this.patadas - 1) % 3) + 1;
+  }
+
   confirm(move: Move, now: number): { boosted: boolean } {
     const rate = this.rate(now);
     switch (move.id) {
