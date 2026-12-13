@@ -78,7 +78,7 @@ src/combat/roach.ts (+ test)              # IA da barata: máquina de estados pu
 src/combat/mobDamage.ts (+ test)          # dano mob → gato e gato → mob
 src/game/Roach.ts                         # sprite, sombra, barra de HP, aviso
 src/game/targets.ts                       # interface comum de alvo (arranhador e barata)
-scripts/sprites/mobs.js                   # gerador do sprite (vem de mob-sprites.js)
+scripts/sprites/mobs.js                   # gerador do sprite dos mobs
 src/screens/dexMobs.ts                    # lista e ficha (spec 006 deixou vazia)
 ```
 
@@ -91,8 +91,19 @@ src/screens/dexMobs.ts                    # lista e ficha (spec 006 deixou vazia
 
 ## Entregáveis
 
-- [ ] `mobs.json` com a barata, e o sprite exportado com as 7 animações
-- [ ] IA da barata com testes (perceber, perseguir, morder, investida, desistir, status)
-- [ ] Barata no Campo de treino com o botão `Soltar barata`
-- [ ] Salto esquivando a investida, com "Esquiva!"
-- [ ] Ficha da barata na Dex
+- [x] `mobs.json` com a barata, e o sprite exportado com as 7 animações
+- [x] IA da barata com testes (perceber, perseguir, morder, investida, desistir, status)
+- [x] Barata no Campo de treino com o botão `Soltar barata`
+- [x] Salto esquivando a investida, com "Esquiva!"
+- [x] Ficha da barata na Dex
+
+## Mudanças durante a execução
+
+- **Sem `src/combat/` para a tabela da Dex inventada à mão:** a tabela "contra cada gato" da ficha e os testes usam `mobDamage.ts`, e o teste confirma que o dano bate com o `CatFighter.takeHit` (mesma fórmula da Pelagem).
+- **Gato camuflado:** se a barata já estava atrás do gato e ele se camufla longe dela, ela perde o alvo (evento `lost`). Encostar continua revelando.
+- **Atordoar no aviso:** cancela a investida e a recarga de 4 s conta igual, para o Chico não travar a barata em loop.
+- **Empurrão no gato:** dura 0,12 s, é metade no Chico (mecânica do Tank) e não acontece com a Muralha de Pelos nem no ar.
+- **A barata não colide com os objetos da praça:** anda por cima de bancos e caixotes (é um inseto) e fica presa só aos limites do mundo.
+- **Sangramento:** virou a classe `Bleed` em `targets.ts`, usada pelo arranhador e pela barata.
+- **Bueiro:** fica entre os dois bancos de baixo do campo de treino; as baratas saem dele em 3 posições, para não nascerem empilhadas.
+- **Botão:** mostra o contador (`Soltar barata (1/3)`) e desliga ao chegar a 3.
