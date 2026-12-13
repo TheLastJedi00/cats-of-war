@@ -256,3 +256,28 @@ export function randomWalkTarget(random: () => number = Math.random): { x: numbe
 }
 
 export const SPAWN = { x: 18 * TILE, y: 12.5 * TILE };
+
+/** Ponto de entrada de cada gato na sala, lado a lado, para não nascerem um em cima do outro. */
+export function spawnFor(index: number): { x: number; y: number } {
+  return { x: SPAWN.x + (index - 1) * 56, y: SPAWN.y + (index === 1 ? 0 : -20) };
+}
+
+export const PUFF_FRAME = 16;
+export const PUFF_FRAMES = 3;
+
+/** Fumacinha de saída: 3 quadros de 16 px lado a lado, do núcleo cheio aos fiapos. */
+export function drawPuff(ctx: Ctx): void {
+  const shades = ["#e8e4f6", "#b9b2d6", "#7d76a0"];
+  for (let f = 0; f < PUFF_FRAMES; f++) {
+    const ox = f * PUFF_FRAME;
+    const r = 3 + f * 2;
+    for (let y = 0; y < PUFF_FRAME; y++)
+      for (let x = 0; x < PUFF_FRAME; x++) {
+        const d = Math.hypot(x - 7.5, y - 8.5);
+        const ring = f === 0 ? d <= r : d <= r && d > r - 2 && (x + y + f) % 2 === 0;
+        if (!ring) continue;
+        ctx.fillStyle = shades[f];
+        ctx.fillRect(ox + x, y, 1, 1);
+      }
+  }
+}

@@ -1,10 +1,10 @@
 import Phaser from "phaser";
 import { ANIM_IDS, animFps, CHARACTERS, getCharacter, type AnimId, type Character } from "../data/characters";
 import { spriteUrl } from "../ui/SpriteAnimator";
-import { setupCatBody } from "./cat";
+import { animKey, setupCatBody, sheetKey } from "./cat";
 import { animFor, speedFor, velocityFor } from "./movement";
 import { NpcCat } from "./npc";
-import { drawGlow, drawGround, LAYOUT, PROPS, SPAWN, WORLD_H, WORLD_W } from "./world";
+import { drawGlow, drawGround, drawPuff, LAYOUT, PROPS, PUFF_FRAME, PUFF_FRAMES, SPAWN, WORLD_H, WORLD_W } from "./world";
 
 export interface LobbyData {
   characterId: string;
@@ -14,8 +14,7 @@ export interface LobbyData {
   onReady?: () => void;
 }
 
-export const animKey = (id: string, anim: AnimId) => `${id}:${anim}`;
-const sheetKey = (id: string, anim: AnimId) => `sheet:${id}:${anim}`;
+export { animKey } from "./cat";
 
 export class LobbyScene extends Phaser.Scene {
   private data_!: LobbyData;
@@ -117,6 +116,17 @@ export class LobbyScene extends Phaser.Scene {
     if (sprite.anims.currentAnim?.key !== key) sprite.play(key);
   }
 
+  /** Fumacinha de 3 quadros na posição (x, y). */
+  puff(x: number, y: number): void {
+    const p = this.add.sprite(Math.round(x), Math.round(y), "puff", 0).setDepth(9999);
+    p.play("puff");
+    p.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => p.destroy());
+  }
+
+  makeLabel(text: string, color: string): Phaser.GameObjects.Text {
+    return this.label(text, color);
+  }
+
   private label(text: string, color: string): Phaser.GameObjects.Text {
     return this.add
       .text(0, 0, text, { fontFamily: "VT323", fontSize: "16px", color, stroke: "#0b0a14", strokeThickness: 3, resolution: 4 })
@@ -145,9 +155,22 @@ export class LobbyScene extends Phaser.Scene {
     const glow = this.textures.createCanvas("glow", 120, 120)!;
     drawGlow(glow.getContext(), 120);
     glow.refresh();
+
+    const puff = this.textures.createCanvas("puff", PUFF_FRAME * PUFF_FRAMES, PUFF_FRAME)!;
+    drawPuff(puff.getContext());
+    for (let f = 0; f < PUFF_FRAMES; f++) puff.add(f, 0, f * PUFF_FRAME, 0, PUFF_FRAME, PUFF_FRAME);
+    puff.refresh();
   }
 
   private createAnims(): void {
+    if (!this.anims.exists("puff")) {
+      this.anims.create({
+        key: "puff",
+        frames: Array.from({ length: PUFF_FRAMES }, (_, f) => ({ key: "puff", frame: f })),
+        frameRate: 10,
+        repeat: 0,
+      });
+    }
     for (const c of CHARACTERS)
       for (const a of ANIM_IDS) {
         const key = animKey(c.id, a);
