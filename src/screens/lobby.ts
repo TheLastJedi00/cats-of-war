@@ -70,7 +70,7 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   // ---------- HUD ----------
   const exit = () => navigate("/menu");
-  const hint = h("p", { class: "lobby__hint" }, "Use WASD ou as setas para andar. Esc volta ao menu.");
+  const hint = h("p", { class: "lobby__hint" }, "WASD ou setas andam, Espaço salta. Esc volta ao menu.");
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const hud = h(
@@ -243,6 +243,8 @@ export const lobbyScreen: Screen = async (root, route) => {
     banner: false,
   });
   const net: LobbyNet | undefined = channel && auth?.user() ? { channel, uid: auth.user()!.id } : undefined;
+  // Em dev, o jogo fica acessível no console para testes no navegador.
+  if (import.meta.env.DEV) (window as unknown as { __cowGame?: unknown }).__cowGame = game;
   game.scene.add("lobby", LobbyScene, true, { characterId: char.id, playerName, net, onReady: () => loading.remove() });
 
   return () => {
