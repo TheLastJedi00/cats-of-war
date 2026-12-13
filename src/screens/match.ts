@@ -24,7 +24,7 @@ export const matchScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
   const catParam = route.params.get("cat");
   const myUid = solo ? "local" : auth?.user()?.id;
-  const playerName = auth?.user()?.displayName ?? "Você";
+  const playerName = auth?.user()?.username ?? "Você";
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Anoitecendo"), h("p", {}, "Apagando as luzes da sala"));

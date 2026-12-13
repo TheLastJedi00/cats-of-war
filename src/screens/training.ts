@@ -14,7 +14,7 @@ import { CatStatus, Meter } from "../ui/CatStatus";
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
   const id = char.id as FighterId;
-  const playerName = auth?.user()?.displayName ?? "Você";
+  const playerName = auth?.user()?.username ?? "Você";
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Carregando o campo de treino"), h("p", {}, "Montando os arranhadores"));

@@ -44,7 +44,7 @@ export class RtdbRoomChannel implements RoomChannel {
             if (!isCat(v.character)) return;
             players.push({
               uid: child.key!,
-              name: String(v.name ?? ""),
+              username: String(v.username ?? ""),
               character: v.character,
               ready: v.ready === true,
               joinedAt: Number(v.joinedAt ?? 0),

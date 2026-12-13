@@ -3,7 +3,7 @@ import type { CatId, RoomSummary } from "./MatchService";
 
 export interface RoomPlayer {
   uid: string;
-  name: string;
+  username: string;
   character: CatId;
   ready: boolean;
   joinedAt: number;

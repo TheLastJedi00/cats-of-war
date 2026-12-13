@@ -17,7 +17,7 @@ export const callbackScreen: Screen = async (root) => {
       AuthLayout(
         Panel(
           { class: "auth__panel", title: "E-mail confirmado" },
-          h("p", { class: "verify__text" }, `Tudo certo, ${service.user()?.displayName}. Abrindo o menu.`),
+          h("p", { class: "verify__text" }, `Tudo certo, ${service.user()?.username}. Abrindo o menu.`),
           Loader("Abrindo o menu"),
         ),
       ),

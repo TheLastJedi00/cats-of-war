@@ -17,7 +17,7 @@ import { CatPicker, RoomPanel } from "./lobbyRoom";
 export const lobbyScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
   const multi = route.params.get("mode") === "multi" || roomId !== null;
-  const playerName = auth?.user()?.displayName ?? "Você";
+  const playerName = auth?.user()?.username ?? "Você";
 
   const stage = h("div", { class: "lobby__stage" });
   const loadingText = h("p", {}, multi ? "Entrando na sala" : "Carregando a praça");
