@@ -36,6 +36,8 @@ export interface Move {
   /** Miau-Miau-Miau: quantas patadas. */
   hits?: number;
   recharge: Recharge;
+  /** Golpe físico: tomba móveis e derruba itens da sala (spec 008). */
+  physical?: boolean;
   effects?: string[];
   description: string;
   why?: string;

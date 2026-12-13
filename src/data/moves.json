@@ -47,7 +47,7 @@
   },
   "moves": [
     {
-      "id": "barrigada", "cat": "chico", "slot": "golpe1", "name": "Barrigada", "ability": "Barrigada",
+      "id": "barrigada", "physical": true, "cat": "chico", "slot": "golpe1", "name": "Barrigada", "ability": "Barrigada",
       "shape": "line", "range": [64, 128], "width": 24, "damageBase": [60, 100],
       "recharge": { "type": "segurar", "seconds": 6, "holdMs": 800 },
       "effects": ["Avança em linha", "Empurra quem estiver no caminho", "Atordoa 0,8 s"],
@@ -79,7 +79,7 @@
       "why": "Camuflagem sob comando; prepara a Unhada na Sombra crítica."
     },
     {
-      "id": "unhada-na-sombra", "cat": "nezuko", "slot": "golpe2", "name": "Unhada na Sombra", "ability": "Unhada na Sombra",
+      "id": "unhada-na-sombra", "physical": true, "cat": "nezuko", "slot": "golpe2", "name": "Unhada na Sombra", "ability": "Unhada na Sombra",
       "shape": "target_blink", "range": 128, "damageBase": 70,
       "recharge": { "type": "recarga", "seconds": 7 },
       "effects": ["À distância: até 128 px", "Aparece atrás do alvo", "Sempre crítico saindo da Camuflagem", "Recarga zera se derrotar o alvo"],
@@ -87,7 +87,7 @@
       "why": "Golpe de assassina à distância: some, aparece nas costas e acaba a luta."
     },
     {
-      "id": "tempestade-de-pelos", "cat": "nezuko", "slot": "especial", "name": "Tempestade de Pelos", "ability": "Tempestade de Pelos",
+      "id": "tempestade-de-pelos", "physical": true, "cat": "nezuko", "slot": "especial", "name": "Tempestade de Pelos", "ability": "Tempestade de Pelos",
       "shape": "circle_target", "range": 140, "radius": 72, "damageBase": 20, "ticks": 3,
       "recharge": { "type": "energia" },
       "effects": ["Área à distância: até 140 px", "Raio de 72 px por 3 s", "Cega quem está dentro", "20 de dano por segundo", "Nezuko invisível dentro da nuvem"],
@@ -95,7 +95,7 @@
       "why": "Área de controle que cria sombra para a Stealth caçar. A Energia enche com críticos e tempo camuflada."
     },
     {
-      "id": "arranque", "cat": "neskau", "slot": "golpe1", "name": "Arranque", "ability": "Arranque",
+      "id": "arranque", "physical": true, "cat": "neskau", "slot": "golpe1", "name": "Arranque", "ability": "Arranque",
       "shape": "line", "range": 112, "width": 20, "damageBase": 45,
       "recharge": { "type": "cargas", "seconds": 4, "charges": 2 },
       "effects": ["Avança 112 px atravessando", "Dano em todos no caminho", "Revela camuflados", "2 cargas"],
@@ -103,7 +103,7 @@
       "why": "Mobilidade de Speedster, e revela a Nezuko (o triângulo de vantagens)."
     },
     {
-      "id": "miau-miau-miau", "cat": "neskau", "slot": "golpe2", "name": "Miau-Miau-Miau", "ability": "Miau-Miau-Miau",
+      "id": "miau-miau-miau", "physical": true, "cat": "neskau", "slot": "golpe2", "name": "Miau-Miau-Miau", "ability": "Miau-Miau-Miau",
       "shape": "cone", "range": 40, "angle": 70, "damageBase": 14, "hits": 5,
       "recharge": { "type": "recarga", "seconds": 6 },
       "effects": ["Cone curto à frente", "5 patadas em 0,6 s", "Cada patada que acerta adianta 0,4 s a recarga do Arranque"],
@@ -111,7 +111,7 @@
       "why": "Muitos golpes pequenos, cada um ganhando o bônus de Embalo; emenda com mais Arranques."
     },
     {
-      "id": "tres-da-manha", "cat": "neskau", "slot": "especial", "name": "Três da Manhã", "ability": "Três da Manhã",
+      "id": "tres-da-manha", "physical": true, "cat": "neskau", "slot": "especial", "name": "Três da Manhã", "ability": "Três da Manhã",
       "shape": "self", "radius": 0, "damageBase": 8,
       "recharge": { "type": "energia" },
       "effects": ["5 s", "Embalo no máximo", "Recargas 50% mais rápidas", "Imagens residuais causam 8 de dano a quem atravessam"],
