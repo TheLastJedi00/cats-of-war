@@ -329,10 +329,12 @@
 }
 
 /* ---------- Lobby ---------- */
-body:has(#app[data-route="lobby"]) .skyline {
+body:has(#app[data-route="lobby"]) .skyline,
+body:has(#app[data-route="training"]) .skyline {
   display: none;
 }
-body:has(#app[data-route="lobby"]) {
+body:has(#app[data-route="lobby"]),
+body:has(#app[data-route="training"]) {
   overflow: hidden;
 }
 .lobby {
@@ -643,4 +645,282 @@ body:has(#app[data-route="lobby"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .lobby__hint { transition: none; }
+}
+
+/* ---------- Campo de treino ---------- */
+.training__panel {
+  width: min(100%, 300px);
+  gap: var(--space-2);
+}
+.training__panel.is-muralha {
+  --frame: var(--color-gold);
+  box-shadow: var(--pixel-border);
+}
+.training__panel .btn {
+  margin-top: var(--space-2);
+  font-size: var(--text-d-xs);
+}
+.meter {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.meter__label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.meter__bar {
+  position: relative;
+  height: 10px;
+  background: var(--color-deep);
+  box-shadow: 0 0 0 2px var(--color-line);
+  overflow: hidden;
+}
+.meter__fill,
+.meter__extra {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+.meter__fill {
+  background: var(--color-success);
+}
+.meter__extra {
+  background: repeating-linear-gradient(90deg, var(--color-ink) 0 2px, #c9c3e6 2px 4px);
+}
+.meter--energy .meter__fill {
+  background: var(--color-gold);
+}
+.meter--energy.is-full .meter__fill {
+  animation: energy-full 0.6s steps(2) infinite;
+}
+@keyframes energy-full {
+  50% { background: var(--color-ink); }
+}
+.meter__value {
+  min-width: 64px;
+  text-align: right;
+  font-size: var(--text-sm);
+}
+.training__source {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.training__passive {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+.training__pips {
+  display: flex;
+  gap: 4px;
+}
+.training__pips i {
+  width: 12px;
+  height: 12px;
+  background: var(--color-deep);
+  box-shadow: 0 0 0 2px var(--color-line);
+}
+.training__pips i.is-on {
+  background: var(--class-speedster);
+}
+.training__pips.is-hyper i.is-on {
+  background: var(--color-gold);
+}
+.training__camo {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.training__camo.is-on {
+  color: var(--class-stealth);
+}
+.training__log {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  max-width: min(46ch, calc(100% - 300px));
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+  line-height: 1.1;
+  pointer-events: none;
+  text-shadow: 0 2px 0 var(--color-deep);
+}
+.training__log b {
+  color: var(--color-gold);
+  font-weight: normal;
+}
+.training__log .is-old {
+  color: var(--color-muted);
+}
+.training__log .is-old b {
+  color: inherit;
+}
+.training .lobby__hint {
+  bottom: auto;
+  top: var(--space-4);
+}
+
+/* Botões dos golpes, no canto inferior direito (estilo Unite) */
+.moves {
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  width: 280px;
+  height: 200px;
+  touch-action: none;
+  user-select: none;
+}
+.mv {
+  --size: 64px;
+  --c: var(--cat-c, var(--color-primary));
+  --frame: var(--color-line);
+  --p: 1;
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: 4px;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: var(--color-panel-2);
+  color: var(--color-ink);
+  box-shadow: var(--pixel-border);
+  font-family: var(--font-body);
+  cursor: pointer;
+  touch-action: none;
+}
+/* Recarga girando: o escuro some conforme a recarga anda. */
+.mv::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(transparent calc(var(--p) * 1turn), rgb(11 10 20 / 0.72) 0);
+  pointer-events: none;
+}
+.mv.is-ready {
+  --frame: var(--c);
+  background: color-mix(in srgb, var(--c) 28%, var(--color-panel-2));
+}
+.mv.is-ready::before {
+  background: none;
+}
+/* Energia enche de baixo para cima, em vez de girar. */
+.mv.is-energy::before {
+  background: linear-gradient(to top, rgb(255 209 102 / 0.35) calc(var(--p) * 100%), rgb(11 10 20 / 0.72) 0);
+}
+.mv.is-energy.is-ready {
+  --frame: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 35%, var(--color-panel-2));
+  animation: energy-full 0.6s steps(2) infinite;
+}
+.mv.is-holding {
+  --frame: var(--color-gold);
+}
+.mv.is-holding::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  width: calc(var(--hold, 0) * 100%);
+  background: var(--color-gold);
+}
+.mv.is-queued {
+  --frame: var(--color-ink);
+}
+.mv:active {
+  transform: translateY(2px);
+}
+.mv__name {
+  position: relative;
+  max-width: calc(var(--size) - 8px);
+  font-size: 16px;
+  line-height: 0.9;
+  text-align: center;
+}
+.mv__key {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-muted);
+}
+.mv__time {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-gold);
+  min-height: 8px;
+}
+.mv__pips {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: flex;
+  gap: 2px;
+}
+.mv__pips i {
+  width: 5px;
+  height: 5px;
+  background: var(--color-deep);
+}
+.mv__pips i.is-full {
+  background: var(--color-gold);
+}
+.mv--padrao {
+  --size: 96px;
+  right: 0;
+  bottom: 0;
+}
+.mv--padrao .mv__name {
+  font-size: 24px;
+}
+.mv--golpe1 {
+  --size: 72px;
+  right: 108px;
+  bottom: 4px;
+}
+.mv--golpe2 {
+  --size: 72px;
+  right: 96px;
+  bottom: 92px;
+}
+.mv--especial {
+  --size: 72px;
+  right: 8px;
+  bottom: 112px;
+}
+.mv--especial .mv__name,
+.mv--golpe2 .mv__name {
+  font-size: 15px;
+}
+.mv--salto {
+  --size: 52px;
+  --c: var(--color-ink);
+  right: 192px;
+  bottom: 96px;
+}
+.mv--salto .mv__name {
+  font-size: 15px;
+}
+@media (max-width: 640px) {
+  .training__panel {
+    width: 220px;
+  }
+  .training__log {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter--energy.is-full .meter__fill,
+  .mv.is-energy.is-ready {
+    animation: none;
+  }
 }
