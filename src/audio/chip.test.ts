@@ -20,7 +20,7 @@ describe("chip 8-bit (spec 011, revisão 1)", () => {
     expect(short.length).toBe(127);
     for (const v of short) expect(Math.abs(v)).toBe(1);
     // O curto é uma sequência só: não se repete antes de 127 amostras.
-    const s = Array.from(short).join("");
+    const s = Array.from(short, (v) => (v > 0 ? "+" : "-")).join("");
     const doubled = s + s;
     expect(doubled.indexOf(s, 1)).toBe(s.length);
     // Tem os dois valores.
