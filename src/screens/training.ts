@@ -1,7 +1,6 @@
 import { auth } from "../auth";
 import { CLASSES, getCharacter } from "../data/characters";
-import { ENERGY_SOURCES, type FighterId } from "../data/moves";
-import { EMBALO_MAX } from "../combat/formulas";
+import type { FighterId } from "../data/moves";
 import { selectedCharacter } from "../game/selection";
 import type { TrainingScene } from "../game/TrainingScene";
 import { navigate, type Screen } from "../router";
@@ -10,23 +9,7 @@ import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
-
-/** Medidor horizontal: preenchimento + (opcional) escudo por cima. */
-function Meter(label: string, kind: string) {
-  const fill = h("i", { class: "meter__fill" });
-  const extra = h("i", { class: "meter__extra" });
-  const value = h("span", { class: "meter__value" });
-  const el = h("div", { class: `meter meter--${kind}` }, h("span", { class: "meter__label" }, label), h("div", { class: "meter__bar" }, fill, extra), value);
-  return {
-    el,
-    set(p: number, text: string, extraP = 0) {
-      fill.style.width = `${Math.max(0, Math.min(1, p)) * 100}%`;
-      extra.style.left = `${Math.max(0, Math.min(1, p)) * 100}%`;
-      extra.style.width = `${Math.max(0, Math.min(1 - p, extraP)) * 100}%`;
-      if (value.textContent !== text) value.textContent = text;
-    },
-  };
-}
+import { CatStatus, Meter } from "../ui/CatStatus";
 
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
@@ -39,17 +22,7 @@ export const trainingScreen: Screen = async (root) => {
   root.append(main);
 
   // ---------- HUD ----------
-  const hp = Meter("HP", "hp");
-  const energy = Meter("Energia", "energy");
-  const pips = h("span", { class: "training__pips" }, ...Array.from({ length: EMBALO_MAX }, () => h("i")));
-  const camo = h("span", { class: "training__camo" });
-  const passive =
-    id === "neskau"
-      ? h("div", { class: "training__passive" }, h("span", { class: "meter__label" }, "Embalo"), pips)
-      : id === "nezuko"
-        ? h("div", { class: "training__passive" }, h("span", { class: "meter__label" }, "Camuflagem"), camo)
-        : null;
-  const source = ENERGY_SOURCES[char.class];
+  const status = CatStatus(char.id);
   const logEl = h("p", { class: "training__log", "aria-live": "polite" });
 
   let scene: TrainingScene | null = null;
@@ -89,10 +62,7 @@ export const trainingScreen: Screen = async (root) => {
     { class: "lobby__who panel training__panel" },
     h("p", { class: "lobby__player" }, playerName),
     h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
-    hp.el,
-    energy.el,
-    h("p", { class: "training__source" }, `Energia: ${source.label.toLowerCase()}`),
-    passive,
+    ...status.els,
     hurt,
     roach,
     mess.el,
@@ -152,16 +122,7 @@ export const trainingScreen: Screen = async (root) => {
         raf = requestAnimationFrame(frame);
         if (!scene?.sys.isActive()) return;
         buttons.update();
-        const s = scene.status();
-        hp.set(s.hp / s.maxHp, s.shield ? `${Math.ceil(s.hp)} +${s.shield}` : `${Math.ceil(s.hp)}/${s.maxHp}`, s.shield / s.maxHp);
-        energy.set(s.energy / 100, s.energy >= 100 ? "Pronto" : `${Math.floor(s.energy)}`);
-        energy.el.classList.toggle("is-full", s.energy >= 100);
-        [...pips.children].forEach((p, i) => p.classList.toggle("is-on", i < s.embalo));
-        pips.classList.toggle("is-hyper", s.hyper);
-        const camoText = s.invisible ? "Invisível" : s.camo ? "Camuflada" : "Visível";
-        if (camo.textContent !== camoText) camo.textContent = camoText;
-        camo.classList.toggle("is-on", s.invisible || s.camo);
-        panel.classList.toggle("is-muralha", s.muralha);
+        status.update(scene.status(), panel);
         const m = scene.messView();
         mess.set(m.pct / 100, `${m.pct}% ${m.label}`);
         const key = m.broken.map((b) => `${b.label}${b.count}`).join("|");

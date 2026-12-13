@@ -1,80 +1,171 @@
 import { auth } from "../auth";
-import { getCharacter } from "../data/characters";
-import { CATS, isCat, match, openRoom, type RoomPlayer, type RoomSummary } from "../net";
+import { CLASSES, getCharacter } from "../data/characters";
+import type { FighterId } from "../data/moves";
+import type { MatchScene } from "../game/MatchScene";
+import { selectedCharacter } from "../game/selection";
+import { isCat, match, openMatch, openRoom, serverTime, type CatId, type MatchChannel, type RoomChannel, type RoomSummary } from "../net";
+import { LocalMatchChannel } from "../net/LocalMatchChannel";
 import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { CatStatus } from "../ui/CatStatus";
 import { h } from "../ui/dom";
-import { SpriteAnimator } from "../ui/SpriteAnimator";
-import { Logo } from "./layout";
+import { Loader } from "../ui/Loader";
+import { MoveButtons } from "../ui/MoveButtons";
+import { MatchHudView } from "./matchHud";
+import { ResultView } from "./result";
 
-/** Fim da spec 003: os 3 gatos estão na partida. O combate vem numa spec futura. */
-export const matchScreen: Screen = (root, route) => {
+/**
+ * Partida (spec 009): uma noite de 4 minutos na sala. `#/match?room=<id>&cat=<gato>` no
+ * multiplayer (vem do lobby quando a contagem acaba) ou `#/match?solo=1` (noite solo).
+ */
+export const matchScreen: Screen = async (root, route) => {
+  const solo = route.params.get("solo") === "1";
   const roomId = route.params.get("room");
-  const cat = route.params.get("cat");
-  const myUid = auth?.user()?.id;
-  const channel = roomId ? openRoom(roomId) : null;
-  const animators: ReturnType<typeof SpriteAnimator>[] = [];
+  const catParam = route.params.get("cat");
+  const myUid = solo ? "local" : auth?.user()?.id;
+  const playerName = auth?.user()?.displayName ?? "Você";
 
-  const lineup = h("ul", { class: "match__lineup", "aria-label": "Gatos na partida" });
-  let room: RoomSummary | null = null;
-  let players: RoomPlayer[] = [];
-  const render = () => {
-    animators.splice(0).forEach((a) => a.destroy());
-    lineup.replaceChildren(
-      ...CATS.map((id) => {
-        const c = getCharacter(id);
-        const uid = room?.slots[id];
-        const p = players.find((x) => x.uid === uid);
-        const anim = SpriteAnimator(id, "stand", 3);
-        animators.push(anim);
-        return h(
-          "li",
-          { class: `match__cat match__cat--${c.class}` },
-          anim.el,
-          h("span", { class: "match__name" }, c.name),
-          Badge(c.class),
-          h("span", { class: "match__player" }, p ? (p.uid === myUid ? `${p.name} (você)` : p.name) : "Saiu"),
-        );
-      }),
-    );
+  const stage = h("div", { class: "lobby__stage" });
+  const loading = h("div", { class: "lobby__loading" }, Loader("Anoitecendo"), h("p", {}, "Apagando as luzes da sala"));
+  const main = h("main", { class: "lobby training night" }, stage, loading);
+  root.append(main);
+
+  const fail = (text: string) => {
+    loading.replaceChildren(h("p", {}, text), Button({ label: "Voltar ao menu", onClick: () => navigate("/menu") }));
   };
-  channel?.onRoom((r) => {
-    room = r;
-    render();
-  });
-  channel?.onPlayers((ps) => {
-    players = ps;
-    render();
-  });
-  render();
 
-  const leave = async () => {
-    if (match && roomId && cat && isCat(cat)) {
-      const code = room?.code ?? "";
-      await match.leave({ roomId, code, character: cat }).catch(() => {});
+  // ---------- Rede ----------
+  let room: RoomChannel | null = null;
+  let channel: MatchChannel;
+  let startsAt = Date.now();
+  let clock = () => Date.now();
+  let characterId: string = selectedCharacter().id;
+  let summary: RoomSummary | null = null;
+  const offs: (() => void)[] = [];
+
+  if (solo) {
+    channel = new LocalMatchChannel();
+  } else {
+    if (!roomId || !myUid || !match) {
+      fail("Partida não encontrada.");
+      return;
     }
+    room = openRoom(roomId);
+    clock = serverTime;
+    const ch = openMatch(roomId, () => (serverTime() - startsAt) / 1000);
+    if (!room || !ch) {
+      fail("Sem conexão com a partida.");
+      return;
+    }
+    channel = ch;
+    // O começo da noite é o fim da contagem do lobby (startsAt da sala).
+    summary = await new Promise<RoomSummary | null>((resolve) => {
+      const off = room!.onRoom((r) => {
+        resolve(r);
+        queueMicrotask(off);
+      });
+    });
+    if (!summary || summary.status !== "started" || !summary.startsAt) {
+      room.close();
+      channel.close();
+      fail("Essa partida não existe mais.");
+      return;
+    }
+    startsAt = summary.startsAt;
+    const mine = (Object.entries(summary.slots) as [CatId, string | undefined][]).find(([, uid]) => uid === myUid)?.[0];
+    characterId = mine ?? (isCat(catParam) ? catParam : characterId);
+  }
+  const char = getCharacter(characterId);
+
+  // ---------- HUD ----------
+  const status = CatStatus(char.id);
+  const panel = h("div", { class: "lobby__who panel training__panel" }, h("p", { class: "lobby__player" }, playerName), h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)), ...status.els);
+  const night = MatchHudView();
+  const logEl = h("p", { class: "training__log", "aria-live": "polite" });
+  const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta");
+
+  let scene: MatchScene | null = null;
+  let leaving = false;
+  let result: ReturnType<typeof ResultView> | null = null;
+  const exit = async () => {
+    if (leaving) return;
+    leaving = true;
+    if (!solo && match && roomId && isCat(characterId)) await match.leave({ roomId, code: summary?.code ?? "", character: characterId }).catch(() => {});
     navigate("/menu");
   };
+  const hud = h("div", { class: "lobby__hud" }, panel, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() }));
+  main.append(hud, ...night.els, logEl, hint);
 
-  root.append(
-    h(
-      "main",
-      { class: "match" },
-      Logo(),
-      h(
-        "section",
-        { class: "match__card panel" },
-        h("h1", { class: "match__title" }, "Partida pronta"),
-        h("p", { class: "match__lead" }, "Os três gatos estão na arena. O combate chega na próxima versão."),
-        lineup,
-        Button({ label: "Voltar ao menu", block: true, onClick: () => void leave() }),
-      ),
-    ),
-  );
+  const logLines: string[] = [];
+  const onLog = (html: string) => {
+    logLines.unshift(html);
+    logLines.splice(4);
+    logEl.innerHTML = logLines.map((l, i) => `<span class="${i ? "is-old" : ""}">${l}</span>`).join("");
+  };
+  const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 8000);
+
+  const showResult = () => {
+    if (!scene || result) return;
+    result = ResultView(scene.result(), () => void exit());
+    main.append(result.el);
+  };
+
+  // Phaser só é baixado quando a partida abre.
+  await Promise.race([document.fonts.load('16px "VT323"').catch(() => []), new Promise((r) => setTimeout(r, 1500))]);
+  const [{ default: Phaser }, { MatchScene }] = await Promise.all([import("phaser"), import("../game/MatchScene")]);
+  let raf = 0;
+  const cleanup = () => {
+    clearTimeout(hintTimer);
+    cancelAnimationFrame(raf);
+    offs.splice(0).forEach((off) => off());
+    result?.destroy();
+    room?.close();
+    channel.close();
+  };
+  if (!stage.isConnected) {
+    cleanup();
+    return;
+  }
+
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: stage,
+    pixelArt: true,
+    backgroundColor: "#0b0a14",
+    scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
+    banner: false,
+  });
+  if (import.meta.env.DEV) (window as unknown as { __cowGame?: unknown }).__cowGame = game;
+  game.scene.add("match", MatchScene, true, {
+    characterId: char.id,
+    playerName,
+    onLog,
+    match: channel,
+    room,
+    uid: myUid,
+    startsAt,
+    clock,
+    onEnded: () => setTimeout(showResult, 1200),
+    onReady: () => {
+      loading.remove();
+      scene = game.scene.getScene("match") as MatchScene;
+      const buttons = MoveButtons(char.id as FighterId, scene);
+      main.append(buttons.el);
+      const frame = () => {
+        raf = requestAnimationFrame(frame);
+        if (!scene?.sys.isActive()) return;
+        buttons.update();
+        status.update(scene.status(), panel);
+        night.update(scene.hud());
+      };
+      frame();
+    },
+  });
+  main.style.setProperty("--cat-c", CLASSES[char.class].color);
 
   return () => {
-    channel?.close();
-    animators.forEach((a) => a.destroy());
+    cleanup();
+    game.destroy(true);
   };
 };

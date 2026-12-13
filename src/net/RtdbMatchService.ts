@@ -381,6 +381,8 @@ export class RtdbMatchService implements MatchService {
     const userRoom = (await get(ref(this.db, `userRoom/${uid}`))).val();
     await update(ref(this.db), {
       [`rooms/${current.roomId}`]: null,
+      // A partida (spec 009) sai junto com a sala.
+      [`roomMatch/${current.roomId}`]: null,
       ...(room ? { [`codes/${room.code}`]: null } : {}),
       [`roomPlayers/${current.roomId}/${uid}`]: null,
       [`roomPos/${current.roomId}/${uid}`]: null,

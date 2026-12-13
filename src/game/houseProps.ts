@@ -16,6 +16,36 @@ import {
   type Rect,
 } from "../data/house";
 import type { MessState } from "./mess";
+import type { NetMess } from "../net/MatchChannel";
+
+/** O que vai pela rede de um evento dos itens (spec 009). */
+export type NetProp = Omit<NetMess, "uid" | "t">;
+
+/** Eventos dos itens que os outros jogadores precisam ver: quedas, chutes, tombos, chinelada e TV. */
+export function toNet(ev: PropEvent[]): NetProp[] {
+  const out: NetProp[] = [];
+  const falling = new Set(ev.filter((e) => e.type === "fall").map((e) => (e as { item: PropItem }).item.id));
+  for (const e of ev)
+    switch (e.type) {
+      case "fall":
+        out.push({ k: "fall", id: e.item.id, x: Math.round(e.to.x), y: Math.round(e.to.y), dir: e.item.dir });
+        break;
+      case "kick":
+        out.push({ k: "kick", id: e.item.id, x: Math.round(e.to.x), y: Math.round(e.to.y), rot: Math.round(e.item.rot * 100) / 100 });
+        break;
+      case "tv":
+        // O controle que cai aperta o botão ao chegar no chão: quem recebe a queda já faz isso.
+        if (!falling.has(e.item.id)) out.push({ k: "tv", id: e.item.id });
+        break;
+      case "tip":
+        out.push({ k: "tip", id: e.id, dir: e.dir });
+        break;
+      case "chinelada":
+        out.push({ k: "chin", x: Math.round(e.x), y: Math.round(e.y) });
+        break;
+    }
+  return out;
+}
 
 /** Queda de um copo ou controle até o chão, s. */
 export const FALL_S = 0.35;
@@ -164,6 +194,50 @@ export class HouseProps {
       if (Math.hypot(it.x - x, it.y - y) <= r + 6) ev.push(...this.knock(it, { x: it.x - x, y: it.y - y }, now));
     }
     return ev;
+  }
+
+  /** Aplica o que outro jogador derrubou (spec 009). Devolve os eventos para o desenho. */
+  applyNet(e: NetProp, now: number): PropEvent[] {
+    const it = e.id ? this.items.find((x) => x.id === e.id) : undefined;
+    switch (e.k) {
+      case "fall": {
+        if (!it || it.down || e.x === undefined || e.y === undefined) return [];
+        const from = { x: it.x, y: it.y, z: LEVEL_Z[it.level] };
+        const to = { x: e.x, y: e.y };
+        const edge = { x: to.x - (to.x - from.x) * 0.15, y: to.y - (to.y - from.y) * 0.15 };
+        it.x = to.x;
+        it.y = to.y;
+        it.level = 0;
+        it.down = true;
+        it.touching = false;
+        it.dir = e.dir ?? 1;
+        if (it.kind === "controle") it.readyAt = now + ITEM_KINDS.controle.toggleCooldown;
+        this.mess.apply({ t: now + FALL_S, type: "item", id: it.id, kind: it.kind, x: to.x, y: to.y, dir: it.dir });
+        return [{ type: "fall", item: it, from, edge, to }];
+      }
+      case "kick": {
+        if (!it || e.x === undefined || e.y === undefined) return [];
+        const from = { x: it.x, y: it.y };
+        it.x = e.x;
+        it.y = e.y;
+        it.rot = e.rot ?? it.rot;
+        it.down = true;
+        this.mess.apply({ t: now, type: "item", id: it.id, kind: "chinelo", x: it.x, y: it.y, dir: e.x >= from.x ? 1 : -1 });
+        return [{ type: "kick", item: it, from, to: { x: it.x, y: it.y } }];
+      }
+      case "tv":
+        return it ? [{ type: "tv", item: it }] : [];
+      case "tip":
+        if (!e.id || !e.dir || this.mess.isTipped(e.id)) return [];
+        this.mess.apply({ t: now, type: "tip", id: e.id, dir: e.dir });
+        return [{ type: "tip", id: e.id, dir: e.dir }];
+      case "chin":
+        if (this.falling || this.stock <= 0 || e.x === undefined || e.y === undefined) return [];
+        this.stock--;
+        this.falling = { x: e.x, y: e.y, at: now };
+        return [{ type: "chinelada", ...this.falling }];
+    }
+    return [];
   }
 
   /** Avança a chinelada: o chinelo cai depois do aviso e fica no chão. */

@@ -42,6 +42,18 @@ export const INVESTIGATE_PX = 200;
 const PUDDLE_SPEED = 0.5;
 /** Fugindo da luz: mais rápida que perseguindo. */
 const FLEE_SPEED = 1.3;
+/** Passeio pela sala inteira: troca de ponto depois de tanto tempo, mesmo sem chegar, s. */
+const ROAM_REPICK_S = 10;
+/** Tentativas para achar um ponto de passeio fora da luz e da toca. */
+const ROAM_TRIES = 8;
+
+/** Partida (spec 009): passeio pela sala inteira e sem reaparecer. */
+export interface RoachOptions {
+  /** Sorteia um ponto da sala para passear. Sem isso, passeia perto de `home`. */
+  roam?: () => Point;
+  /** Derrotada volta pela entrada (treino). Padrão: true. */
+  respawn?: boolean;
+}
 
 export type RoachEvent =
   | { type: "aggro" }
@@ -55,9 +67,11 @@ export type RoachEvent =
   | { type: "flee" }
   | { type: "investigate"; at: Point }
   /** Chegou na planta e o gato ainda estava lá: revela. */
-  | { type: "found" };
+  | { type: "found" }
+  /** Amanheceu: saiu pela entrada. */
+  | { type: "gone" };
 
-export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "dead";
+export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "leave" | "dead" | "gone";
 export type RoachStatus = "stun" | "blind" | "taunt";
 
 export interface Lane {
@@ -104,6 +118,7 @@ export class RoachAI {
   private climbTo: Level = 0;
   private fleeing = false;
   private lookAt: Point | null = null;
+  private exitTo: Point | null = null;
 
   constructor(
     readonly mob: Mob,
@@ -111,6 +126,7 @@ export class RoachAI {
     private readonly rng: () => number = Math.random,
     /** Onde aparece (na entrada da sala); sem isso, em casa. */
     readonly entry: Point = home,
+    private readonly opts: RoachOptions = {},
   ) {
     this.bite = mobAttack(mob, "mordida");
     this.charge = mobAttack(mob, "investida");
@@ -121,7 +137,17 @@ export class RoachAI {
   }
 
   get alive(): boolean {
-    return this.state !== "dead";
+    return this.state !== "dead" && this.state !== "gone";
+  }
+
+  /** Amanheceu: vai embora por `to`, sem ligar para os gatos. */
+  leave(to: Point): void {
+    if (!this.alive) return;
+    this.state = "leave";
+    this.exitTo = { ...to };
+    this.aggro = false;
+    this.lane = null;
+    this.until.clear();
   }
 
   get anim(): MobAnim {
@@ -171,8 +197,21 @@ export class RoachAI {
     this.moving = false;
     const ev: RoachEvent[] = [];
 
+    if (this.state === "gone") return ev;
+    if (this.state === "leave") {
+      const to = this.exitTo!;
+      const d = dist(this, to);
+      const px = this.mob.stats.chaseSpeed * dt;
+      if (d <= px + 1) {
+        this.x = to.x;
+        this.y = to.y;
+        this.state = "gone";
+        ev.push({ type: "gone" });
+      } else this.move({ x: (to.x - this.x) / d, y: (to.y - this.y) / d }, px, true);
+      return ev;
+    }
     if (this.state === "dead") {
-      if (now - this.deadAt >= this.mob.respawnMs / 1000 - 1e-9) {
+      if (this.opts.respawn !== false && now - this.deadAt >= this.mob.respawnMs / 1000 - 1e-9) {
         this.respawn(now);
         ev.push({ type: "respawn" });
       }
@@ -377,8 +416,13 @@ export class RoachAI {
   private wander(now: number, dt: number): void {
     const w = this.mob.wander;
     if (now >= this.wanderAt || dist(this, this.wanderTo) < 3) {
-      this.wanderTo = { x: this.home.x + (this.rng() * 2 - 1) * w.rx, y: this.home.y + (this.rng() * 2 - 1) * w.ry };
-      this.wanderAt = now + w.repickMs / 1000;
+      if (this.opts.roam) {
+        this.wanderTo = this.roamPoint();
+        this.wanderAt = now + ROAM_REPICK_S;
+      } else {
+        this.wanderTo = { x: this.home.x + (this.rng() * 2 - 1) * w.rx, y: this.home.y + (this.rng() * 2 - 1) * w.ry };
+        this.wanderAt = now + w.repickMs / 1000;
+      }
     }
     const d = dist(this, this.wanderTo);
     if (d < 1) return;
@@ -388,6 +432,14 @@ export class RoachAI {
     const z = { x: dir.x - zig * dir.y, y: dir.y + zig * dir.x };
     const k = Math.hypot(z.x, z.y) || 1;
     this.move({ x: z.x / k, y: z.y / k }, Math.min(this.mob.stats.speed * dt, d));
+  }
+
+  /** Ponto da sala para passear, fora da luz da TV e da toca. */
+  private roamPoint(): Point {
+    const w = this.world;
+    let p = this.opts.roam!();
+    for (let i = 1; i < ROAM_TRIES && (w.blocked(p.x, p.y) || w.lit(p.x, p.y, 0)); i++) p = this.opts.roam!();
+    return { ...p };
   }
 
   /** Anda: não entra na toca nem na luz, anda devagar na poça e cai da borda. */

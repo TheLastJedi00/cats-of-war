@@ -233,3 +233,32 @@ describe("salto nas almofadas do sofá (spec 008)", () => {
     expect(b.steps).toBeGreaterThan(a.steps);
   });
 });
+
+describe("desmaio (partida, spec 009)", () => {
+  it("no treino o HP para em 1", () => {
+    const c = make("neskau");
+    c.takeHit(99999, 0);
+    expect(c.hp).toBe(1);
+    expect(c.fainted).toBe(false);
+  });
+
+  it("na partida chega a 0 e o gato desmaia", () => {
+    const c = make("neskau");
+    c.minHp = 0;
+    c.takeHit(99999, 0);
+    expect(c.hp).toBe(0);
+    expect(c.fainted).toBe(true);
+  });
+
+  it("volta com o HP cheio, sem escudo, sem Embalo e sem golpe guardado", () => {
+    const c = make("chico");
+    c.minHp = 0;
+    c.shield = 40;
+    c.takeHit(99999, 0);
+    c.revive();
+    expect(c.hp).toBe(c.stats.hp);
+    expect(c.shield).toBe(0);
+    expect(c.fainted).toBe(false);
+    expect(c.holding).toBeNull();
+  });
+});

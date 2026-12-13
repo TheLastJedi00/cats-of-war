@@ -100,9 +100,227 @@
           "hidden": {
             ".validate": "newData.isBoolean()"
           },
+          "hp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
           "$other": {
             ".validate": false
           }
+        }
+      }
+    },
+    "roomMatch": {
+      "$roomId": {
+        ".read": "(auth != null && auth.token.email_verified == true) && (root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists())",
+        ".write": "(auth != null && auth.token.email_verified == true) && (!newData.exists() && !newData.parent().parent().child('rooms/' + $roomId).exists())",
+        "host": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (((root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists()) && (newData.val() == auth.uid) && (!data.exists() || data.val() == auth.uid || !root.child('roomPlayers/' + $roomId + '/' + data.val()).exists())) || (!newData.exists() && data.val() == auth.uid))"
+        },
+        "plan": {
+          ".write": "((auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)) && (!data.exists())",
+          ".validate": "newData.hasChildren(['seed', 'h1', 'h2'])",
+          "seed": {
+            ".validate": "newData.isNumber()"
+          },
+          "h1": {
+            ".validate": "newData.isString() && (newData.val() == 'porta') || (newData.val() == 'janela') || (newData.val() == 'cozinha')"
+          },
+          "h2": {
+            ".validate": "newData.isString() && newData.val().matches(/^(porta|janela|cozinha)([|](porta|janela|cozinha))?$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "t": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)",
+          ".validate": "newData.isNumber()"
+        },
+        "ended": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)",
+          ".validate": "newData.isBoolean()"
+        },
+        "score": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)",
+          ".validate": "newData.hasChildren(['killed'])",
+          "killed": {
+            ".validate": "newData.isNumber()"
+          },
+          "byCat": {
+            "$cat": {
+              ".validate": "(($cat == 'chico') || ($cat == 'nezuko') || ($cat == 'neskau')) && (newData.hasChildren(['killed', 'damage', 'faints', 'chineladas']))",
+              "killed": {
+                ".validate": "newData.isNumber()"
+              },
+              "damage": {
+                ".validate": "newData.isNumber()"
+              },
+              "faints": {
+                ".validate": "newData.isNumber()"
+              },
+              "chineladas": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "roaches": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)",
+          "$id": {
+            ".validate": "newData.hasChildren(['x', 'y', 'l', 's', 'h', 'f'])",
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "l": {
+              ".validate": "(newData.val() == 0) || (newData.val() == 1) || (newData.val() == 2)"
+            },
+            "s": {
+              ".validate": "(newData.val() == 'wander') || (newData.val() == 'chase') || (newData.val() == 'bite_windup') || (newData.val() == 'windup') || (newData.val() == 'charge') || (newData.val() == 'recover') || (newData.val() == 'climb') || (newData.val() == 'investigate') || (newData.val() == 'leave') || (newData.val() == 'dead') || (newData.val() == 'gone')"
+            },
+            "h": {
+              ".validate": "newData.isNumber()"
+            },
+            "f": {
+              ".validate": "newData.val() == 0 || newData.val() == 1"
+            },
+            "ax": {
+              ".validate": "newData.isNumber()"
+            },
+            "ay": {
+              ".validate": "newData.isNumber()"
+            },
+            "bx": {
+              ".validate": "newData.isNumber()"
+            },
+            "by": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "actions": {
+          "$id": {
+            ".write": "(auth != null && auth.token.email_verified == true) && (((root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists()) && (!data.exists() && newData.exists())) || ((root.child('roomMatch/' + $roomId + '/host').val() == auth.uid) && (!newData.exists())))",
+            ".validate": "newData.hasChildren(['uid', 'type', 'cat', 't']) && newData.child('uid').val() == auth.uid",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "type": {
+              ".validate": "(newData.val() == 'hit') || (newData.val() == 'status') || (newData.val() == 'push') || (newData.val() == 'faint')"
+            },
+            "cat": {
+              ".validate": "(newData.val() == 'chico') || (newData.val() == 'nezuko') || (newData.val() == 'neskau')"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "roach": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "dmg": {
+              ".validate": "newData.isNumber()"
+            },
+            "chinelo": {
+              ".validate": "newData.isBoolean()"
+            },
+            "status": {
+              ".validate": "(newData.val() == 'stun') || (newData.val() == 'blind') || (newData.val() == 'taunt')"
+            },
+            "secs": {
+              ".validate": "newData.isNumber()"
+            },
+            "dx": {
+              ".validate": "newData.isNumber()"
+            },
+            "dy": {
+              ".validate": "newData.isNumber()"
+            },
+            "px": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "bites": {
+          "$uid": {
+            "$id": {
+              ".write": "(auth != null && auth.token.email_verified == true) && (((root.child('roomMatch/' + $roomId + '/host').val() == auth.uid) && (!data.exists() && newData.exists())) || (auth.uid == $uid && !newData.exists()))",
+              ".validate": "newData.hasChildren(['roach', 'kind', 'base', 't'])",
+              "roach": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "kind": {
+                ".validate": "(newData.val() == 'bite') || (newData.val() == 'charge') || (newData.val() == 'dodge')"
+              },
+              "base": {
+                ".validate": "newData.isNumber()"
+              },
+              "t": {
+                ".validate": "newData.isNumber()"
+              },
+              "dx": {
+                ".validate": "newData.isNumber()"
+              },
+              "dy": {
+                ".validate": "newData.isNumber()"
+              },
+              "kb": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "mess": {
+          "$id": {
+            ".write": "((auth != null && auth.token.email_verified == true) && (root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists())) && (!data.exists() && newData.exists())",
+            ".validate": "newData.hasChildren(['uid', 'k', 't']) && newData.child('uid').val() == auth.uid",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "k": {
+              ".validate": "(newData.val() == 'fall') || (newData.val() == 'kick') || (newData.val() == 'tip') || (newData.val() == 'chin') || (newData.val() == 'tv')"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "id": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "dir": {
+              ".validate": "newData.val() == 1 || newData.val() == -1"
+            },
+            "rot": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     },

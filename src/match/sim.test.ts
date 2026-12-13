@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import { ROACH_ENTRIES } from "../data/house";
+import { makePlan, PREP_S, HOUR_S, schedule } from "./night";
+import { MatchSim, type SimCat } from "./sim";
+
+const PLAN = makePlan(3);
+const DT = 1 / 30;
+const H0 = PREP_S;
+
+const cat = (o: Partial<SimCat> = {}): SimCat => ({
+  uid: "u1",
+  cat: "chico",
+  x: 5000,
+  y: 5000,
+  level: 0,
+  detection: 124,
+  hidden: false,
+  airborne: false,
+  fainted: false,
+  ...o,
+});
+
+function run(sim: MatchSim, from: number, to: number, cats: SimCat[] | ((t: number) => SimCat[]) = [cat()]) {
+  const bites = [];
+  let t = from;
+  while (t < to - 1e-9) {
+    t += DT;
+    bites.push(...sim.step(t, DT, typeof cats === "function" ? cats(t) : cats).bites);
+  }
+  return { bites, t };
+}
+
+describe("simulação do anfitrião: hordas", () => {
+  it("nada nasce no Anoitecendo; a 1ª barata sai às 00:00 pela entrada sorteada", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 - 0.1);
+    expect(sim.alive).toBe(0);
+    run(sim, H0 - 0.1, H0 + 0.05);
+    expect(sim.alive).toBe(1);
+    const [r] = sim.roaches();
+    const entry = ROACH_ENTRIES.find((e) => e.id === PLAN.h1[0])!;
+    expect(Math.hypot(r.x - entry.at.x, r.y - entry.at.y)).toBeLessThan(8);
+  });
+
+  it("segue a fila do plano: 10 na 1ª horda", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 10);
+    expect(sim.alive).toBe(10);
+    expect(sim.spawned).toBe(10);
+  });
+});
+
+describe("simulação do anfitrião: ações dos gatos", () => {
+  it("golpe tira HP; derrotada sai e conta para quem bateu", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u1", cat: "nezuko", roach: r.id, dmg: 31 }, H0 + 0.1);
+    expect(sim.roach(r.id)!.hp).toBe(60 - 31);
+    sim.apply({ type: "hit", uid: "u1", cat: "nezuko", roach: r.id, dmg: 31 }, H0 + 0.2);
+    expect(sim.alive).toBe(0);
+    expect(sim.score.killed).toBe(1);
+    // O dano que passa do HP que sobrava não conta.
+    expect(sim.score.byCat.nezuko).toMatchObject({ killed: 1, damage: 60 });
+    // Golpe atrasado numa barata que já caiu não conta de novo.
+    sim.apply({ type: "hit", uid: "u2", cat: "chico", roach: r.id, dmg: 31 }, H0 + 0.3);
+    expect(sim.score.killed).toBe(1);
+  });
+
+  it("chinelada conta como chinelada", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u1", cat: "chico", roach: r.id, dmg: 999, chinelo: true }, H0 + 0.1);
+    expect(sim.score.byCat.chico).toMatchObject({ killed: 1, chineladas: 1 });
+  });
+
+  it("status: atordoada para; provocada vai atrás de quem provocou, mesmo longe", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    // O provocador fica longe, para o lado de dentro da sala; o outro gato fica perto.
+    const dir = r.x < 1024 ? 1 : -1;
+    const near = cat({ uid: "u1", cat: "chico", x: r.x, y: r.y + (r.y < 480 ? 60 : -60) });
+    const far = cat({ uid: "u2", cat: "neskau", x: r.x + dir * 400, y: r.y });
+    sim.apply({ type: "status", uid: "u2", cat: "neskau", roach: r.id, status: "taunt", secs: 3 }, H0 + 0.1);
+    const x0 = sim.roach(r.id)!.x;
+    run(sim, H0 + 0.05, H0 + 1, [near, far]);
+    expect((sim.roach(r.id)!.x - x0) * dir).toBeGreaterThan(20);
+    sim.apply({ type: "status", uid: "u1", cat: "chico", roach: r.id, status: "stun", secs: 1 }, H0 + 1);
+    const x1 = sim.roach(r.id)!.x;
+    run(sim, H0 + 1, H0 + 1.5, [near, far]);
+    expect(sim.roach(r.id)!.x).toBeCloseTo(x1, 0);
+  });
+
+  it("desmaio conta no placar do gato", () => {
+    const sim = new MatchSim(PLAN);
+    sim.apply({ type: "faint", uid: "u1", cat: "neskau" }, 3);
+    expect(sim.score.byCat.neskau.faints).toBe(1);
+  });
+
+  it("persegue o gato mais perto que percebe e ignora desmaiado e escondido", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    // Quem está a 90 px: ela empina (0,5 s) e investe na direção dele.
+    const dy = r.y < 480 ? 90 : -90;
+    const out = run(sim, H0 + 0.05, H0 + 1.2, [
+      cat({ uid: "a", x: r.x + 50, y: r.y, fainted: true }),
+      cat({ uid: "b", x: r.x - 50, y: r.y, hidden: true }),
+      cat({ uid: "c", cat: "nezuko", x: r.x, y: r.y + dy }),
+    ]);
+    expect(out.bites.every((b) => b.to === "c")).toBe(true);
+    expect((sim.roach(r.id)!.y - r.y) * Math.sign(dy)).toBeGreaterThan(30);
+  });
+});
+
+describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
+  it("mordida e investida viram ataques para o gato certo", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    const victim = cat({ uid: "v", cat: "neskau", x: r.x + 8, y: r.y });
+    const out = run(sim, H0 + 0.05, H0 + 3, [victim, cat({ uid: "far" })]);
+    expect(out.bites.length).toBeGreaterThan(0);
+    expect(out.bites.every((b) => b.to === "v")).toBe(true);
+    expect(out.bites.map((b) => b.kind)).toContain("bite");
+    expect(out.bites[0].base).toBe(10);
+  });
+
+  it("snapshot: na primeira vez manda todas; depois só as que mudaram e as que saíram", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 1.3);
+    const a = sim.snapshot();
+    expect(Object.keys(a.set)).toHaveLength(3);
+    expect(a.t).toBeCloseTo(H0 + 1.3, 1);
+    expect(Object.keys(sim.snapshot().set)).toHaveLength(0);
+    const [r] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u", cat: "chico", roach: r.id, dmg: 999 }, H0 + 1.4);
+    const b = sim.snapshot();
+    expect(b.removed).toEqual([r.id]);
+    run(sim, H0 + 1.3, H0 + 1.5);
+    expect(Object.keys(sim.snapshot().set).length).toBeGreaterThan(0);
+  });
+
+  it("retoma do último snapshot (troca de anfitrião) sem repetir nem perder baratas", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 4);
+    const [dead] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u", cat: "chico", roach: dead.id, dmg: 999 }, H0 + 4);
+    const snap = sim.snapshot(true);
+    const next = MatchSim.resume(PLAN, snap.t, snap.set, sim.score.toJSON());
+    expect(next.alive).toBe(sim.alive);
+    expect(next.score.killed).toBe(1);
+    expect(next.roach(dead.id)).toBeUndefined();
+    run(next, snap.t, H0 + HOUR_S + 30);
+    const firstTwo = schedule(PLAN).filter((s) => s.horde <= 1).length;
+    expect(next.spawned).toBe(firstTwo);
+    expect(next.alive).toBe(firstTwo - 1);
+  });
+
+  it("ao amanhecer as baratas vão embora e a noite acaba", () => {
+    const sim = new MatchSim(PLAN);
+    // A 1ª horda se espalha pela sala.
+    run(sim, 0, H0 + 20, []);
+    const end = PREP_S + 4 * HOUR_S;
+    // Pula direto para o fim da noite: as baratas que faltavam nascem de uma vez.
+    run(sim, end - 0.05, end + 0.05, []);
+    expect(sim.alive).toBeGreaterThan(0);
+    run(sim, end + 0.05, end + 25, []);
+    expect(sim.alive).toBe(0);
+    expect(sim.ended).toBe(true);
+  });
+});

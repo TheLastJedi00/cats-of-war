@@ -118,7 +118,7 @@ export class CatRoom {
       who: c.char.id,
     });
     const onFloor = c.level === 0 && !f.jumping;
-    const sun = onFloor && inSun(map.eventTime(), c.x, c.y);
+    const sun = onFloor && map.sunOn && inSun(map.eventTime(), c.x, c.y);
     const mirante = c.level === 2 && !f.jumping && map.terrain.supportAt(c.x, c.y, 2).id === "toca";
     this.state = { ...h, basking: sun && this.still >= SUN.stillS, wet: now < this.wetUntil, mirante };
     this.cam.zoomOut(mirante ? -TOCA.zoomStep : 0);
