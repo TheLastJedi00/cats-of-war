@@ -99,7 +99,7 @@ src/screens/dexMobs.ts                    # lista e ficha (spec 006 deixou vazia
 
 ## Mudanças durante a execução
 
-- **Sem `src/combat/` para a tabela da Dex inventada à mão:** a tabela "contra cada gato" da ficha e os testes usam `mobDamage.ts`, e o teste confirma que o dano bate com o `CatFighter.takeHit` (mesma fórmula da Pelagem).
+- **Tabela calculada, não digitada:** a tabela "contra cada gato" da ficha e os testes usam `mobDamage.ts`, e o teste confirma que o dano bate com o `CatFighter.takeHit` (mesma fórmula da Pelagem).
 - **Gato camuflado:** se a barata já estava atrás do gato e ele se camufla longe dela, ela perde o alvo (evento `lost`). Encostar continua revelando.
 - **Atordoar no aviso:** cancela a investida e a recarga de 4 s conta igual, para o Chico não travar a barata em loop.
 - **Empurrão no gato:** dura 0,12 s, é metade no Chico (mecânica do Tank) e não acontece com a Muralha de Pelos nem no ar.
