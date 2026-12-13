@@ -248,12 +248,15 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+/* Ações empilhadas: principal, secundária e discreta. */
 .play__action {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 420px);
+  justify-self: end;
 }
-.play__action .btn {
-  min-width: 240px;
+.play__msg:empty {
+  display: none;
 }
 @media (max-width: 960px) {
   .play__body {
@@ -286,7 +289,7 @@
   .play__cards .char-card__name {
     font-size: var(--text-d-xs);
   }
-  .play__action .btn {
+  .play__action {
     width: 100%;
   }
 }
@@ -302,6 +305,23 @@
 .search__status {
   color: var(--color-muted);
   font-size: var(--text-sm);
+}
+/* Entrar com código */
+.join-code {
+  width: 100%;
+  text-align: left;
+}
+.field--code .field__input {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.join-code__cats {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 .loader.is-done .loader__paw {
   animation: none;

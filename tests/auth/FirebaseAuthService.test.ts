@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyActionCode } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { FirebaseAuthService } from "../../src/auth/FirebaseAuthService";
-import { clearAuthAccounts, emulatorClient, oobCodes, type EmulatorClient } from "../helpers/emulator-app";
+import { emulatorClient, oobCodes, type EmulatorClient } from "../helpers/emulator-app";
+import { uniqueEmail } from "../helpers/test-project";
 
 const CONTINUE_URL = "http://localhost:4200/#/auth/callback";
 const PASSWORD = "senha-forte-1";
 
 let client: EmulatorClient;
 let service: FirebaseAuthService;
+/** E-mail novo a cada teste (o emulador de Auth é compartilhado com o de desenvolvimento). */
+let EMAIL: string;
 
 async function newService(): Promise<FirebaseAuthService> {
   client = emulatorClient();
@@ -25,7 +28,7 @@ async function confirmEmail(email: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  await clearAuthAccounts();
+  EMAIL = uniqueEmail("chico");
   service = await newService();
 });
 
@@ -41,81 +44,81 @@ describe("FirebaseAuthService", () => {
   });
 
   it("cadastro abre sessão não confirmada, com nome, e envia o e-mail de verificação", async () => {
-    const r = await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    const r = await service.signUp("Chico", EMAIL, PASSWORD);
     expect(r).toEqual({ ok: true });
     expect(service.status()).toBe("unverified");
-    expect(service.user()).toMatchObject({ email: "chico@cats.test", displayName: "Chico" });
-    expect(service.pendingEmail()).toBe("chico@cats.test");
+    expect(service.user()).toMatchObject({ email: EMAIL, displayName: "Chico" });
+    expect(service.pendingEmail()).toBe(EMAIL);
 
-    const codes = await oobCodes("chico@cats.test");
+    const codes = await oobCodes(EMAIL);
     expect(codes.some((c) => c.requestType === "VERIFY_EMAIL")).toBe(true);
     expect(decodeURIComponent(codes[0].oobLink)).toContain(CONTINUE_URL);
   });
 
   it("cadastro cria o perfil no Firestore", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     const snap = await getDoc(doc(client.firestore, "users", service.user()!.id));
     expect(snap.data()).toMatchObject({ displayName: "Chico", lastCharacter: null });
     expect(snap.get("createdAt")).toBeTruthy();
   });
 
   it("e-mail já cadastrado", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     await service.signOut();
-    const r = await service.signUp("Outro", "chico@cats.test", PASSWORD);
+    const r = await service.signUp("Outro", EMAIL, PASSWORD);
     expect(r).toMatchObject({ ok: false, code: "user_already_exists" });
   });
 
   it("senha fraca e e-mail inválido", async () => {
-    expect(await service.signUp("Chico", "chico@cats.test", "123")).toMatchObject({ ok: false, code: "weak_password" });
+    expect(await service.signUp("Chico", EMAIL, "123")).toMatchObject({ ok: false, code: "weak_password" });
     expect(await service.signUp("Chico", "nao-e-email", PASSWORD)).toMatchObject({ ok: false, code: "email_invalid" });
   });
 
   it("login com senha errada", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     await service.signOut();
-    const r = await service.signIn("chico@cats.test", "errada-123");
+    const r = await service.signIn(EMAIL, "errada-123");
     expect(r).toMatchObject({ ok: false, code: "invalid_credentials" });
     expect(service.status()).toBe("anon");
   });
 
   it("login sem confirmar o e-mail mantém a sessão e avisa que falta confirmar", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     await service.signOut();
-    const r = await service.signIn("chico@cats.test", PASSWORD);
+    const r = await service.signIn(EMAIL, PASSWORD);
     expect(r).toMatchObject({ ok: false, code: "email_not_confirmed" });
     expect(service.status()).toBe("unverified");
   });
 
   it("depois de confirmar, reload() libera a sessão e avisa os ouvintes", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     const listener = vi.fn();
     service.onChange(listener);
 
-    await confirmEmail("chico@cats.test");
+    await confirmEmail(EMAIL);
     expect(await service.reload()).toBe("verified");
     expect(service.status()).toBe("verified");
     expect(listener).toHaveBeenCalled();
   });
 
   it("login com e-mail confirmado", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
-    await confirmEmail("chico@cats.test");
+    await service.signUp("Chico", EMAIL, PASSWORD);
+    await confirmEmail(EMAIL);
     await service.signOut();
 
-    expect(await service.signIn("chico@cats.test", PASSWORD)).toEqual({ ok: true });
+    expect(await service.signIn(EMAIL, PASSWORD)).toEqual({ ok: true });
     expect(service.status()).toBe("verified");
   });
 
   it("reenviar gera um novo e-mail de verificação", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
-    const before = (await oobCodes("chico@cats.test")).length;
-    expect(await service.resendConfirmation("chico@cats.test")).toEqual({ ok: true });
-    expect((await oobCodes("chico@cats.test")).length).toBe(before + 1);
+    await service.signUp("Chico", EMAIL, PASSWORD);
+    const before = (await oobCodes(EMAIL)).length;
+    expect(await service.resendConfirmation(EMAIL)).toEqual({ ok: true });
+    expect((await oobCodes(EMAIL)).length).toBe(before + 1);
   });
 
   it("sair encerra a sessão e avisa os ouvintes", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     const listener = vi.fn();
     service.onChange(listener);
     await service.signOut();
@@ -125,9 +128,9 @@ describe("FirebaseAuthService", () => {
   });
 
   it("init() restaura a sessão que já existe", async () => {
-    await service.signUp("Chico", "chico@cats.test", PASSWORD);
+    await service.signUp("Chico", EMAIL, PASSWORD);
     const again = new FirebaseAuthService(client.auth, client.firestore, { continueUrl: () => CONTINUE_URL });
     await again.init();
-    expect(again.user()?.email).toBe("chico@cats.test");
+    expect(again.user()?.email).toBe(EMAIL);
   });
 });
