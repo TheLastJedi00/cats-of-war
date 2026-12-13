@@ -15,6 +15,25 @@ const ACTIONS = ["hit", "status", "push", "faint"];
 const STATUSES = ["stun", "blind", "taunt"];
 const BITES = ["bite", "charge", "dodge"];
 const MESS = ["fall", "kick", "tip", "chin", "tv"];
+// Spec 011: sons sincronizados de outros gatos na partida.
+const SFX = [
+  "jump",
+  "jump_bounce",
+  "slip",
+  "atk_patada",
+  "atk_patada_chico",
+  "atk_patada_nezuko",
+  "atk_patada_neskau",
+  "atk_barrigada",
+  "atk_miado_trovao",
+  "atk_muralha_de_pelos",
+  "atk_sumico",
+  "atk_unhada_na_sombra",
+  "atk_tempestade_de_pelos",
+  "atk_arranque",
+  "atk_miau_miau_miau",
+  "atk_tres_da_manha",
+];
 
 const or = (...xs) => xs.map((x) => `(${x})`).join(" || ");
 const and = (...xs) => xs.map((x) => `(${x})`).join(" && ");
@@ -300,6 +319,17 @@ const rules = {
             y: number,
             dir: { ".validate": "newData.val() == 1 || newData.val() == -1" },
             rot: number,
+            $other: deny,
+          },
+        },
+        // Sons de ataques e ações de outros gatos (spec 011).
+        sfx: {
+          $id: {
+            ".write": and(MEMBER, "!data.exists() && newData.exists()"),
+            ".validate": "newData.hasChildren(['uid', 's', 't']) && newData.child('uid').val() == auth.uid",
+            uid: string,
+            s: { ".validate": oneOf("newData.val()", SFX) },
+            t: number,
             $other: deny,
           },
         },

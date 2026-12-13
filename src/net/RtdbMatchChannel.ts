@@ -13,10 +13,11 @@ import {
   update,
   type Database,
 } from "firebase/database";
+import type { NetSfxId } from "../audio/sounds";
 import { ENTRY_IDS, type EntryId, type NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
-import type { MatchChannel, NetMess } from "./MatchChannel";
+import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
 
 const isEntry = (v: unknown): v is EntryId => typeof v === "string" && (ENTRY_IDS as string[]).includes(v);
 
@@ -202,6 +203,23 @@ export class RtdbMatchChannel implements MatchChannel {
         this.r("mess"),
         (s) => {
           const v = s.val() as NetMess;
+          if (v && v.uid !== this.uid) cb(v);
+        },
+        () => {},
+      ),
+    );
+  }
+
+  sendSfx(s: NetSfxId, t: number): void {
+    void push(this.r("sfx"), { uid: this.uid, s, t: round1(t) }).catch(() => {});
+  }
+
+  onSfx(cb: (e: NetSfx) => void): () => void {
+    return this.track(
+      onChildAdded(
+        this.r("sfx"),
+        (snap) => {
+          const v = snap.val() as NetSfx;
           if (v && v.uid !== this.uid) cb(v);
         },
         () => {},

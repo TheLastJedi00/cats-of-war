@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makePlan } from "../../src/match/night";
 import type { ScoreJSON } from "../../src/match/score";
 import type { RoachSnap, SimAction, Bite } from "../../src/match/sim";
-import type { NetMess } from "../../src/net/MatchChannel";
+import type { NetMess, NetSfx } from "../../src/net/MatchChannel";
 import { RtdbMatchChannel } from "../../src/net/RtdbMatchChannel";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
 import { clearDatabase, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
@@ -114,6 +114,16 @@ describe("RtdbMatchChannel", () => {
     const got = next<NetMess>((cb) => b.onMess(cb));
     a.sendMess({ k: "tip", id: "cadeira-1", dir: -1, t: 20 });
     expect(await got).toMatchObject({ k: "tip", id: "cadeira-1", dir: -1, t: 20 });
+    expect(mine).toEqual([]);
+  });
+
+  it("sons de um jogador chegam aos outros (e não voltam para quem disparou)", async () => {
+    const { a, b } = await room();
+    const mine: NetSfx[] = [];
+    a.onSfx((e) => mine.push(e));
+    const got = next<NetSfx>((cb) => b.onSfx(cb));
+    a.sendSfx("atk_barrigada", 12.34);
+    expect(await got).toMatchObject({ s: "atk_barrigada", t: 12.3 });
     expect(mine).toEqual([]);
   });
 

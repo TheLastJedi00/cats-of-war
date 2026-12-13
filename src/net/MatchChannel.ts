@@ -1,3 +1,4 @@
+import type { NetSfxId } from "../audio/sounds";
 import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
@@ -15,6 +16,13 @@ export interface NetMess {
   y?: number;
   dir?: 1 | -1;
   rot?: number;
+}
+
+export interface NetSfx {
+  uid: string;
+  s: NetSfxId;
+  /** Tempo da partida, s. */
+  t: number;
 }
 
 /**
@@ -48,6 +56,10 @@ export interface MatchChannel {
   sendMess(e: Omit<NetMess, "uid">): void;
   /** Bagunça feita pelos outros jogadores. */
   onMess(cb: (e: NetMess) => void): () => void;
+  /** Publica um som de ataque/ação deste gato para os aliados ouvirem (spec 011). */
+  sendSfx(s: NetSfxId, t: number): void;
+  /** Sons disparados pelos outros jogadores. */
+  onSfx(cb: (e: NetSfx) => void): () => void;
   onEnded(cb: (ended: boolean) => void): () => void;
   /** Anfitrião: a noite acabou. */
   end(): Promise<void>;
