@@ -1,0 +1,150 @@
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import { createRulesEnv } from "../helpers/rules-env";
+import { dbAs, leaveUpdate, pos, seedRoom } from "../helpers/rtdb-fixtures";
+
+/** Partida (spec 009): roomMatch/{roomId}. alice é a anfitriã; bob joga; carol é de fora. */
+let env: RulesTestEnvironment;
+
+const M = "roomMatch/r1";
+const plan = { seed: 7, h1: "porta", h2: "janela|cozinha" };
+const roach = (o: Record<string, unknown> = {}) => ({ x: 100, y: 200, l: 0, s: "wander", h: 60, f: 1, ...o });
+const hit = (uid: string, o: Record<string, unknown> = {}) => ({ uid, type: "hit", cat: "chico", roach: "h0-porta-0", dmg: 25, t: 1, ...o });
+
+async function seedHost(uid = "alice") {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.database().ref(`${M}/host`).set(uid);
+  });
+}
+
+beforeAll(async () => {
+  env = await createRulesEnv();
+});
+beforeEach(async () => {
+  await env.clearDatabase();
+  await seedRoom(env, { id: "r1", status: "started", players: { chico: "alice", nezuko: "bob" } });
+});
+afterAll(async () => {
+  await env.cleanup();
+});
+
+describe("partida: leitura e anfitrião", () => {
+  it("integrantes leem a partida; quem é de fora, não", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(M).get());
+    await assertFails(dbAs(env, "carol").ref(M).get());
+  });
+
+  it("integrante assume a vaga de anfitrião vazia, com o próprio uid", async () => {
+    await assertFails(dbAs(env, "alice").ref(`${M}/host`).set("bob"));
+    await assertFails(dbAs(env, "carol").ref(`${M}/host`).set("carol"));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/host`).set("alice"));
+  });
+
+  it("não toma o lugar de um anfitrião que ainda está na sala; toma o de quem saiu", async () => {
+    await seedHost("alice");
+    await assertFails(dbAs(env, "bob").ref(`${M}/host`).set("bob"));
+    await assertSucceeds(dbAs(env, "alice").ref().update(leaveUpdate("r1", "alice", "chico")));
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/host`).set("bob"));
+  });
+
+  it("o anfitrião apaga a própria vaga (ao cair), mesmo já fora da sala", async () => {
+    await seedHost("alice");
+    await assertFails(dbAs(env, "bob").ref(`${M}/host`).remove());
+    await assertSucceeds(dbAs(env, "alice").ref().update(leaveUpdate("r1", "alice", "chico")));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/host`).remove());
+  });
+});
+
+describe("partida: o que só o anfitrião grava", () => {
+  beforeEach(async () => {
+    await seedHost("alice");
+  });
+
+  it("plano da noite: só o anfitrião, uma vez", async () => {
+    await assertFails(dbAs(env, "bob").ref(`${M}/plan`).set(plan));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/plan`).set(plan));
+    await assertFails(dbAs(env, "alice").ref(`${M}/plan`).set({ ...plan, seed: 8 }));
+  });
+
+  it("plano precisa de seed e das entradas", async () => {
+    await assertFails(dbAs(env, "alice").ref(`${M}/plan`).set({ seed: 7 }));
+    await assertFails(dbAs(env, "alice").ref(`${M}/plan`).set({ ...plan, h1: "telhado" }));
+  });
+
+  it("baratas, tempo, placar e fim: só o anfitrião", async () => {
+    const write = (uid: string) =>
+      dbAs(env, uid)
+        .ref(M)
+        .update({ t: 12.5, "roaches/h0-porta-0": roach(), score: { killed: 1, byCat: {} }, ended: true });
+    await assertFails(write("bob"));
+    await assertSucceeds(write("alice"));
+  });
+
+  it("barata com campos válidos: estado conhecido, altura 0 a 2 e faixa da investida opcional", async () => {
+    const db = dbAs(env, "alice");
+    await assertSucceeds(db.ref(`${M}/roaches/a`).set(roach({ s: "windup", ax: 1, ay: 2, bx: 3, by: 4 })));
+    await assertSucceeds(db.ref(`${M}/roaches/a`).remove());
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ s: "voando" })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ l: 3 })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ x: "longe" })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ asas: true })));
+  });
+});
+
+describe("partida: ações, ataques e bagunça", () => {
+  beforeEach(async () => {
+    await seedHost("alice");
+  });
+
+  it("integrante manda ação com o próprio uid; não em nome de outro; quem é de fora, não", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/a1`).set(hit("bob")));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a2`).set(hit("alice")));
+    await assertFails(dbAs(env, "carol").ref(`${M}/actions/a3`).set(hit("carol")));
+  });
+
+  it("ação com tipo e gato válidos", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/a1`).set(hit("bob", { type: "status", status: "taunt", secs: 3, dmg: null })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a2`).set(hit("bob", { type: "cura" })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a3`).set(hit("bob", { cat: "garfield" })));
+  });
+
+  it("ninguém altera uma ação; só o anfitrião apaga as já aplicadas", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/a1`).set(hit("bob")));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a1`).set(hit("bob", { dmg: 999 })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a1`).remove());
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/actions/a1`).remove());
+  });
+
+  it("ataques de barata: só o anfitrião manda; só o gato atingido apaga", async () => {
+    const bite = { roach: "h0-porta-0", kind: "bite", base: 10, t: 1 };
+    await assertFails(dbAs(env, "bob").ref(`${M}/bites/alice/b1`).set(bite));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/bites/bob/b1`).set(bite));
+    await assertFails(dbAs(env, "alice").ref(`${M}/bites/bob/b2`).set({ ...bite, kind: "abraço" }));
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/bites/bob/b1`).remove());
+  });
+
+  it("bagunça: integrante publica com o próprio uid e não sobrescreve", async () => {
+    const tip = { uid: "bob", k: "tip", id: "cadeira-1", dir: 1, t: 2 };
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/mess/m1`).set(tip));
+    await assertFails(dbAs(env, "bob").ref(`${M}/mess/m1`).set({ ...tip, dir: -1 }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/mess/m2`).set({ ...tip, uid: "alice" }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/mess/m3`).set({ ...tip, k: "incendio" }));
+  });
+});
+
+describe("partida: posição com HP e limpeza", () => {
+  it("a posição leva o HP (0 ou mais)", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref("roomPos/r1/bob").set(pos({ hp: 0 })));
+    await assertSucceeds(dbAs(env, "bob").ref("roomPos/r1/bob").set(pos({ hp: 630 })));
+    await assertFails(dbAs(env, "bob").ref("roomPos/r1/bob").set(pos({ hp: -1 })));
+  });
+
+  it("a partida só é apagada junto com a sala", async () => {
+    await seedHost("alice");
+    await assertFails(dbAs(env, "alice").ref(M).remove());
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.database().ref().update({ "rooms/r1/slots/nezuko": null, "roomPlayers/r1/bob": null });
+    });
+    await assertSucceeds(dbAs(env, "alice").ref().update({ "rooms/r1": null, "codes/KTZQ": null, "roomPlayers/r1/alice": null, [M]: null }));
+  });
+});
