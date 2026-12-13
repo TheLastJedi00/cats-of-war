@@ -97,6 +97,11 @@ interface HouseData {
 }
 
 export const HOUSE = raw as unknown as HouseData;
+// Móveis sem tampo ou sem sólidos (a planta) ficam com listas vazias.
+for (const f of HOUSE.furniture) {
+  f.top ??= [];
+  f.solid ??= [];
+}
 export const TILE = HOUSE.tile;
 export const ROOM_W = HOUSE.size.w * TILE;
 export const ROOM_H = HOUSE.size.h * TILE;
