@@ -2,7 +2,7 @@ import raw from "./characters.json";
 
 export type ClassId = "tank" | "stealth" | "speedster";
 export type StatId = "vigor" | "garra" | "pelagem" | "agilidade" | "furtividade" | "instinto";
-export type AnimId = "sit" | "stand" | "run_right" | "run_left" | "run_up" | "run_down";
+export type AnimId = "sit" | "stand" | "run_right" | "run_left" | "run_up" | "run_down" | "jump_right" | "jump_left";
 
 export interface Ability {
   type: string;
@@ -57,7 +57,23 @@ export const ANIM_FPS: Record<AnimId, number> = {
   run_left: 10,
   run_up: 8,
   run_down: 8,
+  jump_right: 10,
+  jump_left: 10,
 };
+
+/** Quadros de cada animação: 4, e 5 no salto (agacha, impulso, subindo, descendo, pouso). */
+export const ANIM_FRAMES: Record<AnimId, number> = {
+  sit: 4,
+  stand: 4,
+  run_right: 4,
+  run_left: 4,
+  run_up: 4,
+  run_down: 4,
+  jump_right: 5,
+  jump_left: 5,
+};
+
+export const isJumpAnim = (a: AnimId) => a === "jump_right" || a === "jump_left";
 
 export const ANIM_IDS = Object.keys(ANIM_FPS) as AnimId[];
 

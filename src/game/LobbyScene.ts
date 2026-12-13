@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { ANIM_IDS, animFps, CHARACTERS, getCharacter, type AnimId, type Character } from "../data/characters";
+import { ANIM_FRAMES, ANIM_IDS, animFps, isJumpAnim, CHARACTERS, getCharacter, type AnimId, type Character } from "../data/characters";
 import { spriteUrl } from "../ui/SpriteAnimator";
 import { animKey, setupCatBody, sheetKey } from "./cat";
 import { CATS, type CatId } from "../net/MatchService";
@@ -236,9 +236,9 @@ export class LobbyScene extends Phaser.Scene {
         if (this.anims.exists(key)) continue;
         this.anims.create({
           key,
-          frames: this.anims.generateFrameNumbers(sheetKey(c.id, a), { start: 0, end: 3 }),
+          frames: this.anims.generateFrameNumbers(sheetKey(c.id, a), { start: 0, end: ANIM_FRAMES[a] - 1 }),
           frameRate: animFps(c.class, a),
-          repeat: -1,
+          repeat: isJumpAnim(a) ? 0 : -1,
         });
       }
   }
