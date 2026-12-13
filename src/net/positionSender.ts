@@ -14,6 +14,10 @@ export interface LocalState {
   /** Altura do salto (0 no chão). */
   z: number;
   anim: AnimId;
+  /** Altura na sala (spec 008). */
+  level?: 0 | 1 | 2;
+  /** Escondido num móvel (spec 008). */
+  hidden?: boolean;
 }
 
 /**
@@ -21,7 +25,7 @@ export interface LocalState {
  * ~24 escritas/s na sala, o que cabe com folga no plano gratuito.
  */
 export class PositionSender {
-  private lastSent: { t: number; moving: boolean; anim: AnimId } | null = null;
+  private lastSent: { t: number; moving: boolean; anim: AnimId; level?: number; hidden?: boolean } | null = null;
 
   constructor(private seq = 0) {}
 
@@ -34,9 +38,11 @@ export class PositionSender {
       (moving && now - last.t >= MOVING_EVERY_MS) ||
       (!moving && last.moving) || // acabou de parar
       (!moving && state.anim !== last.anim) || // sentou / levantou
+      state.level !== last.level || // subiu ou desceu de um móvel
+      state.hidden !== last.hidden || // entrou ou saiu do esconderijo
       now - last.t >= IDLE_EVERY_MS;
     if (!due) return null;
-    this.lastSent = { t: now, moving, anim: state.anim };
+    this.lastSent = { t: now, moving, anim: state.anim, level: state.level, hidden: state.hidden };
     return { ...state, seq: ++this.seq };
   }
 }
