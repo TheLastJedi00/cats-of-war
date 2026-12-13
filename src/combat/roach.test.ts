@@ -27,7 +27,7 @@ const types = (ev: RoachEvent[]) => ev.map((e) => e.type);
 const fresh = () => new RoachAI(MOB, HOME, () => 0.5);
 
 describe("RoachAI: perceber e perseguir", () => {
-  it("passeia perto do bueiro sem perceber um gato longe", () => {
+  it("passeia perto de casa sem perceber um gato longe", () => {
     let seed = 1;
     const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const ai = new RoachAI(MOB, HOME, rng);

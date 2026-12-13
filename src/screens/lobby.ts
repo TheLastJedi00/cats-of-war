@@ -239,7 +239,6 @@ export const lobbyScreen: Screen = async (root, route) => {
     pixelArt: true,
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
-    physics: { default: "arcade", arcade: { debug: false } },
     banner: false,
   });
   const net: LobbyNet | undefined = channel && auth?.user() ? { channel, uid: auth.user()!.id } : undefined;

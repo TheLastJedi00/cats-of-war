@@ -136,7 +136,6 @@ export const trainingScreen: Screen = async (root) => {
     pixelArt: true,
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
-    physics: { default: "arcade", arcade: { debug: false } },
     banner: false,
   });
   if (import.meta.env.DEV) (window as unknown as { __cowGame?: unknown }).__cowGame = game;

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { CLASSES, type Character } from "../data/characters";
 import { fighterStats } from "../combat/formulas";
-import { makeLabel, puff } from "./plaza";
+import { makeLabel, puff } from "./scene";
 import { Bleed, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
 export type PostStatus = TargetStatus;

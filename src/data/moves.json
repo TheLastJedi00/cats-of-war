@@ -21,7 +21,7 @@
   },
   "jump": {
     "name": "Salto",
-    "description": "Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Passa por cima de obstáculos baixos (bancos, caixotes, arbustos). No ar não ataca: o golpe apertado sai no pouso.",
+    "description": "Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Sobe uma altura por salto: do chão para a cadeira, o sofá ou a sapateira, e de lá para a mesa ou a toca. No ar não ataca: o golpe apertado sai no pouso.",
     "formula": "Recarga = 5 − Agilidade × 0,03 s",
     "frames": "5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho",
     "cats": {
@@ -59,7 +59,7 @@
       "shape": "circle_self", "radius": 96, "damageBase": 30,
       "recharge": { "type": "recarga", "seconds": 10 },
       "effects": ["Área em volta", "Provoca por 3 s", "Escudo de 15% do HP máximo"],
-      "description": "Um miado que estremece a praça: acerta todos num raio de 96 px, provoca os inimigos por 3 s e dá um escudo de 15% do HP máximo.",
+      "description": "Um miado que estremece a sala: acerta todos num raio de 96 px, provoca os inimigos por 3 s e dá um escudo de 15% do HP máximo.",
       "why": "Provocação é a mecânica do Tank; o escudo segura a pancada que vem em seguida."
     },
     {
