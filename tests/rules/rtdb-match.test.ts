@@ -124,7 +124,7 @@ describe("partida: ações, ataques e bagunça", () => {
   });
 
   it("bagunça: integrante publica com o próprio uid e não sobrescreve", async () => {
-    const tip = { uid: "bob", k: "tip", id: "cadeira-1", dir: 1, t: 2 };
+    const tip = { uid: "bob", k: "tip", id: "cadeira1", dir: 1, t: 2 };
     await assertSucceeds(dbAs(env, "bob").ref(`${M}/mess/m1`).set(tip));
     await assertFails(dbAs(env, "bob").ref(`${M}/mess/m1`).set({ ...tip, dir: -1 }));
     await assertFails(dbAs(env, "bob").ref(`${M}/mess/m2`).set({ ...tip, uid: "alice" }));

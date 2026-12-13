@@ -10,7 +10,7 @@ import { isTyping, releaseButtonFocus } from "./input";
 import { velocityFor } from "./movement";
 import { followCamera, preloadCats, puff, setupShared, type FollowCamera } from "./scene";
 import { CatRoom } from "./catRoom";
-import { HouseMap } from "./HouseMap";
+import { HouseMap, type HouseMapOptions } from "./HouseMap";
 import { PlayerCat } from "./PlayerCat";
 import { drawStatusIcons, POST_STATUSES, ScratchPost } from "./ScratchPost";
 import type { Target } from "./targets";
@@ -81,12 +81,12 @@ interface Cloud {
 export class TrainingScene extends Phaser.Scene {
   player!: PlayerCat;
   posts: ScratchPost[] = [];
-  roaches: Roach[] = [];
-  private knock: { vx: number; vy: number; until: number } | null = null;
+  roaches: Target[] = [];
+  protected knock: { vx: number; vy: number; until: number } | null = null;
   map!: HouseMap;
-  private room!: CatRoom;
-  private cam!: FollowCamera;
-  private data_!: TrainingData;
+  protected room!: CatRoom;
+  protected cam!: FollowCamera;
+  protected data_!: TrainingData;
   private keys!: Record<"up" | "down" | "left" | "right" | "w" | "a" | "s" | "d", Phaser.Input.Keyboard.Key>;
   private dash: Dash | null = null;
   private clouds: Cloud[] = [];
@@ -94,14 +94,14 @@ export class TrainingScene extends Phaser.Scene {
   private lastGhost = 0;
   private holdBar!: Phaser.GameObjects.Graphics;
   /** Atordoado (chinelo, faíscas) até este tempo. */
-  private stunUntil = 0;
+  protected stunUntil = 0;
   private tightSaid = 0;
   private last = { x: 0, y: 0 };
   private queuedSlot: Slot | null = null;
   private slotKeys = new Map<Slot, Phaser.Input.Keyboard.Key>();
 
-  constructor() {
-    super("training");
+  constructor(key = "training") {
+    super(key);
   }
 
   init(data: TrainingData): void {
@@ -121,8 +121,7 @@ export class TrainingScene extends Phaser.Scene {
 
   create(): void {
     setupShared(this);
-    // Porta, TV e sol pelo relógio da cena; a porta abre 10 s depois de entrar.
-    this.map = new HouseMap(this, { eventTime: () => this.now() - 30, mess: true, log: (h) => this.log(h) });
+    this.map = new HouseMap(this, this.houseOptions());
     if (!this.textures.exists("status")) {
       const t = this.textures.createCanvas("status", 7 * POST_STATUSES.length, 7)!;
       drawStatusIcons(t.getContext());
@@ -131,7 +130,8 @@ export class TrainingScene extends Phaser.Scene {
     }
 
     const char = getCharacter(this.data_.characterId);
-    this.player = new PlayerCat(this, START.x, START.y, char, this.data_.playerName, "#ffd166", this.map);
+    const start = this.startPoint();
+    this.player = new PlayerCat(this, start.x, start.y, char, this.data_.playerName, "#ffd166", this.map);
     this.player.onLand = (level, from, on) => {
       const pl = this.player;
       if (pl.char.id !== "nezuko") dust(this, pl.x, pl.y - LEVEL_Z[level], pl.char.id === "chico");
@@ -144,7 +144,7 @@ export class TrainingScene extends Phaser.Scene {
       floatText(this, this.player.x, this.player.y - 40, "Não cabe!", "#c9c3e6");
     };
     this.last = { x: this.player.x, y: this.player.y };
-    this.posts = CHARACTERS.map((c, i) => new ScratchPost(this, c, POSTS[i].x, POSTS[i].y));
+    this.posts = this.makePosts();
     this.holdBar = this.add.graphics().setDepth(10003);
 
     this.cam = followCamera(this, this.player.feet, ROOM_W, ROOM_H);
@@ -167,8 +167,38 @@ export class TrainingScene extends Phaser.Scene {
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cam.off());
-    this.log(`<b>${char.name}</b> no campo de treino. Cada arranhador tem o HP e a Pelagem de um gato. As baratas entram pela porta, pela janela e pela cozinha.`);
+    this.ready();
+  }
+
+  // ---------- Pontos de extensão (a partida muda estes) ----------
+
+  /** Sala do treino: porta, TV e sol pelo relógio da cena; a porta abre 10 s depois de entrar. */
+  protected houseOptions(): HouseMapOptions {
+    return { eventTime: () => this.now() - 30, mess: true, log: (h) => this.log(h) };
+  }
+
+  protected startPoint(): Point {
+    return START;
+  }
+
+  protected makePosts(): ScratchPost[] {
+    return CHARACTERS.map((c, i) => new ScratchPost(this, c, POSTS[i].x, POSTS[i].y));
+  }
+
+  /** Cena montada. */
+  protected ready(): void {
+    this.log(`<b>${this.player.char.name}</b> no campo de treino. Cada arranhador tem o HP e a Pelagem de um gato. As baratas entram pela porta, pela janela e pela cozinha.`);
     this.data_.onReady?.();
+  }
+
+  /** Sem controle (desmaiado, na partida). */
+  protected locked(): boolean {
+    return false;
+  }
+
+  /** O chinelo caiu em cima de uma barata. */
+  protected crush(r: Target, now: number): void {
+    r.damage(CHINELADA.roachDamage, now);
   }
 
   now(): number {
@@ -195,6 +225,7 @@ export class TrainingScene extends Phaser.Scene {
   readonly pointerHeld = new Set<Slot>();
 
   press(slot: Slot): void {
+    if (this.locked()) return;
     const f = this.player.fighter;
     const intent = f.use(slot, this.now());
     if (intent.kind === "queued") this.queuedSlot = slot;
@@ -208,6 +239,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   jump(): void {
+    if (this.locked()) return;
     this.player.jump(this.now(), this.map.jumpScale(this.player));
   }
 
@@ -220,7 +252,7 @@ export class TrainingScene extends Phaser.Scene {
    * Dano no gato (HP mínimo 1 no treino). A Muralha devolve 30% a quem bateu
    * (ou ao alvo mais perto). O empurrão é metade no Tank e nada com a Muralha.
    */
-  private hurtPlayer(amount: number, from?: Target, knock?: { dir: Point; px: number }): number {
+  protected hurtPlayer(amount: number, from?: Target, knock?: { dir: Point; px: number }): number {
     const now = this.now();
     const f = this.player.fighter;
     const r = f.takeHit(amount, now);
@@ -326,7 +358,7 @@ export class TrainingScene extends Phaser.Scene {
         left: k.left.isDown || k.a.isDown,
         right: k.right.isDown || k.d.isDown,
       };
-      const stunned = now < this.stunUntil;
+      const stunned = now < this.stunUntil || this.locked();
       const speed = f.speed(now) * this.room.speedMul(now);
       let { vx, vy } = stunned ? { vx: 0, vy: 0 } : velocityFor(keys, speed);
       if (this.knock && now < this.knock.until && !f.jumping) ({ vx, vy } = this.knock);
@@ -349,7 +381,7 @@ export class TrainingScene extends Phaser.Scene {
     for (const e of this.room.after(now, dt)) {
       if (e.type === "heal") f.hp = Math.min(f.stats.hp, f.hp + (f.stats.hp * e.pct) / 100);
       else {
-        f.hp = Math.max(1, f.hp - e.amount);
+        f.hp = Math.max(f.minHp, f.hp - e.amount);
         if (e.stunMs) {
           this.stunUntil = now + e.stunMs / 1000;
           floatText(this, p.x, p.y - 34, `-${e.amount}`, "#f26368");
@@ -378,7 +410,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   /** O que os itens da sala fizeram: desenho no mapa e, na chinelada, quem estava embaixo. */
-  private onProps(ev: PropEvent[]): void {
+  protected onProps(ev: PropEvent[]): void {
     const now = this.now();
     const p = this.player;
     this.map.handle(ev, now, p.char.name);
@@ -386,8 +418,8 @@ export class TrainingScene extends Phaser.Scene {
       if (e.type !== "chinelada_land") continue;
       let n = 0;
       for (const r of this.roaches)
-        if (r.alive && r.level === 0 && chineladaHits(e, r.x, r.y)) {
-          r.damage(CHINELADA.roachDamage, now);
+        if (r.alive && (r.level ?? 0) === 0 && chineladaHits(e, r.x, r.y)) {
+          this.crush(r, now);
           floatText(this, r.x, r.y - 20, "Esmagada!", "#e8423a", true);
           n++;
         }
@@ -401,7 +433,7 @@ export class TrainingScene extends Phaser.Scene {
 
   /** Alvo na mesma altura do gato (arranhadores ficam no chão). */
   private sameLevel(t: Target): boolean {
-    return (t instanceof Roach ? t.level : 0) === this.player.level;
+    return (t.level ?? 0) === this.player.level;
   }
 
   // ---------- Golpes ----------
@@ -552,7 +584,7 @@ export class TrainingScene extends Phaser.Scene {
     this.player.fighter.busy = true;
   }
 
-  private hitPost(post: Target, base: number, o: HitOptions = {}, onKill?: () => void): void {
+  protected hitPost(post: Target, base: number, o: HitOptions = {}, onKill?: () => void): void {
     if (!post.alive) return;
     const now = this.now();
     const r = this.player.fighter.hit(post, base, now, o);
@@ -571,7 +603,7 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private updateRoaches(now: number, dt: number): void {
+  protected updateRoaches(now: number, dt: number): void {
     if (!this.roaches.length) return;
     const p = this.player;
     const f = p.fighter;
@@ -590,7 +622,7 @@ export class TrainingScene extends Phaser.Scene {
       inPlant: st.plant,
     };
     const map = this.map;
-    for (const roach of this.roaches) {
+    for (const roach of this.roaches as Roach[]) {
       const { events, bleed } = roach.update(now, dt, view, FLOOR_BOUNDS, map.roachWorld(now));
       if (map.mess.tvBroken && roach.alive && roach.level === 0) {
         const zap = map.sparkAt(roach, now);
@@ -604,7 +636,7 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private onRoachEvent(roach: Roach, e: RoachEvent): void {
+  protected onRoachEvent(roach: Target, e: RoachEvent): void {
     switch (e.type) {
       case "aggro":
         this.log("Uma barata percebeu você.");
@@ -689,7 +721,7 @@ export class TrainingScene extends Phaser.Scene {
     this.holdBar.fillStyle(Phaser.Display.Color.HexStringToColor(CLASSES[this.player.char.class].color).color).fillRect(x, y, Math.round(24 * f.holdAmount(now)), 3);
   }
 
-  private log(html: string): void {
+  protected log(html: string): void {
     this.data_.onLog?.(html);
   }
 }

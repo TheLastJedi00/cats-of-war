@@ -14,6 +14,8 @@ export interface Target {
   y: number;
   /** Altura até o topo, para os números de dano. */
   readonly top: number;
+  /** Altura na sala (0 chão, 1 móvel baixo, 2 móvel alto). Sem isso, chão. */
+  readonly level?: 0 | 1 | 2;
   /** Texto do registro quando cai. */
   readonly defeatText: string;
   /** Imagens residuais acertam no máximo a cada 0,5 s. */
