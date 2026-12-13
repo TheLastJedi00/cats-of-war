@@ -130,6 +130,16 @@ describe("partida: ações, ataques e bagunça", () => {
     await assertFails(dbAs(env, "bob").ref(`${M}/mess/m2`).set({ ...tip, uid: "alice" }));
     await assertFails(dbAs(env, "bob").ref(`${M}/mess/m3`).set({ ...tip, k: "incendio" }));
   });
+
+  it("sons (sfx): integrante publica com o próprio uid, som válido e sem sobrescrever", async () => {
+    const s = { uid: "bob", s: "atk_unhada_na_sombra", t: 3.5 };
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/sfx/s1`).set(s));
+    await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s1`).set({ ...s, s: "jump" }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s2`).set({ ...s, uid: "alice" }));
+    await assertFails(dbAs(env, "carol").ref(`${M}/sfx/s3`).set({ ...s, uid: "carol" }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s4`).set({ ...s, s: "som_invalido" }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s5`).set({ ...s, extra: 1 }));
+  });
 });
 
 describe("partida: posição com HP e limpeza", () => {
