@@ -56,6 +56,17 @@ export const trainingScreen: Screen = async (root) => {
   const exit = () => navigate("/menu");
   const hurt = Button({ label: "Tomar golpe (60)", variant: "secondary", onClick: () => scene?.takeHit(60) });
   hurt.title = "Seu gato recebe 60 de dano: enche a Energia do Chico, testa a Muralha e tira Embalo da Neskau.";
+  const roachLabel = (n: number) => (n >= 3 ? "Baratas: 3/3" : `Soltar barata (${n}/3)`);
+  const roach: ReturnType<typeof Button> = Button({
+    label: roachLabel(0),
+    variant: "secondary",
+    onClick: () => {
+      const n = scene?.spawnRoach() ?? 0;
+      roach.querySelector(".btn__label")!.textContent = roachLabel(n);
+      roach.disabled = n >= 3;
+    },
+  });
+  roach.title = "Solta uma barata do bueiro: ela persegue, morde e investe. Pule quando ela empinar.";
 
   const panel = h(
     "div",
@@ -67,6 +78,7 @@ export const trainingScreen: Screen = async (root) => {
     h("p", { class: "training__source" }, `Energia: ${source.label.toLowerCase()}`),
     passive,
     hurt,
+    roach,
   );
   const hud = h("div", { class: "lobby__hud" }, panel, Button({ label: "Sair do treino", variant: "secondary", onClick: exit }));
   const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta · Esc sai");
