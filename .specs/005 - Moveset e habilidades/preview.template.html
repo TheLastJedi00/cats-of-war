@@ -201,63 +201,7 @@ const MV = __MOVES__;
 
 /*__SPRITES__*/
 
-/* ---------- Salto (novo nesta spec): 5 quadros de lado, olhando para a direita ---------- */
-// by/hy = altura do corpo/cabeça no quadro; f/h = pés da frente/de trás [deslocamento x, y do pé]; tail = ângulos da cauda.
-const JUMP_KEYS = [
-  { label: "Agacha",   by: 22.5, hx: 24.5, hy: 15.5, f: [[1.5, 29], [0.5, 29]],  h: [[-1, 29], [0, 29]],     tail: [-165, -155, -145] },
-  { label: "Impulso",  by: 19,   hx: 25,   hy: 11,   f: [[4, 21.5], [3, 22.5]],  h: [[-5, 29], [-4, 28.5]],  tail: [-178, -172, -165] },
-  { label: "Subindo",  by: 18,   hx: 24,   hy: 11.5, f: [[2.5, 23], [1.5, 23.5]], h: [[1.5, 23.5], [2.5, 24]], tail: [-145, -115, -90] },
-  { label: "Descendo", by: 18.5, hx: 24.5, hy: 12.5, f: [[3.5, 27], [2.5, 26.5]], h: [[-3, 25], [-2, 25.5]],  tail: [-165, -140, -115] },
-  { label: "Pouso",    by: 22,   hx: 24,   hy: 15,   f: [[2, 29], [1, 29]],      h: [[0, 29], [1, 29]],       tail: [-155, -145, -135] }
-];
-function poseJump(C, f) {
-  const K = JUMP_KEYS[f], M = C.motion;
-  const amp = M.stride * (0.6 + 0.4 * Math.min(1, M.lift)); // Nezuko estica menos: pulo contido
-  const bx = 13.5, by = K.by, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
-  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
-  const hx = K.hx, hy = K.hy, top = hy - hry, E = C.earSide;
-  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
-  const leg = (sx, [dx, fy], far) => {
-    const fx = sx + dx * amp, o = far ? { far: true } : {};
-    return [cap([[sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
-  };
-  const near = [...leg(shoulder + 0.8, K.f[0], false), ...leg(hip - 0.8, K.h[0], false)];
-  const far = [...leg(shoulder - 0.8, K.f[1], true), ...leg(hip + 0.8, K.h[1], true)];
-  const tail = tailPts([bx - brx + 1.2, by - 1.5], K.tail, 3, 6, f);
-  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
-  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
-  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
-  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
-  const features = C.sleepy
-    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
-    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
-  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
-  const air = f >= 1 && f <= 3;
-  const scarfEnd = [0, 1, 2, 3, 4].map(i => [Math.round(hx - 5 - i), Math.round(hy + 3 - (air ? i * 0.5 : -i * 0.3))]);
-  return {
-    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
-    shapes: [
-      ...far,
-      cap(tail, C.tailW, "tail"),
-      ell(bx, by, brx, bry, "body"),
-      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
-      ...near,
-      tri(farEar, "ear", { far: true }),
-      ell(hx, hy, hrx, hry, "head"),
-      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
-      tri(nearEar, "ear"),
-      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
-    ],
-    features,
-    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
-    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
-    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
-  };
-}
-for (const [id, C] of Object.entries(CHARS)) {
-  FRAMES[id].jump_right = JUMP_KEYS.map((_, f) => buildSprite(C, poseJump(C, f)));
-  FRAMES[id].jump_left = JUMP_KEYS.map((_, f) => buildSprite(C, { ...poseJump(C, f), mirror: true }));
-}
+/* O salto (jump_right / jump_left) vem do gerador da spec 001. */
 
 // quadros prontos em canvas (para desenhar rápido na arena)
 const SPR = {};
