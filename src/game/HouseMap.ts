@@ -1,7 +1,10 @@
 import Phaser from "phaser";
+import type { RoachWorld } from "../combat/roach";
 import {
+  distRect,
   furniture,
   HAZARDS,
+  inRect,
   HOUSE,
   ITEM_KINDS,
   LEVEL_Z,
@@ -98,6 +101,7 @@ export class HouseMap {
   private broken: Phaser.GameObjects.Image[] = [];
   private wetPrints: { x: number; y: number; born: number }[] = [];
   private sparksAt = 0;
+  private zapReadyAt = new WeakMap<object, number>();
   private plantImgX = 0;
 
   constructor(
@@ -129,6 +133,29 @@ export class HouseMap {
   /** Profundidade de quem está em (x, y) na altura `level`. */
   sortY(x: number, y: number, level: number): number {
     return this.terrain.sortY(x, y, level);
+  }
+
+  /** O que a barata sabe da sala agora. */
+  roachWorld(now: number): RoachWorld {
+    const t = this.terrain;
+    const toca = pxRect(furniture("toca").rect);
+    const on = this.tvOn;
+    return {
+      supportAt: (x, y, max) => t.supportAt(x, y, max).level,
+      blocked: (x, y) => inRect(toca, x, y),
+      lit: (x, y, level) => t.lit(x, y, level, on),
+      puddle: (x, y) => this.mess.inPuddle(x, y, now),
+    };
+  }
+
+  /** Faíscas da TV caída: choque em quem está perto (no máximo a cada 2 s por alvo). */
+  sparkAt(target: object, now: number): { damage: number; stunMs: number } | null {
+    const t = target as { x: number; y: number };
+    if (!this.mess.tvBroken || (this.zapReadyAt.get(target) ?? 0) > now) return null;
+    if (distRect(pxRect(RACK.tip!.fallen!), t.x, t.y) > HAZARDS.faisca.radius) return null;
+    this.zapReadyAt.set(target, now + HAZARDS.faisca.everyS);
+    this.fx.burst(t.x, t.y, 12, 8, ["#ffd166", "#ffffff"], { speed: 40, up: 60, life: 0.35, glow: true });
+    return { damage: HAZARDS.faisca.damage, stunMs: HAZARDS.faisca.stunMs };
   }
 
   /** Salto saindo de cima do sofá: as almofadas são trampolim. */

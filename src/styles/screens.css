@@ -935,3 +935,7 @@ body:has(#app[data-route="training"]) {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+.training__roaches {
+  display: grid;
+  gap: 4px;
+}

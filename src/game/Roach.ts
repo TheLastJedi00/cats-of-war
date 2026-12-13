@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { RoachAI, type CatView, type RoachEvent } from "../combat/roach";
+import { RoachAI, type CatView, type RoachEvent, type RoachWorld } from "../combat/roach";
 import type { Point } from "../combat/shapes";
 import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type MobAnim, type MobSide } from "../data/mobs";
 import { LEVEL_Z, type Level } from "../data/house";
@@ -121,8 +121,8 @@ export class Roach implements Target {
   }
 
   /** Um quadro: IA, sangramento e desenho. Devolve os eventos da IA e o dano de sangramento. */
-  update(now: number, dt: number, cat: CatView, bounds: { x0: number; y0: number; x1: number; y1: number }): { events: RoachEvent[]; bleed: number } {
-    const events = this.ai.step(now, dt, cat);
+  update(now: number, dt: number, cat: CatView, bounds: { x0: number; y0: number; x1: number; y1: number }, world?: RoachWorld): { events: RoachEvent[]; bleed: number } {
+    const events = this.ai.step(now, dt, cat, world);
     if (events.some((e) => e.type === "respawn")) puff(this.scene, this.x, this.y - 6);
     this.ai.x = Phaser.Math.Clamp(this.ai.x, bounds.x0, bounds.x1);
     this.ai.y = Phaser.Math.Clamp(this.ai.y, bounds.y0, bounds.y1);

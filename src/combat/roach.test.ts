@@ -225,7 +225,7 @@ describe("RoachAI: dano e reaparecimento", () => {
     expect(ai.anim).toBe("hurt");
   });
 
-  it("cai com o HP em 0, ignora o gato e volta ao bueiro depois de 2 s", () => {
+  it("cai com o HP em 0, ignora o gato e volta por onde entrou depois de 2 s", () => {
     const ai = fresh();
     run(ai, 0, 0.5, cat(HOME.x + 200));
     expect(ai.damage(100, 0.5)).toBe(true);
