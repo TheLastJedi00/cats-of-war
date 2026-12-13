@@ -3,10 +3,14 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/screens.css";
+import "./styles/dex.css";
 import { auth } from "./auth";
 import { authGuard } from "./auth/guard";
 import { parseHash, Router, type Screen } from "./router";
 import { callbackScreen } from "./screens/callback";
+import { dexScreen } from "./screens/dex";
+import { dexCatsScreen } from "./screens/dexCats";
+import { dexMobsScreen } from "./screens/dexMobs";
 import { lobbyScreen } from "./screens/lobby";
 import { matchScreen } from "./screens/match";
 import { loginScreen } from "./screens/login";
@@ -27,6 +31,9 @@ const routes: Record<string, Screen> = {
   "/lobby": lobbyScreen,
   "/training": trainingScreen,
   "/match": matchScreen,
+  "/dex": dexScreen,
+  "/dex/gatos": dexCatsScreen,
+  "/dex/mobs": dexMobsScreen,
 };
 
 if (import.meta.env.DEV) {
