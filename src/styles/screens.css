@@ -356,6 +356,15 @@ body:has(#app[data-route="lobby"]) {
   gap: var(--space-4);
   color: var(--color-muted);
 }
+.lobby__error {
+  width: min(100%, 420px);
+  display: grid;
+  gap: var(--space-4);
+}
+.lobby__lost {
+  z-index: 20;
+  background: rgb(11 10 20 / 0.8);
+}
 .lobby__hud {
   position: absolute;
   top: var(--space-4);

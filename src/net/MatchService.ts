@@ -57,6 +57,11 @@ export interface MatchService {
   joinByCode(code: string, character: CatId): Promise<JoinedRoom>;
   /** Sala atual (para voltar a ela ao recarregar), ou null. */
   currentRoom(): Promise<JoinedRoom | null>;
+  /**
+   * Volta para a sala `roomId` (ex.: depois de recarregar a página, que conta como queda
+   * e libera a vaga). Se ainda estiver nela, só devolve; senão entra de novo com o gato.
+   */
+  rejoin(roomId: string, character: CatId): Promise<JoinedRoom>;
   changeCharacter(room: JoinedRoom, to: CatId): Promise<JoinedRoom>;
   setReady(roomId: string, ready: boolean): Promise<void>;
   /** Começa a contagem (só com 3/3 prontos). */

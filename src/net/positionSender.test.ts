@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { IDLE_EVERY_MS, MOVING_EVERY_MS, PositionSender } from "./positionSender";
+
+const moving = { x: 10, y: 20, vx: 150, vy: 0, anim: "run_right" as const };
+const still = { x: 10, y: 20, vx: 0, vy: 0, anim: "stand" as const };
+
+describe("PositionSender", () => {
+  it("envia a primeira posição na hora", () => {
+    const s = new PositionSender();
+    expect(s.next(still, 0)).toMatchObject({ ...still, seq: 1 });
+  });
+
+  it(`andando: no máximo uma a cada ${MOVING_EVERY_MS} ms (8/s)`, () => {
+    const s = new PositionSender();
+    let sent = 0;
+    for (let t = 0; t <= 1000; t += 16) if (s.next({ ...moving, x: t }, t)) sent++;
+    expect(sent).toBeGreaterThanOrEqual(8);
+    expect(sent).toBeLessThanOrEqual(9);
+  });
+
+  it("ao parar, envia na hora (sem esperar o intervalo)", () => {
+    const s = new PositionSender();
+    s.next(moving, 0);
+    expect(s.next(still, 20)).not.toBeNull();
+  });
+
+  it(`parado: só uma a cada ${IDLE_EVERY_MS} ms`, () => {
+    const s = new PositionSender();
+    s.next(still, 0);
+    expect(s.next(still, 500)).toBeNull();
+    expect(s.next(still, IDLE_EVERY_MS - 1)).toBeNull();
+    expect(s.next(still, IDLE_EVERY_MS)).not.toBeNull();
+  });
+
+  it("mudança de animação parada (sentou) vai na hora", () => {
+    const s = new PositionSender();
+    s.next(still, 0);
+    expect(s.next({ ...still, anim: "sit" }, 300)).toMatchObject({ anim: "sit" });
+  });
+
+  it("seq cresce a cada envio", () => {
+    const s = new PositionSender();
+    const a = s.next(moving, 0)!;
+    const b = s.next(moving, MOVING_EVERY_MS)!;
+    expect(b.seq).toBe(a.seq + 1);
+  });
+
+  it("começa do seq informado (para continuar depois de voltar à sala)", () => {
+    expect(new PositionSender(41).next(still, 0)!.seq).toBe(42);
+  });
+});

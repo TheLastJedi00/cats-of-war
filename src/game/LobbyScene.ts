@@ -1,21 +1,29 @@
 import Phaser from "phaser";
 import { ANIM_IDS, animFps, CHARACTERS, getCharacter, type AnimId, type Character } from "../data/characters";
 import { spriteUrl } from "../ui/SpriteAnimator";
-import { setupCatBody } from "./cat";
+import { animKey, setupCatBody, sheetKey } from "./cat";
+import { CATS, type CatId } from "../net/MatchService";
+import { PositionSender } from "../net/positionSender";
+import type { RoomChannel, RoomPlayer } from "../net/RoomChannel";
 import { animFor, speedFor, velocityFor } from "./movement";
-import { NpcCat } from "./npc";
-import { drawGlow, drawGround, LAYOUT, PROPS, SPAWN, WORLD_H, WORLD_W } from "./world";
+import { RemoteCat } from "./RemoteCat";
+import { drawGlow, drawGround, drawPuff, LAYOUT, PROPS, PUFF_FRAME, PUFF_FRAMES, SPAWN, spawnFor, WORLD_H, WORLD_W } from "./world";
+
+export interface LobbyNet {
+  channel: RoomChannel;
+  uid: string;
+}
 
 export interface LobbyData {
   characterId: string;
   playerName: string;
-  mode: "solo" | "multi";
+  /** Multiplayer: canal da sala. Sem ele, o lobby é solo. */
+  net?: LobbyNet;
   /** Chamado quando a praça termina de montar. */
   onReady?: () => void;
 }
 
-export const animKey = (id: string, anim: AnimId) => `${id}:${anim}`;
-const sheetKey = (id: string, anim: AnimId) => `sheet:${id}:${anim}`;
+export { animKey } from "./cat";
 
 export class LobbyScene extends Phaser.Scene {
   private data_!: LobbyData;
@@ -24,8 +32,12 @@ export class LobbyScene extends Phaser.Scene {
   private playerLabel!: Phaser.GameObjects.Text;
   private keys!: Record<"up" | "down" | "left" | "right" | "w" | "a" | "s" | "d", Phaser.Input.Keyboard.Key>;
   private idleMs = 0;
-  private npcs: NpcCat[] = [];
   private obstacles!: Phaser.Physics.Arcade.StaticGroup;
+  private remotes = new Map<string, RemoteCat>();
+  /** Posições que chegaram antes do jogador aparecer na lista. */
+  private pending = new Map<string, Parameters<RemoteCat["push"]>[0]>();
+  private sender = new PositionSender();
+  private offs: (() => void)[] = [];
 
   constructor() {
     super("lobby");
@@ -58,25 +70,17 @@ export class LobbyScene extends Phaser.Scene {
       if (item.prop === "lamp") this.add.image(item.x, item.y - 4, "glow").setDepth(1);
     }
 
-    // Jogador
-    this.player = this.physics.add.sprite(SPAWN.x, SPAWN.y, sheetKey(this.playerChar.id, "stand"));
+    // Jogador (no multi, cada gato nasce num ponto da praça)
+    const net = this.data_.net;
+    const spawn = net ? spawnFor(CATS.indexOf(this.playerChar.id as CatId)) : SPAWN;
+    this.player = this.physics.add.sprite(spawn.x, spawn.y, sheetKey(this.playerChar.id, "stand"));
     this.player.setOrigin(0.5, 1);
     setupCatBody(this.player);
     this.player.play(animKey(this.playerChar.id, "stand"));
     this.physics.add.collider(this.player, this.obstacles);
     this.playerLabel = this.label(this.data_.playerName, "#ffd166");
 
-    // Multi simulado: os outros dois gatos passeiam pela praça
-    if (this.data_.mode === "multi") {
-      const others = CHARACTERS.filter((c) => c.id !== this.playerChar.id);
-      others.forEach((c, i) => {
-        const npc = new NpcCat(this, c, SPAWN.x + (i ? 72 : -72), SPAWN.y - 24, this.label(c.name, "#9a93b8"));
-        this.physics.add.collider(npc.sprite, this.obstacles);
-        this.physics.add.collider(npc.sprite, this.player);
-        this.npcs.push(npc);
-      });
-      if (this.npcs.length === 2) this.physics.add.collider(this.npcs[0].sprite, this.npcs[1].sprite);
-    }
+    if (net) this.connect(net);
 
     // Câmera
     const cam = this.cameras.main;
@@ -90,7 +94,10 @@ export class LobbyScene extends Phaser.Scene {
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = kb.addKeys({ up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D }) as typeof this.keys;
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off("resize", this.applyZoom, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", this.applyZoom, this);
+      this.offs.splice(0).forEach((off) => off());
+    });
     this.data_.onReady?.();
   }
 
@@ -109,12 +116,74 @@ export class LobbyScene extends Phaser.Scene {
     this.player.setDepth(this.player.y);
     this.playerLabel.setPosition(Math.round(this.player.x), Math.round(this.player.y - 30)).setDepth(10000);
 
-    for (const npc of this.npcs) npc.update(delta);
+    const net = this.data_.net;
+    if (net) {
+      const now = performance.now();
+      const anim = animFor(vx, vy, this.idleMs);
+      const pos = this.sender.next({ x: this.player.x, y: this.player.y, vx, vy, anim }, now);
+      if (pos) net.channel.sendPosition(pos).catch(() => {});
+      for (const remote of this.remotes.values()) remote.update(now);
+    }
+  }
+
+  /** Liga a cena à sala: outros jogadores entram, andam e saem. */
+  private connect(net: LobbyNet): void {
+    this.offs.push(
+      net.channel.onPlayers((players) => this.syncPlayers(players, net.uid)),
+      net.channel.onPosition((uid, pos) => {
+        if (!pos) return;
+        const remote = this.remotes.get(uid);
+        if (remote) remote.push(pos, performance.now());
+        else this.pending.set(uid, pos);
+      }),
+    );
+  }
+
+  private syncPlayers(players: RoomPlayer[], myUid: string): void {
+    const others = players.filter((p) => p.uid !== myUid);
+    const me = players.find((p) => p.uid === myUid);
+    if (me && me.character !== this.playerChar.id) this.setPlayerCharacter(me.character);
+
+    for (const p of others) {
+      const existing = this.remotes.get(p.uid);
+      if (existing) {
+        existing.setName(p.name);
+        existing.setCharacter(p.character);
+        continue;
+      }
+      const remote = new RemoteCat(this, p.uid, p.name, p.character, spawnFor(CATS.indexOf(p.character)));
+      const early = this.pending.get(p.uid);
+      if (early) remote.push(early, performance.now());
+      this.pending.delete(p.uid);
+      this.remotes.set(p.uid, remote);
+    }
+    for (const [uid, remote] of this.remotes) {
+      if (others.some((p) => p.uid === uid)) continue;
+      remote.remove();
+      this.remotes.delete(uid);
+    }
+  }
+
+  /** Troca o gato do jogador local (escolhido no lobby). */
+  setPlayerCharacter(id: CatId): void {
+    this.playerChar = getCharacter(id);
+    this.playAnim(this.player, id, "stand");
   }
 
   playAnim(sprite: Phaser.GameObjects.Sprite, id: string, anim: AnimId): void {
     const key = animKey(id, anim);
     if (sprite.anims.currentAnim?.key !== key) sprite.play(key);
+  }
+
+  /** Fumacinha de 3 quadros na posição (x, y). */
+  puff(x: number, y: number): void {
+    const p = this.add.sprite(Math.round(x), Math.round(y), "puff", 0).setDepth(9999);
+    p.play("puff");
+    p.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => p.destroy());
+  }
+
+  makeLabel(text: string, color: string): Phaser.GameObjects.Text {
+    return this.label(text, color);
   }
 
   private label(text: string, color: string): Phaser.GameObjects.Text {
@@ -145,9 +214,22 @@ export class LobbyScene extends Phaser.Scene {
     const glow = this.textures.createCanvas("glow", 120, 120)!;
     drawGlow(glow.getContext(), 120);
     glow.refresh();
+
+    const puff = this.textures.createCanvas("puff", PUFF_FRAME * PUFF_FRAMES, PUFF_FRAME)!;
+    drawPuff(puff.getContext());
+    for (let f = 0; f < PUFF_FRAMES; f++) puff.add(f, 0, f * PUFF_FRAME, 0, PUFF_FRAME, PUFF_FRAME);
+    puff.refresh();
   }
 
   private createAnims(): void {
+    if (!this.anims.exists("puff")) {
+      this.anims.create({
+        key: "puff",
+        frames: Array.from({ length: PUFF_FRAMES }, (_, f) => ({ key: "puff", frame: f })),
+        frameRate: 10,
+        repeat: 0,
+      });
+    }
     for (const c of CHARACTERS)
       for (const a of ANIM_IDS) {
         const key = animKey(c.id, a);
