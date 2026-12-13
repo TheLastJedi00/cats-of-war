@@ -8,6 +8,13 @@ const CATS = ["chico", "nezuko", "neskau"];
 const ANIMS = ["sit", "stand", "run_right", "run_left", "run_up", "run_down", "jump_right", "jump_left"];
 /** Altura máxima do salto aceita na posição (o pulo mais alto tem 16 px). */
 const MAX_Z = 32;
+// Spec 009: partida.
+const ENTRIES = ["porta", "janela", "cozinha"];
+const ROACH_STATES = ["wander", "chase", "bite_windup", "windup", "charge", "recover", "climb", "investigate", "leave", "dead", "gone"];
+const ACTIONS = ["hit", "status", "push", "faint"];
+const STATUSES = ["stun", "blind", "taunt"];
+const BITES = ["bite", "charge", "dodge"];
+const MESS = ["fall", "kick", "tip", "chin", "tv"];
 
 const or = (...xs) => xs.map((x) => `(${x})`).join(" || ");
 const and = (...xs) => xs.map((x) => `(${x})`).join(" && ");
@@ -37,7 +44,13 @@ const startsAtInRange =
   "newData.parent().child('startsAt').val() >= now + 1500 && newData.parent().child('startsAt').val() <= now + 4500";
 
 const number = { ".validate": "newData.isNumber()" };
+const string = { ".validate": "newData.isString() && newData.val().length <= 40" };
 const deny = { ".validate": false };
+
+// Partida: o anfitrião é quem está em roomMatch/{sala}/host.
+const IS_HOST = "root.child('roomMatch/' + $roomId + '/host').val() == auth.uid";
+const HOST_ONLY = and(VERIFIED, IS_HOST);
+const entryList = "newData.val().matches(/^(porta|janela|cozinha)([|](porta|janela|cozinha))?$/)";
 
 const rules = {
   rules: {
@@ -156,8 +169,134 @@ const rules = {
           // Spec 008: altura na sala (chão, móvel baixo, móvel alto) e se está escondido.
           level: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
           hidden: { ".validate": "newData.isBoolean()" },
+          // Spec 009: HP na partida (0 = desmaiado).
+          hp: { ".validate": "newData.isNumber() && newData.val() >= 0" },
           $other: deny,
         },
+      },
+    },
+
+    // Partida (spec 009). O anfitrião simula as baratas; cada jogador manda as próprias ações.
+    roomMatch: {
+      $roomId: {
+        ".read": MEMBER,
+        // A partida inteira só sai junto com a sala (o último a sair apaga as duas).
+        ".write": and(VERIFIED, `!newData.exists() && !${newRoot(2)}.child('rooms/' + $roomId).exists()`),
+        host: {
+          ".write": and(
+            VERIFIED,
+            or(
+              // Assume a vaga vazia ou a de quem saiu da sala.
+              and(
+                isMember(),
+                "newData.val() == auth.uid",
+                "!data.exists() || data.val() == auth.uid || !root.child('roomPlayers/' + $roomId + '/' + data.val()).exists()",
+              ),
+              // O anfitrião larga a vaga (também ao cair, já fora da sala).
+              "!newData.exists() && data.val() == auth.uid",
+            ),
+          ),
+        },
+        plan: {
+          ".write": and(HOST_ONLY, "!data.exists()"),
+          ".validate": "newData.hasChildren(['seed', 'h1', 'h2'])",
+          seed: number,
+          h1: { ".validate": `newData.isString() && ${oneOf("newData.val()", ENTRIES)}` },
+          h2: { ".validate": `newData.isString() && ${entryList}` },
+          $other: deny,
+        },
+        t: { ".write": HOST_ONLY, ...number },
+        ended: { ".write": HOST_ONLY, ".validate": "newData.isBoolean()" },
+        score: {
+          ".write": HOST_ONLY,
+          ".validate": "newData.hasChildren(['killed'])",
+          killed: number,
+          byCat: {
+            $cat: {
+              ".validate": and(oneOf("$cat", CATS), "newData.hasChildren(['killed', 'damage', 'faints', 'chineladas'])"),
+              killed: number,
+              damage: number,
+              faints: number,
+              chineladas: number,
+              $other: deny,
+            },
+          },
+          $other: deny,
+        },
+        roaches: {
+          ".write": HOST_ONLY,
+          $id: {
+            ".validate": "newData.hasChildren(['x', 'y', 'l', 's', 'h', 'f'])",
+            x: number,
+            y: number,
+            l: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
+            s: { ".validate": oneOf("newData.val()", ROACH_STATES) },
+            h: number,
+            f: { ".validate": "newData.val() == 0 || newData.val() == 1" },
+            ax: number,
+            ay: number,
+            bx: number,
+            by: number,
+            $other: deny,
+          },
+        },
+        // Golpes dos gatos nas baratas. Cada um manda as próprias; o anfitrião aplica e apaga.
+        actions: {
+          $id: {
+            ".write": and(
+              VERIFIED,
+              or(and(isMember(), "!data.exists() && newData.exists()"), and(IS_HOST, "!newData.exists()")),
+            ),
+            ".validate": "newData.hasChildren(['uid', 'type', 'cat', 't']) && newData.child('uid').val() == auth.uid",
+            uid: string,
+            type: { ".validate": oneOf("newData.val()", ACTIONS) },
+            cat: { ".validate": oneOf("newData.val()", CATS) },
+            t: number,
+            roach: string,
+            dmg: number,
+            chinelo: { ".validate": "newData.isBoolean()" },
+            status: { ".validate": oneOf("newData.val()", STATUSES) },
+            secs: number,
+            dx: number,
+            dy: number,
+            px: number,
+            $other: deny,
+          },
+        },
+        // Ataques de barata num gato: o anfitrião manda; o gato atingido aplica e apaga.
+        bites: {
+          $uid: {
+            $id: {
+              ".write": and(VERIFIED, or(and(IS_HOST, "!data.exists() && newData.exists()"), "auth.uid == $uid && !newData.exists()")),
+              ".validate": "newData.hasChildren(['roach', 'kind', 'base', 't'])",
+              roach: string,
+              kind: { ".validate": oneOf("newData.val()", BITES) },
+              base: number,
+              t: number,
+              dx: number,
+              dy: number,
+              kb: number,
+              $other: deny,
+            },
+          },
+        },
+        // Bagunça (spec 008) pela rede: cada um publica o que derrubou.
+        mess: {
+          $id: {
+            ".write": and(MEMBER, "!data.exists() && newData.exists()"),
+            ".validate": "newData.hasChildren(['uid', 'k', 't']) && newData.child('uid').val() == auth.uid",
+            uid: string,
+            k: { ".validate": oneOf("newData.val()", MESS) },
+            t: number,
+            id: string,
+            x: number,
+            y: number,
+            dir: { ".validate": "newData.val() == 1 || newData.val() == -1" },
+            rot: number,
+            $other: deny,
+          },
+        },
+        $other: deny,
       },
     },
 
