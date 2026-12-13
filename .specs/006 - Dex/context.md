@@ -87,7 +87,14 @@ src/styles/dex.css
 
 ## Entregáveis
 
-- [ ] Item `Dex` no menu e as rotas `#/dex`, `#/dex/gatos` e `#/dex/mobs`
-- [ ] Ficha dos 3 gatos com sprite animado, radar, derivados, bio, atributos, mecânica, golpes e confrontos
-- [ ] Catálogo de mobs com o estado vazio
-- [ ] Navegação por teclado e layout de celular
+- [x] Item `Dex` no menu e as rotas `#/dex`, `#/dex/gatos` e `#/dex/mobs`
+- [x] Ficha dos 3 gatos com sprite animado, radar, derivados, bio, atributos, mecânica, golpes e confrontos
+- [x] Catálogo de mobs com o estado vazio
+- [x] Navegação por teclado e layout de celular
+
+## Mudanças durante a execução
+
+- **Confrontos:** no `characters.json`, "Forte contra" e "Fraco contra" são textos (`Nome: motivo.`), não listas. A ficha mostra o nome como link para a ficha do outro gato e o motivo embaixo.
+- **Fundo da ficha:** a cidade ao fundo fica escurecida na ficha, porque as janelas acesas atrapalhavam a leitura do texto.
+- **Coluna do sprite fixa:** no computador, o palco, o radar e os derivados acompanham a rolagem da ficha.
+- **`dexMobs()`:** devolve uma lista vazia; a spec 007 passa a ler o `mobs.json`.
