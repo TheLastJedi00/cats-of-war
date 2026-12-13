@@ -1,0 +1,69 @@
+{
+  "rules": {
+    "damage": "Dano do mob = DanoBase × (1 − Redução do gato). A Redução vem da Pelagem do gato (spec 001).",
+    "taken": "Dano no mob = DanoBase × (Garra / 60) × (1 − Redução do mob). A Redução do mob vem da Carapaça: Carapaça / (Carapaça + 100).",
+    "detection": "O mob percebe o gato quando ele chega ao raio de detecção do gato (160 − Furtividade × 1,2 px). Camuflado, só é percebido se atacar ou encostar.",
+    "dodge": "Investidas são golpes em linha no chão: o gato no ar (salto) não é atingido."
+  },
+  "mobs": [
+    {
+      "id": "barata",
+      "number": 1,
+      "name": "Barata",
+      "species": "Barata-americana (Periplaneta americana)",
+      "threat": "Fraca",
+      "habitat": "Bueiros, ralos e os fundos da feira",
+      "size": "4 cm",
+      "weight": "1 g",
+      "bio": "Sai dos bueiros quando a feira fecha, atrás das sobras de fruta. Sozinha quase não machuca, mas é rápida para o tamanho, morde quem chega perto e, quando se sente encurralada, se lança numa investida em linha reta. Gatos espertos pulam por cima.",
+      "personality": ["Nervosa", "Teimosa", "Noturna"],
+      "stats": {
+        "hp": 60,
+        "carapaca": 20,
+        "speed": 70,
+        "chaseSpeed": 96
+      },
+      "attacks": [
+        {
+          "id": "mordida",
+          "name": "Mordidinha",
+          "shape": "melee",
+          "range": 16,
+          "damageBase": 10,
+          "windupMs": 250,
+          "cooldown": 1.2,
+          "description": "Morde quem está encostado. Avisa abrindo as mandíbulas por 0,25 s."
+        },
+        {
+          "id": "investida",
+          "name": "Investida",
+          "shape": "line",
+          "range": 110,
+          "width": 16,
+          "damageBase": 18,
+          "windupMs": 500,
+          "dashMs": 300,
+          "cooldown": 4,
+          "knockback": 16,
+          "minRange": 40,
+          "description": "Empina, balança as antenas por 0,5 s e dispara 110 px em linha reta. Quem está no chão no caminho toma dano e é empurrado 16 px. Saltar por cima esquiva."
+        }
+      ],
+      "behavior": [
+        "Anda em zigue-zague perto de onde nasceu enquanto não percebe ninguém.",
+        "Percebe o gato pelo raio de detecção dele; a Nezuko camuflada passa despercebida.",
+        "Persegue o gato percebido. De 40 a 110 px, com a Investida pronta, empina e dispara.",
+        "Encostada, morde a cada 1,2 s.",
+        "Perde o interesse se o gato ficar a mais de 220 px por 3 s.",
+        "Atordoada para; cega perde o alvo; provocada vai atrás de quem provocou."
+      ],
+      "tips": [
+        "Pule quando ela empinar: a Investida passa por baixo.",
+        "Duas ou três patadas bastam.",
+        "Camuflada, a Nezuko chega nas costas sem ser vista."
+      ],
+      "respawnMs": 2000,
+      "palette": "Carapaça marrom-avermelhada brilhante, faixa clara no escudo atrás da cabeça, pernas e antenas escuras."
+    }
+  ]
+}

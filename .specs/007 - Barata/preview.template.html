@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Barata (Spec 007)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --gold: #ffd166; --good: #6fdc8c;
+    --c: #b0663a; --danger: #f26368;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2e2230 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--c); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); }
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  p { line-height: 1.55; }
+  .sect { margin-top: 24px; padding: 20px; }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 5px 9px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+  button.small[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, var(--panel2)); }
+
+  /* ---------- Ficha (Mobdex) ---------- */
+  .dex { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+  .stage { position: relative; height: 260px; border: 3px solid var(--line); overflow: hidden;
+    background: linear-gradient(180deg, transparent 0 72%, #1b1622 72% 100%), radial-gradient(ellipse at 50% 45%, #4a2c24 0%, #221a26 70%); }
+  .stage canvas { position: absolute; left: 50%; bottom: 30px; width: 224px; height: 224px; margin-left: -112px; image-rendering: pixelated; }
+  .stage .sh { position: absolute; left: 50%; bottom: 26px; width: 150px; height: 14px; margin-left: -75px; border-radius: 50%; background: rgba(0,0,0,.5); }
+  .stage .no { position: absolute; top: 8px; left: 10px; font-size: 22px; font-weight: bold; color: rgba(255,255,255,.18); letter-spacing: 2px; }
+  .stage .fl { position: absolute; bottom: 6px; left: 10px; font-size: 11px; color: rgba(255,255,255,.6); }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .strip canvas { width: 64px; height: 64px; image-rendering: pixelated; background: var(--deep); border: 2px solid var(--line); }
+  .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title h2 { margin: 0; font-size: 26px; letter-spacing: 2px; }
+  .badge { font-size: 11px; padding: 3px 8px; background: var(--danger); color: var(--deep); font-weight: bold; letter-spacing: 2px; text-transform: uppercase; }
+  .species { color: var(--muted); font-size: 13px; margin-top: 4px; font-style: italic; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0; }
+  .fact { background: var(--deep); padding: 6px 8px; font-size: 13px; }
+  .fact b { display: block; color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: normal; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border: 2px solid var(--line); }
+  .box { background: var(--panel2); padding: 12px 14px; margin-top: 12px; }
+  .box p { margin: 0; font-size: 13px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+  .derived { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+  .derived div { background: var(--deep); padding: 6px 8px; font-size: 14px; }
+  .derived span { display: block; color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .atk { border-left: 4px solid var(--c); background: var(--deep); padding: 8px 10px; margin-top: 8px; }
+  .atk .nm { font-weight: bold; font-size: 15px; }
+  .atk .pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .pill { font-size: 11px; padding: 2px 7px; border: 2px solid var(--line); background: var(--panel2); }
+
+  /* ---------- Arena ---------- */
+  .top { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .entry {
+    --ec: var(--line);
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px;
+    background: var(--panel2); border: 3px solid transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .entry[aria-selected="true"] { border-color: var(--ec); background: color-mix(in srgb, var(--ec) 20%, var(--panel2)); }
+  .entry canvas { width: 56px; height: 56px; image-rendering: pixelated; flex: none; }
+  .entry .nm { font-size: 16px; font-weight: bold; }
+  .entry .cl { font-size: 11px; color: var(--ec); text-transform: uppercase; letter-spacing: 2px; }
+  .keys { color: var(--muted); font-size: 11px; line-height: 1.8; padding: 4px; }
+  .keys kbd { display: inline-block; min-width: 20px; padding: 0 4px; text-align: center; border: 2px solid var(--line); background: var(--deep); color: var(--ink); font: inherit; }
+  .play { padding: 14px; display: grid; gap: 10px; }
+  #arena { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; border: 3px solid var(--line); background: #191630; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .meter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .meter .b { width: 140px; height: 12px; background: var(--deep); border: 2px solid var(--line); position: relative; overflow: hidden; }
+  .meter .b i { position: absolute; inset: 0 auto 0 0; background: var(--good); }
+  .log { font-size: 12px; color: var(--muted); min-height: 54px; line-height: 1.5; background: var(--deep); padding: 6px 10px; border: 2px solid var(--line); }
+  .log b { color: var(--ink); }
+
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  table.cmp th { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  table.cmp td.n { font-weight: bold; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 10px; }
+  .note code { color: var(--gold); }
+
+  @media (max-width: 900px) {
+    .dex, .top { grid-template-columns: 1fr; }
+    .list { flex-direction: row; overflow-x: auto; }
+    .entry { min-width: 180px; }
+    .keys { display: none; }
+    .sect { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mob<span>dex</span></h1>
+    <div class="sub">Cats of War · Spec 007 · primeiro mob hostil · preview de revisão</div>
+  </header>
+
+  <section class="px sect" style="margin-top:0">
+    <div class="dex">
+      <div>
+        <div class="stage" id="stage"><div class="sh"></div><div class="no">#M01</div><canvas id="big" width="32" height="32"></canvas><div class="fl" id="fl"></div></div>
+        <div class="controls" id="animBtns"></div>
+        <div class="controls"><button class="small" id="flip">Virar ←/→</button></div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <div id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="sect px">
+    <h3>Teste: a barata no campo de treino</h3>
+    <div class="top">
+      <nav class="list px" id="list" role="tablist" aria-label="Gato"></nav>
+      <main class="play">
+        <div class="bar">
+          <div class="meter" id="catHp"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="small" id="more">Soltar mais uma</button>
+            <button class="small" id="reset">Reiniciar</button>
+          </div>
+        </div>
+        <canvas id="arena" width="800" height="400" tabindex="0" aria-label="Arena: o gato e as baratas"></canvas>
+        <div class="log" id="log" aria-live="polite"></div>
+      </main>
+    </div>
+  </section>
+
+  <section class="sect px">
+    <h3>Números contra cada gato</h3>
+    <div id="cmp"></div>
+    <p class="note" id="rules"></p>
+  </section>
+</div>
+
+<script>
+const DATA = __CHARS__;
+const MV = __MOVES__;
+const MOBS = __MOBS__;
+
+/*__SPRITES__*/
+
+/*__MOB_SPRITES__*/
+
+/* ---------- Dados ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fmt = (n, d = 1) => Number(n.toFixed(d)).toLocaleString("pt-BR");
+const ROACH = MOBS.mobs[0];
+const BITE = ROACH.attacks.find(a => a.id === "mordida"), CHARGE = ROACH.attacks.find(a => a.id === "investida");
+const roachRed = ROACH.stats.carapaca / (ROACH.stats.carapaca + 100);
+const clsOf = ch => DATA.classes[ch.class];
+const stat = ch => {
+  const s = ch.stats;
+  return { hp: 300 + s.vigor * 6, red: s.pelagem / (s.pelagem + 100), speed: 80 + s.agilidade * 1.2, crit: s.instinto * 0.003,
+    mul: s.garra / 60, interval: 1 - s.agilidade * 0.004, jumpCd: 5 - s.agilidade * 0.03, detect: 160 - s.furtividade * 1.2 };
+};
+const sprCache = {};
+function spr(kind, id, anim, f) {
+  const k = `${kind}:${id}:${anim}:${f}`;
+  if (!sprCache[k]) {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    if (kind === "cat") drawSprite(c, FRAMES[id][anim][f], CHARS[id].pal); else drawMobSprite(c, MOB_FRAMES[id][anim][f], MOB_PAL[id]);
+    sprCache[k] = c;
+  }
+  return sprCache[k];
+}
+
+/* ---------- Ficha ---------- */
+let dexAnim = "idle", dexSide = "right", dexFrame = 0, dexTimer = 0;
+function renderSheet() {
+  const s = ROACH.stats;
+  document.getElementById("sheet").innerHTML = `
+    <div class="title"><h2>${esc(ROACH.name)}</h2><span class="badge">Ameaça ${esc(ROACH.threat)}</span></div>
+    <div class="species">${esc(ROACH.species)}</div>
+    <div class="facts">
+      <div class="fact"><b>Habitat</b>${esc(ROACH.habitat)}</div>
+      <div class="fact"><b>Tamanho</b>${esc(ROACH.size)}</div>
+      <div class="fact"><b>Peso</b>${esc(ROACH.weight)}</div>
+    </div>
+    <div class="tags">${ROACH.personality.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+    <div class="box"><h3>Bio</h3><p>${esc(ROACH.bio)}</p></div>
+    <div class="box"><h3>Números</h3><div class="derived">
+      <div><span>HP</span>${s.hp}</div>
+      <div><span>Carapaça</span>${s.carapaca} (${fmt(roachRed * 100, 0)}% de redução)</div>
+      <div><span>Velocidade</span>${s.speed} px/s · perseguindo ${s.chaseSpeed}</div>
+      <div><span>Reaparece</span>${fmt(ROACH.respawnMs / 1000)} s</div>
+    </div></div>
+    <div class="box"><h3>Ataques</h3>${ROACH.attacks.map(a => `
+      <div class="atk"><div class="nm">${esc(a.name)}</div>
+        <div class="pills"><span class="pill">${a.shape === "line" ? `Linha · ${a.range} px` : `Corpo a corpo · ${a.range} px`}</span>
+          <span class="pill">Dano base ${a.damageBase}</span><span class="pill">Aviso ${fmt(a.windupMs / 1000, 2)} s</span><span class="pill">Recarga ${fmt(a.cooldown)} s</span></div>
+        <p>${esc(a.description)}</p></div>`).join("")}</div>
+    <div class="box"><h3>Comportamento</h3><ul>${ROACH.behavior.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+    <div class="box"><h3>Dicas</h3><ul>${ROACH.tips.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+    <div class="box"><h3>Paleta</h3><p>${esc(ROACH.palette)}</p></div>`;
+  const btns = document.getElementById("animBtns");
+  btns.innerHTML = Object.entries(MOB_ANIMS.barata).map(([a, A]) => `<button class="small" data-a="${a}">${esc(A.label)}</button>`).join("");
+  btns.querySelectorAll("button").forEach(b => b.onclick = () => setDexAnim(b.dataset.a));
+  document.getElementById("flip").onclick = () => { dexSide = dexSide === "right" ? "left" : "right"; setDexAnim(dexAnim); };
+  setDexAnim("idle");
+}
+function setDexAnim(a) {
+  dexAnim = a; dexFrame = 0;
+  document.querySelectorAll("#animBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+  const A = MOB_ANIMS.barata[a], key = `${a}_${dexSide}`;
+  document.getElementById("strip").innerHTML = "";
+  MOB_FRAMES.barata[key].forEach(g => { const c = document.createElement("canvas"); c.width = c.height = 32; drawMobSprite(c, g, MOB_PAL.barata); document.getElementById("strip").append(c); });
+  clearInterval(dexTimer);
+  const draw = () => {
+    const frames = MOB_FRAMES.barata[key];
+    drawMobSprite(document.getElementById("big"), frames[dexFrame], MOB_PAL.barata);
+    document.getElementById("fl").textContent = `${A.label} · ${dexFrame + 1}/${frames.length} · ${A.fps} fps`;
+    dexFrame = (dexFrame + 1) % frames.length;
+  };
+  draw(); dexTimer = setInterval(draw, 1000 / A.fps);
+}
+
+/* ---------- Arena ---------- */
+const W = 400, H = 200, DRAIN = { x: 330, y: 150 };
+const canvas = document.getElementById("arena"), ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const keys = new Set();
+let current = 0, cat, roaches, floats, logLines;
+const now = () => performance.now() / 1000;
+
+function log(html) { logLines.unshift(html); logLines = logLines.slice(0, 3); document.getElementById("log").innerHTML = logLines.join("<br>"); }
+function newRoach(x = DRAIN.x, y = DRAIN.y) {
+  return { x, y, hx: x, hy: y, hp: ROACH.stats.hp, state: "wander", t: 0, target: null, face: [-1, 0], side: "left",
+    biteReadyAt: 0, chargeReadyAt: now() + 1, aggro: false, farFor: 0, flash: 0, dash: null, dodged: false, hitCat: false, deadAt: 0, frameT: 0 };
+}
+function reset() {
+  const ch = DATA.characters[current], st = stat(ch);
+  cat = { ch, id: ch.id, st, x: 90, y: 110, z: 0, face: [1, 0], horiz: "right", anim: "stand", hp: st.hp, jump: null, jumpReadyAt: 0,
+    nextAttack: 0, patadas: 0, lastCombat: now(), camo: false, kb: null, t: 0 };
+  roaches = [newRoach()]; floats = []; logLines = [];
+  log(`<b>${esc(ch.name)}</b> contra a barata. <b>J</b> patada, <b>Espaço</b> salta. Pule quando ela empinar.`);
+  renderList();
+}
+function float(x, y, text, color) { floats.push({ x: x + (Math.random() - 0.5) * 12, y, text, color, t: 0 }); }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clampX = x => Math.min(W - 12, Math.max(12, x)), clampY = y => Math.min(H - 6, Math.max(40, y));
+const airborne = () => !!cat.jump && cat.jump.t >= 0.07 && cat.jump.t < 0.07 + cat.jump.J.airMs / 1000;
+
+function hurtCat(base, from, knock) {
+  const dmg = Math.max(1, Math.round(base * (1 - cat.st.red)));
+  cat.hp = Math.max(1, cat.hp - dmg); cat.lastCombat = now(); cat.camo = false;
+  float(cat.x, cat.y - 36, `-${dmg}`, "#f26368");
+  if (knock) { const k = Math.hypot(...from) || 1; cat.kb = { dx: from[0] / k * knock, dy: from[1] / k * knock, t: 0 }; }
+  return dmg;
+}
+function hitRoach(r, base) {
+  const crit = Math.random() < cat.st.crit;
+  const dmg = Math.max(1, Math.round(base * cat.st.mul * (crit ? 1.5 : 1) * (1 - roachRed)));
+  r.hp = Math.max(0, r.hp - dmg); r.flash = 0.15; r.aggro = true;
+  float(r.x, r.y - 22, String(dmg), crit ? "#ffd166" : "#f2ecff");
+  if (r.hp <= 0) { r.state = "dead"; r.deadAt = now(); r.dash = null; log("<b>Barata</b> derrotada. Outra sai do bueiro em 2 s."); }
+}
+function patada() {
+  if (cat.jump || now() < cat.nextAttack) return;
+  cat.nextAttack = now() + cat.st.interval; cat.patadas++; cat.lastCombat = now(); cat.camo = false;
+  const boosted = cat.patadas % 3 === 0;
+  let best = null, bd = 1e9;
+  for (const r of roaches) { const d = dist(cat, r); if (r.state !== "dead" && d <= MV.basic.range + 8 && d < bd) { best = r; bd = d; } }
+  cat.swipe = { t: 0, boosted };
+  if (!best) return;
+  const k = bd || 1; cat.face = [(best.x - cat.x) / k, (best.y - cat.y) / k]; if (Math.abs(cat.face[0]) > 0.2) cat.horiz = cat.face[0] > 0 ? "right" : "left";
+  hitRoach(best, MV.basic.damageBase * (boosted ? 1.5 : 1));
+}
+function jump() {
+  if (cat.jump || now() < cat.jumpReadyAt) return;
+  cat.jump = { t: 0, J: MV.jump.cats[cat.id], dir: moveVec() };
+  cat.jumpReadyAt = now() + cat.st.jumpCd;
+}
+function moveVec() {
+  let x = 0, y = 0;
+  if (keys.has("a") || keys.has("arrowleft")) x--; if (keys.has("d") || keys.has("arrowright")) x++;
+  if (keys.has("w") || keys.has("arrowup")) y--; if (keys.has("s") || keys.has("arrowdown")) y++;
+  const k = Math.hypot(x, y); return k ? [x / k, y / k] : [0, 0];
+}
+
+/* IA da barata: passear → perceber → perseguir → morder / empinar e investir. */
+function updateRoach(r, dt, n) {
+  r.t += dt; r.frameT += dt; r.flash = Math.max(0, r.flash - dt);
+  if (r.state === "dead") {
+    if (n - r.deadAt > ROACH.respawnMs / 1000) Object.assign(r, newRoach(), { state: "wander" });
+    return;
+  }
+  const d = dist(r, cat), toCat = [(cat.x - r.x) / (d || 1), (cat.y - r.y) / (d || 1)];
+  const seen = !cat.camo && d <= cat.st.detect;
+  if (!r.aggro && seen) { r.aggro = true; log("A barata percebeu você."); }
+  if (r.aggro) { r.farFor = d > 220 ? r.farFor + dt : 0; if (r.farFor > 3) { r.aggro = false; r.state = "wander"; log("A barata perdeu o interesse."); } }
+  const go = (dx, dy, sp) => { r.x = clampX(r.x + dx * sp * dt); r.y = clampY(r.y + dy * sp * dt); if (Math.abs(dx) > 0.1) r.side = dx > 0 ? "right" : "left"; };
+
+  switch (r.state) {
+    case "wander": {
+      if (r.aggro) { r.state = "chase"; break; }
+      if (!r.target || dist(r, r.target) < 4 || r.t > 1.6) { r.target = { x: clampX(r.hx + (Math.random() - 0.5) * 100), y: clampY(r.hy + (Math.random() - 0.5) * 60) }; r.t = 0; }
+      const k = dist(r, r.target) || 1; const zig = Math.sin(n * 9) * 0.5;
+      go((r.target.x - r.x) / k - zig * (r.target.y - r.y) / k, (r.target.y - r.y) / k + zig * (r.target.x - r.x) / k, ROACH.stats.speed);
+      r.anim = "run";
+      break;
+    }
+    case "chase": {
+      if (!r.aggro) { r.state = "wander"; break; }
+      if (d <= BITE.range + 8 && n >= r.biteReadyAt) { r.state = "bite_windup"; r.t = 0; r.side = toCat[0] > 0 ? "right" : "left"; break; }
+      if (d >= CHARGE.minRange && d <= CHARGE.range && n >= r.chargeReadyAt) {
+        r.state = "windup"; r.t = 0; r.face = toCat; r.side = toCat[0] > 0 ? "right" : "left";
+        r.lane = { x0: r.x, y0: r.y, x1: clampX(r.x + toCat[0] * CHARGE.range), y1: clampY(r.y + toCat[1] * CHARGE.range) };
+        log("A barata <b>empinou</b>: vem investida!"); break;
+      }
+      if (d > BITE.range) go(toCat[0], toCat[1], ROACH.stats.chaseSpeed);
+      r.anim = d > BITE.range ? "run" : "idle";
+      break;
+    }
+    case "bite_windup":
+      r.anim = "bite";
+      if (r.t >= BITE.windupMs / 1000) {
+        r.biteReadyAt = n + BITE.cooldown;
+        if (d <= BITE.range + 10) { const dmg = hurtCat(BITE.damageBase); log(`<b>Mordidinha</b>: ${dmg} de dano.`); }
+        r.state = "chase"; r.t = 0;
+      }
+      break;
+    case "windup":
+      r.anim = "windup";
+      if (r.t >= CHARGE.windupMs / 1000) { r.state = "charge"; r.t = 0; r.dodged = false; r.hitCat = false; }
+      break;
+    case "charge": {
+      r.anim = "charge";
+      const L = r.lane, p = Math.min(1, r.t / (CHARGE.dashMs / 1000));
+      r.x = L.x0 + (L.x1 - L.x0) * p; r.y = L.y0 + (L.y1 - L.y0) * p;
+      if (!r.hitCat && !r.dodged && dist(r, cat) <= CHARGE.width / 2 + 10) {
+        if (airborne()) { r.dodged = true; float(cat.x, cat.y - 52, "Esquiva!", "#6fdc8c"); log("<b>Esquiva!</b> A investida passou por baixo do salto."); }
+        else { r.hitCat = true; const dmg = hurtCat(CHARGE.damageBase, [L.x1 - L.x0, L.y1 - L.y0], CHARGE.knockback); log(`<b>Investida</b>: ${dmg} de dano e empurrão.`); }
+      }
+      if (p >= 1) { r.state = "recover"; r.t = 0; r.chargeReadyAt = n + CHARGE.cooldown; }
+      break;
+    }
+    case "recover":
+      r.anim = "idle";
+      if (r.t >= 0.4) { r.state = "chase"; r.t = 0; }
+      break;
+  }
+}
+
+let last = performance.now();
+function tick(t) {
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
+  const n = now();
+  cat.t += dt;
+  if (cat.id === "nezuko" && !cat.camo && n - cat.lastCombat >= 2) cat.camo = true;
+  const mv = moveVec(), moving = mv[0] || mv[1];
+  if (cat.kb) { cat.kb.t += dt; cat.x = clampX(cat.x + cat.kb.dx * dt / 0.15); cat.y = clampY(cat.y + cat.kb.dy * dt / 0.15); if (cat.kb.t >= 0.15) cat.kb = null; }
+  if (cat.jump) {
+    const J = cat.jump, air = J.J.airMs / 1000; J.t += dt;
+    if (J.t < 0.07) { cat.z = 0; cat.frame = 0; }
+    else if (J.t < 0.07 + air) {
+      const u = (J.t - 0.07) / air; cat.z = J.J.height * 4 * u * (1 - u); cat.frame = u < 0.25 ? 1 : u < 0.55 ? 2 : 3;
+      cat.x = clampX(cat.x + J.dir[0] * J.J.distance / air * dt); cat.y = clampY(cat.y + J.dir[1] * J.J.distance / air * dt);
+    } else if (J.t < 0.07 + air + 0.09) { cat.z = 0; cat.frame = 4; } else cat.jump = null;
+    cat.anim = "jump_" + cat.horiz;
+  } else if (moving) {
+    cat.face = mv; if (Math.abs(mv[0]) > 0.2) cat.horiz = mv[0] > 0 ? "right" : "left";
+    cat.x = clampX(cat.x + mv[0] * cat.st.speed * dt); cat.y = clampY(cat.y + mv[1] * cat.st.speed * dt);
+    cat.anim = Math.abs(mv[0]) >= Math.abs(mv[1]) ? "run_" + (mv[0] > 0 ? "right" : "left") : (mv[1] > 0 ? "run_down" : "run_up");
+  } else cat.anim = "stand";
+  for (const r of roaches) updateRoach(r, dt, n);
+  if (cat.swipe) { cat.swipe.t += dt; if (cat.swipe.t > 0.18) cat.swipe = null; }
+  floats.forEach(f => f.t += dt); floats = floats.filter(f => f.t < 0.9);
+  draw(n);
+  const hp = document.getElementById("catHp");
+  hp.innerHTML = `HP ${esc(cat.ch.name)} <span class="b"><i style="width:${cat.hp / cat.st.hp * 100}%"></i></span> ${Math.ceil(cat.hp)}/${cat.st.hp}${cat.camo ? " · camuflada" : ""} · salto ${now() < cat.jumpReadyAt ? fmt(cat.jumpReadyAt - now()) + " s" : "pronto"}`;
+  requestAnimationFrame(tick);
+}
+
+function draw(n) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = "#221e36"; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 * 8; x < W; x += 16) { ctx.fillStyle = (x + y) % 32 ? "#2f2a47" : "#363150"; ctx.fillRect(x + 1, y + 1, 14, 14); }
+  ctx.fillStyle = "#16131f"; ctx.fillRect(0, 0, W, 34); ctx.fillStyle = "#4a4370"; ctx.fillRect(0, 32, W, 2);
+  // bueiro
+  ctx.fillStyle = "#0b0a14"; ctx.fillRect(DRAIN.x - 12, DRAIN.y - 6, 24, 10);
+  ctx.fillStyle = "#55546a"; for (let i = 0; i < 5; i++) ctx.fillRect(DRAIN.x - 11 + i * 5, DRAIN.y - 6, 2, 10);
+  // aviso da investida: faixa no chão
+  for (const r of roaches) if (r.state === "windup" || r.state === "charge") {
+    const L = r.lane, a = r.state === "windup" ? 0.4 + 0.25 * Math.sin(n * 30) : 0.3;
+    ctx.strokeStyle = `rgba(242, 99, 104, ${a})`; ctx.lineWidth = CHARGE.width; ctx.beginPath(); ctx.moveTo(L.x0, L.y0); ctx.lineTo(L.x1, L.y1); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  const things = [...roaches.map(r => ({ y: r.y, draw: () => drawRoach(r, n) })), { y: cat.y, draw: drawCat }].sort((a, b) => a.y - b.y);
+  for (const t of things) t.draw();
+  ctx.textAlign = "center"; ctx.font = "bold 9px ui-monospace, monospace";
+  for (const f of floats) { ctx.globalAlpha = 1 - f.t / 0.9; ctx.fillStyle = "#0b0a14"; ctx.fillText(f.text, f.x + 1, f.y - f.t * 18 + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t * 18); }
+  ctx.globalAlpha = 1;
+}
+function shadow(x, y, w, z = 0) { const s = Math.max(0.5, 1 - z / 40); ctx.fillStyle = "rgba(11,10,20,.45)"; ctx.beginPath(); ctx.ellipse(x, y - 1, w * s, 3 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+function drawCat() {
+  shadow(cat.x, cat.y, 9, cat.z);
+  const anim = cat.anim, frames = FRAMES[cat.id][anim];
+  const f = anim.startsWith("jump") ? Math.min(frames.length - 1, cat.frame || 0) : Math.floor(cat.t * (anim.startsWith("run") ? 10 : 4)) % frames.length;
+  ctx.globalAlpha = cat.camo ? 0.55 : 1;
+  ctx.drawImage(spr("cat", cat.id, anim, f), Math.round(cat.x - 16), Math.round(cat.y - 32 - cat.z));
+  ctx.globalAlpha = 1;
+  if (cat.swipe) {
+    const a = Math.atan2(cat.face[1], cat.face[0]); ctx.strokeStyle = cat.swipe.boosted ? "#ffd166" : "#f2ecff";
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(cat.x + cat.face[0] * 12, cat.y - 10 + cat.face[1] * 8, 11 + i * 3, a - 0.9, a + 0.9); ctx.stroke(); }
+  }
+}
+function drawRoach(r, n) {
+  const A = MOB_ANIMS.barata;
+  let anim = r.state === "dead" ? "dead" : r.flash > 0 ? "hurt" : (r.anim || "idle");
+  const frames = MOB_FRAMES.barata[`${anim}_${r.side}`];
+  const f = anim === "dead" ? Math.min(frames.length - 1, Math.floor((n - r.deadAt) * A.dead.fps)) % frames.length : anim === "hurt" ? 0 : Math.floor(r.frameT * A[anim].fps) % frames.length;
+  shadow(r.x, r.y, 9);
+  ctx.globalAlpha = r.state === "dead" ? Math.max(0, 1 - (n - r.deadAt) / (ROACH.respawnMs / 1000)) : 1;
+  ctx.drawImage(spr("mob", "barata", `${anim}_${r.side}`, f), Math.round(r.x - 16), Math.round(r.y - 30));
+  ctx.globalAlpha = 1;
+  if (r.state !== "dead") {
+    ctx.fillStyle = "#0b0a14"; ctx.fillRect(Math.round(r.x - 9), Math.round(r.y - 26), 18, 4);
+    ctx.fillStyle = "#f26368"; ctx.fillRect(Math.round(r.x - 8), Math.round(r.y - 25), Math.round(16 * r.hp / ROACH.stats.hp), 2);
+  }
+  if (r.state === "windup" && Math.floor(n * 8) % 2) { ctx.fillStyle = "#f26368"; ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("!", r.x, r.y - 30); }
+}
+
+/* ---------- Lista de gatos e tabela ---------- */
+function renderList() {
+  const el = document.getElementById("list");
+  el.innerHTML = DATA.characters.map((ch, i) => `<button class="entry" role="tab" aria-selected="${i === current}" data-i="${i}" style="--ec:${clsOf(ch).color}">
+    <canvas width="32" height="32"></canvas><span><span class="nm">${esc(ch.name)}</span><br><span class="cl">${esc(clsOf(ch).name)}</span></span></button>`).join("")
+    + `<div class="keys"><kbd>WASD</kbd> anda · <kbd>J</kbd> patada · <kbd>Espaço</kbd> salta · <kbd>1</kbd>-<kbd>3</kbd> troca</div>`;
+  el.querySelectorAll(".entry").forEach(b => {
+    drawSprite(b.querySelector("canvas"), FRAMES[DATA.characters[b.dataset.i].id].sit[0], CHARS[DATA.characters[b.dataset.i].id].pal);
+    b.onclick = () => { current = +b.dataset.i; reset(); canvas.focus({ preventScroll: true }); };
+  });
+}
+function renderCmp() {
+  const rows = DATA.characters.map(ch => {
+    const st = stat(ch), pat = Math.round(MV.basic.damageBase * st.mul * (1 - roachRed));
+    const hits = Math.ceil(ROACH.stats.hp / pat);
+    return `<tr><td><b style="color:${clsOf(ch).color}">${esc(ch.name)}</b></td><td class="n">${pat}</td><td class="n">${hits}</td>
+      <td class="n">${Math.max(1, Math.round(BITE.damageBase * (1 - st.red)))}</td><td class="n">${Math.max(1, Math.round(CHARGE.damageBase * (1 - st.red)))}</td>
+      <td class="n">${fmt(st.detect, 0)} px${ch.class === "stealth" ? " (0 camuflada)" : ""}</td>
+      <td class="n">${Math.ceil(st.hp / Math.max(1, Math.round(BITE.damageBase * (1 - st.red))))}</td></tr>`;
+  }).join("");
+  document.getElementById("cmp").innerHTML = `<table class="cmp"><thead><tr><th>Gato</th><th>Patada na barata</th><th>Patadas para derrubar</th>
+    <th>Mordidinha no gato</th><th>Investida no gato</th><th>Barata percebe a</th><th>Mordidas para derrubar o gato</th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.getElementById("rules").innerHTML = Object.values(MOBS.rules).map(esc).join("<br>");
+}
+
+/* ---------- Entrada ---------- */
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("button")) { if (e.key === " ") e.preventDefault(); }
+  const k = e.key.toLowerCase();
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "j"].includes(k) && document.activeElement === canvas) e.preventDefault();
+  if (e.repeat) { keys.add(k); return; }
+  keys.add(k);
+  if (document.activeElement !== canvas) return;
+  if (k === "j") patada();
+  if (k === " ") jump();
+  const nn = Number(e.key); if (nn >= 1 && nn <= 3) { current = nn - 1; reset(); }
+});
+document.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+canvas.addEventListener("pointerdown", () => canvas.focus());
+document.getElementById("reset").onclick = () => { reset(); canvas.focus({ preventScroll: true }); };
+document.getElementById("more").onclick = () => { if (roaches.length < 3) roaches.push(newRoach(DRAIN.x - roaches.length * 20, DRAIN.y - roaches.length * 30)); canvas.focus({ preventScroll: true }); };
+
+renderSheet(); renderCmp(); reset();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
