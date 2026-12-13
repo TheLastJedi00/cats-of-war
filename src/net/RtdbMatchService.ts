@@ -148,6 +148,26 @@ export class RtdbMatchService implements MatchService {
     return { roomId, code: room.code, character };
   }
 
+  async rejoin(roomId: string, character: CatId): Promise<JoinedRoom> {
+    try {
+      const current = await this.currentRoom();
+      if (current?.roomId === roomId) {
+        await this.armDisconnect(current); // a página nova precisa registrar a limpeza de novo
+        return current;
+      }
+      const room = await this.room(roomId);
+      if (!room) throw new MatchError("room_not_found");
+      // Se o gato de antes foi pego, entra com um livre.
+      const free = freeCats(room);
+      const cat = free.includes(character) ? character : free[0];
+      this.assertJoinable(room, cat ?? character);
+      await this.leaveCurrent();
+      return await this.join(room, cat);
+    } catch (e) {
+      throw wrap(e);
+    }
+  }
+
   // ---------- dentro da sala ----------
 
   async changeCharacter(current: JoinedRoom, to: CatId): Promise<JoinedRoom> {
