@@ -356,6 +356,89 @@ body:has(#app[data-route="lobby"]) {
   gap: var(--space-4);
   color: var(--color-muted);
 }
+/* Painel da sala: código + 3 vagas, uma por gato (barra na cor da classe). */
+.room {
+  width: min(100%, 360px);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+.room__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.room__label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.room__code {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  letter-spacing: 0.3em;
+  color: var(--color-gold);
+  user-select: all;
+}
+.room__copy {
+  margin-left: auto;
+  padding-inline: var(--space-2);
+  font-size: var(--text-d-xs);
+}
+.room__slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.room__slot {
+  --slot-c: var(--color-line);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "cat state" "who state";
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: inset calc(var(--px) * 2) 0 0 var(--slot-c);
+}
+.room__slot--tank { --slot-c: var(--class-tank); }
+.room__slot--stealth { --slot-c: var(--class-stealth); }
+.room__slot--speedster { --slot-c: var(--class-speedster); }
+.room__cat {
+  grid-area: cat;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+.room__who {
+  grid-area: who;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room__state {
+  grid-area: state;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.room__slot.is-free {
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--px) var(--color-line);
+}
+.room__slot.is-free .room__who,
+.room__slot.is-free .room__cat {
+  color: var(--color-muted);
+}
+.room__slot.is-me .room__who {
+  color: var(--color-gold);
+}
+.room__slot.is-ready .room__state {
+  color: var(--color-success);
+}
 .lobby__error {
   width: min(100%, 420px);
   display: grid;

@@ -2,7 +2,7 @@ import { auth } from "../auth";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
-import { isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel } from "../net";
+import { isCat, match, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
 import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -10,6 +10,7 @@ import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
+import { RoomPanel } from "./lobbyRoom";
 
 export const lobbyScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
@@ -68,23 +69,37 @@ export const lobbyScreen: Screen = async (root, route) => {
   // ---------- HUD ----------
   const exit = () => navigate("/menu");
   const hint = h("p", { class: "lobby__hint" }, "Use WASD ou as setas para andar. Esc volta ao menu.");
+  const myUid = auth?.user()?.id;
+  const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const hud = h(
     "div",
     { class: "lobby__hud" },
-    h(
-      "div",
-      { class: "lobby__who panel" },
-      h("p", { class: "lobby__player" }, playerName),
-      h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
-      h("p", { class: "lobby__mode" }, joined ? `Sala ${joined.code}` : "Solo"),
-    ),
+    roomPanel?.el ??
+      h(
+        "div",
+        { class: "lobby__who panel" },
+        h("p", { class: "lobby__player" }, playerName),
+        h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
+        h("p", { class: "lobby__mode" }, "Solo"),
+      ),
     Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit }),
   );
   lobby.append(hud, hint);
 
+  // Estado da sala alimenta o painel.
+  let room: RoomSummary | null = null;
+  let players: RoomPlayer[] = [];
+  channel?.onRoom((r) => {
+    room = r;
+    roomPanel?.update(room, players);
+  });
+  channel?.onPlayers((ps) => {
+    players = ps;
+    roomPanel?.update(room, players);
+  });
+
   // Caiu e o servidor liberou a vaga (rede instável, aba suspensa): oferece voltar.
   let lostShown = false;
-  const myUid = auth?.user()?.id;
   channel?.onPlayers((players) => {
     if (lostShown || !myUid || players.some((p) => p.uid === myUid)) return;
     lostShown = true;
