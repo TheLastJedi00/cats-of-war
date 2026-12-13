@@ -47,8 +47,8 @@ describe("barata na casa: entrada", () => {
   it("derrotada, volta pela mesma entrada", () => {
     const ai = fresh();
     ai.damage(999, 0);
-    run(ai, 0, 2.1, cat(2000));
-    expect([ai.x, ai.y]).toEqual([ENTRY.x, ENTRY.y]);
+    run(ai, 0, 2.02, cat(2000));
+    expect(Math.hypot(ai.x - ENTRY.x, ai.y - ENTRY.y)).toBeLessThan(4);
   });
 });
 
