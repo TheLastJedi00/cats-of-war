@@ -1,5 +1,6 @@
 import { fighterStats } from "../combat/formulas";
 import { CHARACTERS, type Character } from "./characters";
+import { MOBS, type Mob } from "./mobs";
 import { MOVES_DATA, type Move, type Slot } from "./moves";
 
 /** Entradas de gatos da Dex, na ordem do número. */
@@ -7,14 +8,9 @@ export function dexCats(): Character[] {
   return [...CHARACTERS].sort((a, b) => a.number - b.number);
 }
 
-/** Entradas de mobs hostis. Vazio até a spec 007 catalogar o primeiro. */
-export interface DexMob {
-  id: string;
-  number: number;
-  name: string;
-}
-export function dexMobs(): DexMob[] {
-  return [];
+/** Entradas de mobs hostis da Dex, na ordem do número. */
+export function dexMobs(): Mob[] {
+  return [...MOBS].sort((a, b) => a.number - b.number);
 }
 
 /** "#001" para gatos, "#M01" para mobs. */

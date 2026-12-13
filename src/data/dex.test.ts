@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "./characters";
-import { catDerived, damageLabel, dexCats, dexNumber, rechargeLabel, shapeLabel, slotKey, slotLabel, wrapIndex } from "./dex";
+import { catDerived, damageLabel, dexCats, dexMobs, dexNumber, rechargeLabel, shapeLabel, slotKey, slotLabel, wrapIndex } from "./dex";
 import { BASIC, moveIn } from "./moves";
 
 describe("dex", () => {
   it("lista os gatos na ordem do número", () => {
     expect(dexCats().map((c) => c.number)).toEqual([...CHARACTERS].map((c) => c.number).sort((a, b) => a - b));
+  });
+
+  it("lista os mobs hostis catalogados", () => {
+    expect(dexMobs().map((m) => m.id)).toEqual(["barata"]);
   });
 
   it("formata o número da entrada", () => {
