@@ -4,6 +4,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/screens.css";
 import "./styles/dex.css";
+import { bindInstall } from "./app/install";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
 import { authGuard } from "./auth/guard";
@@ -19,10 +20,15 @@ import { menuScreen } from "./screens/menu";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
+import { mountRotateOverlay } from "./ui/RotateOverlay";
 import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
 bindAudioUnlock();
+// O beforeinstallprompt chega cedo: guarda antes de qualquer tela (spec 012).
+bindInstall();
+// O jogo é deitado: no celular em pé, um aviso cobre todas as telas (spec 012).
+mountRotateOverlay();
 
 const routes: Record<string, Screen> = {
   "/login": loginScreen,
@@ -43,6 +49,10 @@ if (import.meta.env.DEV) {
     await import("./styles/styleguide.css");
     const { styleguideScreen } = await import("./screens/styleguide");
     return styleguideScreen(root, route);
+  };
+  routes["/og"] = async (root, route) => {
+    const { ogScreen } = await import("./screens/og");
+    return ogScreen(root, route);
   };
   routes["/sons"] = async (root, route) => {
     const { soundsScreen } = await import("./screens/sounds");

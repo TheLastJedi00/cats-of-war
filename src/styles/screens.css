@@ -1231,3 +1231,130 @@ body:has(#app[data-route="training"]) {
 .sounds__btn small {
   color: var(--color-muted);
 }
+
+/* ---------- Imagem do preview do link (dev, spec 012) ---------- */
+.og {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 520px 1fr;
+  align-items: center;
+  padding: 0 0 70px 72px;
+}
+.og__copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-5);
+}
+.og .logo {
+  font-size: 64px;
+}
+.og__tag {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  line-height: 1.6;
+  color: var(--color-ink);
+  text-shadow: 3px 3px 0 var(--color-deep);
+}
+.og__cta {
+  justify-self: start;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-danger);
+  box-shadow: 0 0 0 4px var(--color-deep), 6px 6px 0 4px var(--color-deep);
+  font-size: 32px;
+  color: var(--color-deep);
+}
+.og__cats {
+  position: relative;
+  height: 100%;
+}
+.og__cat {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+}
+.og__cat .sprite {
+  position: relative;
+  z-index: 1;
+  image-rendering: pixelated;
+}
+.og__cat--chico { left: -30px; bottom: 30px; }
+.og__cat--nezuko { left: 150px; bottom: 190px; }
+.og__cat--neskau { left: 340px; bottom: 30px; }
+/* Linhas de velocidade atrás de quem corre. */
+.og__speed {
+  position: absolute;
+  right: 80%;
+  top: 40%;
+  width: 150px;
+  height: 64px;
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) 30px 0 / 120px 6px no-repeat,
+    linear-gradient(var(--color-gold), var(--color-gold)) 0 26px / 150px 6px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 60px 52px / 90px 6px no-repeat;
+  opacity: 0.7;
+}
+.og__cat--nezuko .og__speed {
+  transform: rotate(18deg);
+}
+/* Rastro do golpe à frente: arco em pixels. */
+.og__slash {
+  position: absolute;
+  left: 72%;
+  top: 6%;
+  width: 150px;
+  height: 190px;
+  border: 12px solid transparent;
+  border-right-color: var(--color-ink);
+  border-radius: 50%;
+  filter: drop-shadow(6px 0 0 var(--color-gold)) drop-shadow(6px 0 0 var(--color-danger));
+  transform: rotate(-20deg);
+}
+.og__cat--nezuko .og__slash {
+  border-right-color: #c9a7ff;
+  filter: drop-shadow(6px 0 0 #7c5cd6);
+  transform: rotate(25deg);
+}
+.og__cat--neskau .og__slash {
+  border-right-color: var(--color-gold);
+  filter: drop-shadow(6px 0 0 #f5a623);
+}
+.is-og .ledge-cats {
+  display: none;
+}
+
+/* ---------- Guia de instalação no iOS (spec 012) ---------- */
+.install-guide {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  text-align: left;
+}
+.install-guide b {
+  font-weight: normal;
+  color: var(--color-gold);
+}
+.install-guide__share {
+  display: inline-block;
+  width: 14px;
+  height: 18px;
+  vertical-align: -2px;
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) 6px 0 / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 4px 2px / 6px 2px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 0 7px / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 12px 7px / 2px 11px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 0 16px / 14px 2px no-repeat;
+}
+.install-guide__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.menu__item[hidden] {
+  display: none;
+}
