@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { mobAttackSoundId, playSfx } from "../audio/sounds";
+import { mobAttackSoundId, playSfx, ROACH_SFX_GAIN } from "../audio/sounds";
 import type { Level } from "../data/house";
 import { mobAttack, mobReduction, type Mob, type MobAnim } from "../data/mobs";
 import type { RoachSnap, SimStatus } from "../match/sim";
@@ -90,10 +90,10 @@ export class NetRoach implements Target {
     if (snap.s !== this.target.s) {
       if (snap.s === "charge") {
         const id = mobAttackSoundId(this.mob.id, "investida");
-        if (id) playSfx(id, { gain: 0.75 });
+        if (id) playSfx(id, { gain: ROACH_SFX_GAIN });
       } else if (snap.s === "bite_windup") {
         const id = mobAttackSoundId(this.mob.id, "mordida");
-        if (id) playSfx(id, { gain: 0.65 });
+        if (id) playSfx(id, { gain: ROACH_SFX_GAIN });
       }
     }
     // O HP só cai: o previsto fica com o menor entre o que este jogador já bateu e o recebido.
