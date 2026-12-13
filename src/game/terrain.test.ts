@@ -79,15 +79,15 @@ describe("Terrain: andar, saltar e cair", () => {
   it("no ar, bate na lateral de um móvel alto demais para o salto", () => {
     const t = fresh();
     const b = at(20, 18.2, 0);
-    expect(t.fly(b, 20 * T, 17.9 * T, 0, "neskau")).toBe(false); // da cadeira? não: do chão para a mesa
+    expect(t.fly(b, 20 * T, 17.9 * T, 0, "neskau")).toBe(false); // do chão não alcança a mesa
     expect(t.fly(b, 20 * T, 17.9 * T, 1, "neskau")).toBe(true);
   });
 
   it("no ar, passa por cima dos sólidos do chão", () => {
     const t = fresh();
-    const b = at(14.5, 9.6, 0);
-    expect(t.fly(b, 14.5 * T, 10.5 * T, 0, "neskau", true)).toBe(true);
-    expect(t.fly(at(14.5, 9.6, 0), 14.5 * T, 10.5 * T, 0, "neskau", false)).toBe(false); // ainda agachado
+    // O jarro da planta: no chão bloqueia; no ar, passa por cima.
+    expect(t.fly(at(60, 28.2, 0), 60 * T, 26.7 * T, 0, "neskau", true)).toBe(true);
+    expect(t.fly(at(60, 28.2, 0), 60 * T, 26.7 * T, 0, "neskau", false)).toBe(false); // ainda agachado
   });
 
   it("pousar dentro de um sólido empurra para trás, para fora dele", () => {
