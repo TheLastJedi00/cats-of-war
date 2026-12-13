@@ -109,3 +109,60 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     expect(sim.roach(r.id)!.y).toBeGreaterThan(r.y + 10);
   });
 });
+
+describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
+  it("mordida e investida viram ataques para o gato certo", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    const victim = cat({ uid: "v", cat: "neskau", x: r.x + 8, y: r.y });
+    const out = run(sim, H0 + 0.05, H0 + 3, [victim, cat({ uid: "far" })]);
+    expect(out.bites.length).toBeGreaterThan(0);
+    expect(out.bites.every((b) => b.to === "v")).toBe(true);
+    expect(out.bites.map((b) => b.kind)).toContain("bite");
+    expect(out.bites[0].base).toBe(10);
+  });
+
+  it("snapshot: na primeira vez manda todas; depois só as que mudaram e as que saíram", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 1.3);
+    const a = sim.snapshot();
+    expect(Object.keys(a.set)).toHaveLength(3);
+    expect(a.t).toBeCloseTo(H0 + 1.3, 1);
+    expect(Object.keys(sim.snapshot().set)).toHaveLength(0);
+    const [r] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u", cat: "chico", roach: r.id, dmg: 999 }, H0 + 1.4);
+    const b = sim.snapshot();
+    expect(b.removed).toEqual([r.id]);
+    run(sim, H0 + 1.3, H0 + 1.5);
+    expect(Object.keys(sim.snapshot().set).length).toBeGreaterThan(0);
+  });
+
+  it("retoma do último snapshot (troca de anfitrião) sem repetir nem perder baratas", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 4);
+    const [dead] = sim.roaches();
+    sim.apply({ type: "hit", uid: "u", cat: "chico", roach: dead.id, dmg: 999 }, H0 + 4);
+    const snap = sim.snapshot(true);
+    const next = MatchSim.resume(PLAN, snap.t, snap.set, sim.score.toJSON());
+    expect(next.alive).toBe(sim.alive);
+    expect(next.score.killed).toBe(1);
+    expect(next.roach(dead.id)).toBeUndefined();
+    run(next, snap.t, H0 + HOUR_S + 30);
+    const firstTwo = schedule(PLAN).filter((s) => s.horde <= 1).length;
+    expect(next.spawned).toBe(firstTwo);
+    expect(next.alive).toBe(firstTwo - 1);
+  });
+
+  it("ao amanhecer as baratas vão embora e a noite acaba", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const end = PREP_S + 4 * HOUR_S;
+    // Pula direto para o fim da noite: as baratas que faltavam nascem de uma vez.
+    run(sim, end - 0.05, end + 0.05, []);
+    expect(sim.alive).toBeGreaterThan(0);
+    run(sim, end + 0.05, end + 25, []);
+    expect(sim.alive).toBe(0);
+    expect(sim.ended).toBe(true);
+  });
+});
