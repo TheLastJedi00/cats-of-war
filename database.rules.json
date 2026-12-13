@@ -319,6 +319,24 @@
             }
           }
         },
+        "sfx": {
+          "$id": {
+            ".write": "((auth != null && auth.token.email_verified == true) && (root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists())) && (!data.exists() && newData.exists())",
+            ".validate": "newData.hasChildren(['uid', 's', 't']) && newData.child('uid').val() == auth.uid",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "s": {
+              ".validate": "(newData.val() == 'jump') || (newData.val() == 'jump_bounce') || (newData.val() == 'slip') || (newData.val() == 'atk_patada') || (newData.val() == 'atk_patada_chico') || (newData.val() == 'atk_patada_nezuko') || (newData.val() == 'atk_patada_neskau') || (newData.val() == 'atk_barrigada') || (newData.val() == 'atk_miado_trovao') || (newData.val() == 'atk_muralha_de_pelos') || (newData.val() == 'atk_sumico') || (newData.val() == 'atk_unhada_na_sombra') || (newData.val() == 'atk_tempestade_de_pelos') || (newData.val() == 'atk_arranque') || (newData.val() == 'atk_miau_miau_miau') || (newData.val() == 'atk_tres_da_manha')"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "$other": {
           ".validate": false
         }

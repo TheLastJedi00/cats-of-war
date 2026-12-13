@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { playSfx } from "../audio/sounds";
 import type { RoachWorld } from "../combat/roach";
 import {
   distRect,
@@ -317,9 +318,11 @@ export class HouseMap {
         case "fall":
           this.anims.push({ item: e.item, kind: "fall", t: 0, dur: FALL_S, from: e.from, to: e.to, edge: e.edge, rot0: 0, rot1: 0 });
           this.itemImg(e.item).setDepth(9040);
+          playSfx("item_fall");
           if (e.item.kind === "copo") this.log(`<b>${who}</b> derrubou um <b>copo</b>.`);
           break;
         case "kick":
+          playSfx("slipper_hit", { gain: 0.7 });
           this.anims.push({
             item: e.item,
             kind: "slide",
@@ -333,6 +336,7 @@ export class HouseMap {
           break;
         case "tv":
           if (e.item.level === 0 && !this.anims.some((a) => a.item === e.item)) {
+            playSfx("remote_click");
             floatText(this.scene, e.item.x, e.item.y - 16, "clic!", "#f2ecff");
             this.toggleTv(`${who} pisou no controle`);
           }
@@ -341,9 +345,11 @@ export class HouseMap {
           this.startTip(e.id, e.dir, now);
           break;
         case "chinelada":
+          playSfx("item_fall");
           this.log(`<b>${who}</b> derrubou um <b>chinelo</b> da sapateira (${this.props.stock} sobrando).`);
           break;
         case "chinelada_land":
+          playSfx("slipper_hit");
           floatText(this.scene, e.x, e.y - 24, "PÁ!", "#e8423a", true);
           this.scene.cameras.main.shake(120, 0.004);
           this.fx.burst(e.x, e.y, 2, 8, ["#8a83a8", "#b9b2d6"], { speed: 40, up: 30, life: 0.4 });
@@ -362,6 +368,11 @@ export class HouseMap {
       this.tvImg.setData("y0", this.tvImg.y);
       this.tvGlow.setVisible(false);
       this.tv.broken = true;
+      playSfx("tv_fall");
+    } else if (id === "planta") {
+      playSfx("plant_fall");
+    } else {
+      playSfx("item_fall", { gain: 0.8 });
     }
     img.setDepth(img.depth + 0.01);
     this.tips.push({ id, dir, t: now, img, done: false });
@@ -381,6 +392,7 @@ export class HouseMap {
       if (!s.textures.exists(key)) s.textures.addCanvas(key, spr.c);
       tp.img.setVisible(false);
       this.broken.push(s.add.image(r.x + spr.ox, r.y + spr.oy, key).setOrigin(0, 0).setDepth(r.y + r.h));
+      playSfx("chair_fall");
       this.fx.burst(r.x + r.w / 2, r.y + r.h, 0, 16, ["#8a83a8", "#b9b2d6"], { speed: 50, up: 30, life: 0.6 });
       floatText(s, r.x + r.w / 2, r.y - 10, "CRASH!", "#e8423a", true);
       this.log("Uma <b>cadeira</b> tombou.");
@@ -399,6 +411,7 @@ export class HouseMap {
       const lx = (cx + tp.dir * t.lie! * 0.5) * TILE;
       tp.img.setVisible(false);
       this.broken.push(s.add.image(Math.round(lx - fl.bx), Math.round(sy - fl.by), key).setOrigin(0, 0).setDepth(sy));
+      playSfx("plant_break");
       this.fx.burst(sx, sy, 20, 26, art.CLAY, { speed: 90, up: 90, stick: true, size: 2 });
       this.fx.burst(sx, sy, 20, 30, ["#4a3222", "#6a4a32"], { speed: 70, up: 60, stick: true });
       floatText(s, sx, sy - 40, "CRASH!", "#e8423a", true);
@@ -412,6 +425,7 @@ export class HouseMap {
     if (!s.textures.exists("house:tv-caida")) s.textures.addCanvas("house:tv-caida", spr.c);
     tp.img.setVisible(false);
     this.broken.push(s.add.image(fr.x, fr.y + spr.oy, "house:tv-caida").setOrigin(0, 0).setDepth(fr.y + fr.h));
+    playSfx("tv_break");
     const [gx, gy, gr] = RACK.tip!.shards as number[];
     dirt.shards(gx * TILE, gy * TILE, gr * TILE, art.GLASS, 81);
     dirt.shards(gx * TILE - 90, gy * TILE + 4, gr * TILE * 0.6, art.GLASS, 82);
@@ -425,11 +439,13 @@ export class HouseMap {
     const it = a.item;
     this.placeItem(it);
     if (it.kind === "copo") {
+      playSfx("glass_break");
       floatText(this.scene, it.x, it.y - 18, "Splash!", "#3a7bd5");
       this.fx.burst(it.x, it.y, 2, 14, ["#6eb4f0", "#9fd8ff", "#ffffff"], { speed: 50, up: 60, life: 0.6 });
       this.drips.push({ x: a.edge!.x, y: a.edge!.y, z: a.from.z, until: now + ITEM_KINDS.copo.dripS, next: 0 });
       this.log("A água escorre: a poça não seca.");
     } else if (it.kind === "controle") {
+      playSfx("remote_click");
       floatText(this.scene, it.x, it.y - 18, "clic!", "#f2ecff");
       this.fx.burst(it.x, it.y, 2, 4, ["#f5a623", "#2b2938"], { speed: 40, up: 50, life: 0.5 });
       this.toggleTv("O controle caiu e apertou o botão");

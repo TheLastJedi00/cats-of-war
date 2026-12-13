@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { playSfx } from "../audio/sounds";
 import type { AnimId, Character } from "../data/characters";
 import type { Slot } from "../data/moves";
 import { LEVEL_Z, type Level, type Point } from "../data/house";
@@ -56,6 +57,8 @@ export class PlayerCat {
   hidden = false;
   /** Altura de onde saiu o salto em andamento. */
   jumpFrom: Level = 0;
+  /** Chamado ao iniciar um salto (`bounced` = trampolim do sofá). */
+  onJump?: (bounced: boolean) => void;
   /** Chamado no pouso: altura em que pousou, de onde saiu e o móvel embaixo. */
   onLand?: (level: Level, from: Level, on: string | null) => void;
   /** Chamado ao cair da borda de um móvel. */
@@ -138,6 +141,9 @@ export class PlayerCat {
     if (!this.fighter.startJump(dir, now, scale)) return false;
     this.jumpFrom = this.level;
     this.jumpDir = dir;
+    const bounced = !!scale;
+    playSfx(bounced ? "jump_bounce" : "jump");
+    this.onJump?.(bounced);
     return true;
   }
 
@@ -170,6 +176,7 @@ export class PlayerCat {
       if (step.justLanded) {
         const from = this.jumpFrom;
         t.land(b, from, this.jumpDir, who);
+        playSfx("land", { gain: who === "nezuko" ? 0.45 : who === "chico" ? 1 : 0.8 });
         this.onLand?.(b.level, from, t.supportAt(b.x, b.y, b.level).id);
       }
       this.idleMs = 0;
@@ -178,10 +185,16 @@ export class PlayerCat {
       const before = b.level;
       const r1 = vx ? t.walk(b, b.x + vx * dt, b.y, who) : "moved";
       const r2 = vy ? t.walk(b, b.x, b.y + vy * dt, who) : "moved";
-      if ((r1 === "blocked" || r2 === "blocked") && b.level === 0 && t.tight(b.x + Math.sign(vx) * 6, b.y + Math.sign(vy) * 6, who)) this.onTight?.();
+      if (r1 === "blocked" || r2 === "blocked") {
+        playSfx("collision");
+        if (b.level === 0 && t.tight(b.x + Math.sign(vx) * 6, b.y + Math.sign(vy) * 6, who)) this.onTight?.();
+      }
       // A cadeira pode tombar com o gato em cima.
       t.settle(b, who);
-      if (b.level < before) this.onFall?.(b.level);
+      if (b.level < before) {
+        playSfx("land", { gain: who === "nezuko" ? 0.45 : 0.85 });
+        this.onFall?.(b.level);
+      }
       this.baseZ += (LEVEL_Z[b.level] - this.baseZ) * Math.min(1, dt * 16);
       this.jumpZ = 0;
       this.idleMs = vx || vy ? 0 : this.idleMs + dtMs;

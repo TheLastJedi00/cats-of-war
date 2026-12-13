@@ -4,6 +4,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/screens.css";
 import "./styles/dex.css";
+import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
 import { authGuard } from "./auth/guard";
 import { parseHash, Router, type Screen } from "./router";
@@ -21,6 +22,7 @@ import { verifyScreen } from "./screens/verify";
 import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
+bindAudioUnlock();
 
 const routes: Record<string, Screen> = {
   "/login": loginScreen,

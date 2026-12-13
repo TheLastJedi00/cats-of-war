@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { playSfx, REMOTE_SFX_GAIN } from "../audio/sounds";
 import type { AnimId } from "../data/characters";
 import { LEVEL_Z, type Level } from "../data/house";
 import type { CatId } from "../net/MatchService";
@@ -15,6 +16,9 @@ export class RemoteCat {
   private readonly label: Phaser.GameObjects.Text;
   private track = new RemoteTrack();
   private seen = false;
+  private wasJumping = false;
+  /** Quando true, toca som de salto pela animação recebida (ex.: Lobby, sem MatchChannel.sfx). */
+  jumpSfx = false;
   /** Altura e esconderijo chegam com a posição (o último valor recebido). */
   private level: Level = 0;
   private hidden = false;
@@ -84,11 +88,17 @@ export class RemoteCat {
     if (!this.seen) {
       this.seen = true;
       this.sprite.setVisible(true);
+      this.wasJumping = s.anim === "jump_right" || s.anim === "jump_left";
     }
     this.baseZ += (LEVEL_Z[this.level] - this.baseZ) * Math.min(1, dt * 14);
     this.place(s.x, s.y, s.z);
     // Desmaiado: deitado (sentado), apagado e com "zZ".
     const anim: AnimId = this.fainted ? "sit" : s.anim;
+    const jumping = anim === "jump_right" || anim === "jump_left";
+    if (this.jumpSfx && jumping && !this.wasJumping) {
+      playSfx("jump", { gain: REMOTE_SFX_GAIN });
+    }
+    this.wasJumping = jumping;
     playAnim(this.sprite, this.character, anim);
     this.sprite.setAlpha(this.fainted ? 0.5 : 1);
     this.zz.setVisible(this.fainted && !this.hidden).setPosition(Math.round(s.x) + 8, Math.round(s.y - this.baseZ - 26 - Math.sin(now / 300) * 2));

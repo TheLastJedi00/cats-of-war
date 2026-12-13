@@ -12,6 +12,7 @@ import { CatStatus } from "../ui/CatStatus";
 import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
+import { SoundToggle } from "../ui/SoundToggle";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
 
@@ -94,7 +95,13 @@ export const matchScreen: Screen = async (root, route) => {
     if (!solo && match && roomId && isCat(characterId)) await match.leave({ roomId, code: summary?.code ?? "", character: characterId }).catch(() => {});
     navigate("/menu");
   };
-  const hud = h("div", { class: "lobby__hud" }, panel, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() }));
+  const sound = SoundToggle();
+  const hud = h(
+    "div",
+    { class: "lobby__hud" },
+    panel,
+    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
+  );
   main.append(hud, ...night.els, logEl, hint);
 
   const logLines: string[] = [];
@@ -116,6 +123,7 @@ export const matchScreen: Screen = async (root, route) => {
   const [{ default: Phaser }, { MatchScene }] = await Promise.all([import("phaser"), import("../game/MatchScene")]);
   let raf = 0;
   const cleanup = () => {
+    sound.destroy();
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
     offs.splice(0).forEach((off) => off());

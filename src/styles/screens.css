@@ -512,6 +512,11 @@ body:has(#app[data-route="training"]) {
 .lobby__hud > * {
   pointer-events: auto;
 }
+.lobby__hud-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .lobby__who {
   padding: var(--space-3) var(--space-4);
   display: grid;

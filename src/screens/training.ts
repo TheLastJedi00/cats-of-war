@@ -10,6 +10,7 @@ import { h } from "../ui/dom";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
+import { SoundToggle } from "../ui/SoundToggle";
 
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
@@ -69,7 +70,13 @@ export const trainingScreen: Screen = async (root) => {
     messList,
     newRound,
   );
-  const hud = h("div", { class: "lobby__hud" }, panel, Button({ label: "Sair do treino", variant: "secondary", onClick: exit }));
+  const sound = SoundToggle();
+  const hud = h(
+    "div",
+    { class: "lobby__hud" },
+    panel,
+    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
+  );
   const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta · Esc sai");
   main.append(hud, logEl, hint);
 
@@ -90,6 +97,7 @@ export const trainingScreen: Screen = async (root) => {
   await Promise.race([document.fonts.load('16px "VT323"').catch(() => []), new Promise((r) => setTimeout(r, 1500))]);
   const [{ default: Phaser }, { TrainingScene }] = await Promise.all([import("phaser"), import("../game/TrainingScene")]);
   const cleanup = () => {
+    sound.destroy();
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
