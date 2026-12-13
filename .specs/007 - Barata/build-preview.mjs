@@ -1,6 +1,6 @@
 // Gera preview.html da spec 007.
-// Junta o gerador de sprites dos gatos (spec 001), o gerador da barata (mob-sprites.js),
-// characters.json, moves.json e mobs.json (rascunho desta spec).
+// Junta o gerador de sprites dos gatos (spec 001), o gerador dos mobs (scripts/sprites/mobs.js),
+// characters.json, moves.json e mobs.json.
 // Uso: node build-preview.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +20,6 @@ const html = readFileSync(join(dir, "preview.template.html"), "utf8")
   .replace("__MOVES__", () => safe(read(join(root, "src/data/moves.json"))))
   .replace("__MOBS__", () => safe(read(join(root, "src/data/mobs.json"))))
   .replace("/*__SPRITES__*/", () => t001.slice(start, end))
-  .replace("/*__MOB_SPRITES__*/", () => readFileSync(join(dir, "mob-sprites.js"), "utf8"));
+  .replace("/*__MOB_SPRITES__*/", () => readFileSync(join(root, "scripts/sprites/mobs.js"), "utf8"));
 writeFileSync(join(dir, "preview.html"), html);
 console.log("preview.html gerado");
