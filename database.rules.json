@@ -48,9 +48,9 @@
         ".read": "(auth != null && auth.token.email_verified == true) && (root.child('roomPlayers/' + $roomId + '/' + auth.uid).exists())",
         "$uid": {
           ".write": "(auth != null && auth.token.email_verified == true) && (auth.uid == $uid)",
-          ".validate": "newData.hasChildren(['name', 'character', 'ready', 'joinedAt'])",
-          "name": {
-            ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16"
+          ".validate": "newData.hasChildren(['username', 'character', 'ready', 'joinedAt'])",
+          "username": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_]{3,16}$/)"
           },
           "character": {
             ".validate": "newData.isString() && newData.parent().parent().parent().parent().child('rooms/' + $roomId + '/slots/' + newData.val()).val() == $uid"
