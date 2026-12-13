@@ -73,7 +73,7 @@ export const trainingScreen: Screen = async (root) => {
   const messList = h("ul", { class: "training__mess" });
   const newRound = Button({ label: "Nova rodada", variant: "secondary", onClick: () => scene?.newRound() });
   newRound.title = "Arruma a sala: copos de volta, cadeiras em pé, jarro e TV inteiros.";
-  let messKey = "";
+  let messKey = "-";
 
   const panel = h(
     "div",
