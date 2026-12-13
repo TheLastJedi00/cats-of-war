@@ -1,4 +1,4 @@
-import type { CatId } from "../data/characters";
+import type { FighterId } from "../data/moves";
 import { sfx, type SfxRecipe, type TriggerOptions } from "./sfx";
 
 interface SoundDef {
@@ -321,7 +321,7 @@ export const MOVE_SOUNDS: Record<string, NetSfxId> = {
 };
 
 /** Som da 3ª patada potencializada de cada personagem. */
-export const BOOSTED_PATADA_SOUNDS: Record<CatId, NetSfxId> = {
+export const BOOSTED_PATADA_SOUNDS: Record<FighterId, NetSfxId> = {
   chico: "atk_patada_chico",
   nezuko: "atk_patada_nezuko",
   neskau: "atk_patada_neskau",
@@ -333,8 +333,8 @@ export const MOB_ATTACK_SOUNDS: Record<string, SoundId> = {
   "barata:investida": "atk_barata_investida",
 };
 
-export function basicAttackSoundId(cat: CatId, boosted: boolean): NetSfxId {
-  return boosted ? BOOSTED_PATADA_SOUNDS[cat] : "atk_patada";
+export function basicAttackSoundId(cat: string, boosted: boolean): NetSfxId {
+  return boosted ? (BOOSTED_PATADA_SOUNDS[cat as FighterId] ?? "atk_patada") : "atk_patada";
 }
 
 export function moveSoundId(moveId: string): NetSfxId {

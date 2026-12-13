@@ -30,11 +30,11 @@ describe("catálogo de sons (Spec 011)", () => {
   it("possui som exclusivo para a 3ª patada potencializada de cada personagem", () => {
     const used = new Set<SoundId>(["atk_patada"]);
     for (const c of CHARACTERS) {
-      const id = BOOSTED_PATADA_SOUNDS[c.id];
+      const id = basicAttackSoundId(c.id, true);
       expect(id).toBeDefined();
+      expect(id).not.toBe("atk_patada");
       expect(used.has(id)).toBe(false);
       used.add(id);
-      expect(basicAttackSoundId(c.id, true)).toBe(id);
       expect(basicAttackSoundId(c.id, false)).toBe("atk_patada");
     }
   });

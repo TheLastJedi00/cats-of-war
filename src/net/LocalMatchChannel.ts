@@ -1,7 +1,8 @@
+import type { NetSfxId } from "../audio/sounds";
 import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
-import type { MatchChannel, NetMess } from "./MatchChannel";
+import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
 
 type Fn<T extends unknown[]> = (...a: T) => void;
 
@@ -113,6 +114,13 @@ export class LocalMatchChannel implements MatchChannel {
   sendMess(_e: Omit<NetMess, "uid">): void {}
 
   onMess(_cb: (e: NetMess) => void): () => void {
+    return () => {};
+  }
+
+  /** Sozinho, ninguém mais dispara sons remotos. */
+  sendSfx(_s: NetSfxId, _t: number): void {}
+
+  onSfx(_cb: (e: NetSfx) => void): () => void {
     return () => {};
   }
 

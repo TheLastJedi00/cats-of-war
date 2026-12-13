@@ -51,4 +51,13 @@ describe("partida sem rede (noite solo)", () => {
     await ch.end();
     expect(ends).toEqual([false, true]);
   });
+
+  it("sendSfx/onSfx são no-op no modo solo", () => {
+    const ch = new LocalMatchChannel();
+    const got: string[] = [];
+    const off = ch.onSfx((e) => got.push(e.s));
+    ch.sendSfx("atk_patada", 1);
+    off();
+    expect(got).toEqual([]);
+  });
 });
