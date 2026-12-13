@@ -11,7 +11,7 @@ import { Panel } from "../ui/Panel";
 import { AuthLayout } from "./layout";
 
 /** Retorno do link de confirmação do e-mail. */
-export const callbackScreen: Screen = (root, route) => {
+export const callbackScreen: Screen = async (root, route) => {
   const service = auth!;
   let timer = 0;
 
@@ -26,7 +26,8 @@ export const callbackScreen: Screen = (root, route) => {
 
   const error = service instanceof SupabaseAuthService ? service.callbackError : null;
 
-  if (service.status() === "verified") {
+  // O Firebase confirma o e-mail na página dele e volta para cá: atualiza o estado da conta.
+  if ((await service.reload()) === "verified") {
     root.append(
       AuthLayout(
         Panel(
