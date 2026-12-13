@@ -230,10 +230,10 @@ tests/rules/                 # firestore.rules e database.rules.json
 
 ## Entregáveis
 
-- [ ] Login, cadastro e verificação de e-mail com Firebase Auth, e Supabase removido
-- [ ] Perfil no Firestore com regras testadas
-- [ ] Salas no Realtime Database com regras testadas
-- [ ] Busca rápida, criar sala e entrar com código
-- [ ] Lobby com 3 jogadores se movendo em tempo real
-- [ ] Vagas, troca de gato sem repetição, "Pronto" e contagem até "Partida pronta"
-- [ ] Emuladores com 3 contas de teste e sessão por aba funcionando
+- [x] Login, cadastro e verificação de e-mail com Firebase Auth, e Supabase removido (cadastro real no projeto ainda não testado)
+- [x] Perfil no Firestore com regras testadas
+- [x] Salas no Realtime Database com regras testadas
+- [x] Busca rápida, criar sala e entrar com código
+- [x] Lobby com 3 jogadores se movendo em tempo real
+- [x] Vagas, troca de gato sem repetição, "Pronto" e contagem até "Partida pronta"
+- [x] Emuladores com 3 contas de teste e sessão por aba funcionando
