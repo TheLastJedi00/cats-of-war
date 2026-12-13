@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
+import { LEVEL_Z, type Level } from "../data/house";
 import type { CatId } from "../net/MatchService";
 import { RemoteTrack } from "../net/interpolation";
 import type { PosUpdate } from "../net/RoomChannel";
 import { sheetKey } from "./cat";
+import type { HouseMap } from "./HouseMap";
 import type { LobbyScene } from "./LobbyScene";
 
 /** Gato de outro jogador: posição vinda da rede, suavizada pelo RemoteTrack. Sem física. */
@@ -12,6 +14,10 @@ export class RemoteCat {
   private readonly label: Phaser.GameObjects.Text;
   private track = new RemoteTrack();
   private seen = false;
+  /** Altura e esconderijo chegam com a posição (o último valor recebido). */
+  private level: Level = 0;
+  private hidden = false;
+  private baseZ = 0;
 
   constructor(
     private readonly scene: LobbyScene,
@@ -19,6 +25,7 @@ export class RemoteCat {
     name: string,
     private character: CatId,
     spawn: { x: number; y: number },
+    private readonly map: HouseMap,
   ) {
     this.shadow = scene.add.image(spawn.x, spawn.y - 1, "shadow");
     this.sprite = scene.add.sprite(spawn.x, spawn.y, sheetKey(character, "stand")).setOrigin(0.5, 1);
@@ -29,6 +36,8 @@ export class RemoteCat {
 
   push(pos: PosUpdate, now: number): void {
     this.track.push(pos, now);
+    this.level = pos.level ?? 0;
+    this.hidden = pos.hidden ?? false;
   }
 
   setName(name: string): void {
@@ -41,13 +50,14 @@ export class RemoteCat {
     this.scene.playAnim(this.sprite, id, "stand");
   }
 
-  update(now: number): void {
+  update(now: number, dt = 1 / 60): void {
     const s = this.track.sample(now);
     if (!s) return;
     if (!this.seen) {
       this.seen = true;
       this.sprite.setVisible(true);
     }
+    this.baseZ += (LEVEL_Z[this.level] - this.baseZ) * Math.min(1, dt * 14);
     this.place(s.x, s.y, s.z);
     this.scene.playAnim(this.sprite, this.character, s.anim);
   }
@@ -60,12 +70,20 @@ export class RemoteCat {
     this.label.destroy();
   }
 
-  /** Pé no chão em (x, y); o sprite sobe `z` px e a sombra fica no chão. */
-  private place(x: number, y: number, z = 0): void {
+  /** Pé em (x, y) na altura em que está; o sprite sobe o móvel + o salto. Escondido, some para os outros. */
+  private place(x: number, y: number, jumpZ = 0): void {
     const rx = Math.round(x);
     const ry = Math.round(y);
-    this.sprite.setPosition(rx, Math.round(y - z)).setDepth(ry + (z > 0 ? 40 : 0));
-    this.shadow.setPosition(rx, ry - 1).setScale(Math.max(0.5, 1 - z / 40)).setDepth(ry - 2);
-    this.label.setPosition(rx, Math.round(y - z - 30));
+    const depth = this.map.sortY(x, y, this.level) + (jumpZ > 0 ? 1.7 : 0.7);
+    this.sprite
+      .setPosition(rx, Math.round(y - this.baseZ - jumpZ))
+      .setDepth(depth)
+      .setVisible(this.seen && !this.hidden);
+    this.shadow
+      .setPosition(rx, ry - 1 - this.baseZ)
+      .setScale(Math.max(0.5, 1 - jumpZ / 40))
+      .setDepth(depth - 0.05)
+      .setVisible(!this.hidden);
+    this.label.setPosition(rx, Math.round(y - this.baseZ - jumpZ - 30)).setVisible(!this.hidden);
   }
 }

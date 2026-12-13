@@ -2,7 +2,9 @@ import Phaser from "phaser";
 import { RoachAI, type CatView, type RoachEvent } from "../combat/roach";
 import type { Point } from "../combat/shapes";
 import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type MobAnim, type MobSide } from "../data/mobs";
-import { puff } from "./plaza";
+import { LEVEL_Z, type Level } from "../data/house";
+import type { HouseMap } from "./HouseMap";
+import { puff } from "./scene";
 import { Bleed, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
 const sheet = (id: string, anim: MobAnim, side: MobSide) => `mob:${id}:${anim}:${side}`;
@@ -27,19 +29,6 @@ function createAnims(scene: Phaser.Scene, id: string): void {
     }
 }
 
-/** Tampa de bueiro 24x12, de onde as baratas saem. */
-export function drawDrain(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = "#0b0a14";
-  ctx.fillRect(0, 1, 24, 10);
-  ctx.fillRect(1, 0, 22, 12);
-  ctx.fillStyle = "#3a3458";
-  ctx.fillRect(2, 1, 20, 1);
-  ctx.fillStyle = "#55546a";
-  for (let i = 0; i < 5; i++) ctx.fillRect(3 + i * 4, 2, 2, 8);
-  ctx.fillStyle = "#75738c";
-  for (let i = 0; i < 5; i++) ctx.fillRect(3 + i * 4, 2, 2, 1);
-}
-
 /** Barata no campo de treino: a IA pura (RoachAI) + sprite, sombra, HP, ícones e o aviso da investida. */
 export class Roach implements Target {
   readonly ai: RoachAI;
@@ -62,13 +51,15 @@ export class Roach implements Target {
   constructor(
     private readonly scene: Phaser.Scene,
     readonly mob: Mob,
+    at: Point,
     home: Point,
+    private readonly map: HouseMap,
   ) {
     createAnims(scene, mob.id);
-    this.ai = new RoachAI(mob, home);
+    this.ai = new RoachAI(mob, home, Math.random, at);
     this.name = mob.name;
     this.reduction = mobReduction(mob);
-    this.defeatText = `<b>${mob.name}</b> derrotada. Outra sai do bueiro em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
+    this.defeatText = `<b>${mob.name}</b> derrotada. Outra entra em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
     this.shadow = scene.add.image(home.x, home.y, "shadow").setOrigin(0.5, 0.5);
     this.sprite = scene.add.sprite(home.x, home.y, sheet(mob.id, "idle", "left")).setOrigin(0.5, 1);
     this.bar = scene.add.graphics().setDepth(10000);
@@ -85,6 +76,10 @@ export class Roach implements Target {
 
   get alive(): boolean {
     return this.ai.alive;
+  }
+  /** Altura em que está (sobe nos móveis atrás do gato). */
+  get level(): Level {
+    return this.ai.level;
   }
   get x(): number {
     return this.ai.x;
@@ -126,11 +121,11 @@ export class Roach implements Target {
   }
 
   /** Um quadro: IA, sangramento e desenho. Devolve os eventos da IA e o dano de sangramento. */
-  update(now: number, dt: number, cat: CatView, bounds: Phaser.Geom.Rectangle): { events: RoachEvent[]; bleed: number } {
+  update(now: number, dt: number, cat: CatView, bounds: { x0: number; y0: number; x1: number; y1: number }): { events: RoachEvent[]; bleed: number } {
     const events = this.ai.step(now, dt, cat);
     if (events.some((e) => e.type === "respawn")) puff(this.scene, this.x, this.y - 6);
-    this.ai.x = Phaser.Math.Clamp(this.ai.x, bounds.left, bounds.right);
-    this.ai.y = Phaser.Math.Clamp(this.ai.y, bounds.top, bounds.bottom);
+    this.ai.x = Phaser.Math.Clamp(this.ai.x, bounds.x0, bounds.x1);
+    this.ai.y = Phaser.Math.Clamp(this.ai.y, bounds.y0, bounds.y1);
     const bleed = this.alive ? this.bleed.tick(now) : 0;
     this.render(now);
     return { events, bleed };
@@ -150,8 +145,10 @@ export class Roach implements Target {
       this.sprite.play(key);
     }
     const fade = this.alive ? 1 : Math.max(0, 1 - (now - this.deadAt) / (this.mob.respawnMs / 1000));
-    this.sprite.setPosition(x, y + 2).setDepth(y).setAlpha(fade);
-    this.shadow.setPosition(x, y).setDepth(y - 2).setAlpha(fade).setScale(1.1, 1);
+    const z = LEVEL_Z[ai.level];
+    const depth = this.map.sortY(ai.x, ai.y, ai.level) + 0.6;
+    this.sprite.setPosition(x, y + 2 - z).setDepth(depth).setAlpha(fade);
+    this.shadow.setPosition(x, y - z).setDepth(depth - 0.05).setAlpha(fade).setScale(1.1, 1);
 
     // Aviso da investida: faixa vermelha piscando no chão e "!" em cima.
     this.warn.clear();
@@ -160,13 +157,13 @@ export class Roach implements Target {
       const a = ai.state === "windup" ? 0.3 + 0.2 * Math.sin(now * 30) : 0.22;
       this.warn.lineStyle(ai.charge.width ?? 16, 0xf26368, a).lineBetween(lane.from.x, lane.from.y - 2, lane.to.x, lane.to.y - 2);
     }
-    this.bang.setVisible(ai.state === "windup" && Math.floor(now * 8) % 2 === 0).setPosition(x, y - this.top - 4);
+    this.bang.setVisible(ai.state === "windup" && Math.floor(now * 8) % 2 === 0).setPosition(x, y - z - this.top - 4);
 
     this.bar.clear();
     if (this.alive) {
       const bw = 18;
       const bx = x - bw / 2;
-      const by = y - this.top;
+      const by = y - z - this.top;
       const p = ai.hp / this.mob.stats.hp;
       this.bar.fillStyle(0x0b0a14, 0.9).fillRect(bx - 1, by - 1, bw + 2, 4);
       this.bar.fillStyle(0x3a3458).fillRect(bx, by, bw, 2);
@@ -178,7 +175,7 @@ export class Roach implements Target {
     active.forEach(([, i], n) => {
       this.icons[i]
         .setVisible(true)
-        .setPosition(x - ((active.length - 1) * 8) / 2 + n * 8, y - this.top - 10)
+        .setPosition(x - ((active.length - 1) * 8) / 2 + n * 8, y - z - this.top - 10)
         .setDepth(10001);
     });
   }
