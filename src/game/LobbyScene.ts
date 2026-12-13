@@ -5,6 +5,7 @@ import { PositionSender } from "../net/positionSender";
 import type { RoomChannel, RoomPlayer } from "../net/RoomChannel";
 import { speedFor, velocityFor } from "./movement";
 import { buildPlaza, followCamera, makeLabel, playAnim, preloadCats, puff } from "./plaza";
+import { isTyping, releaseButtonFocus } from "./input";
 import { PlayerCat } from "./PlayerCat";
 import { RemoteCat } from "./RemoteCat";
 import { SPAWN, spawnFor } from "./world";
@@ -156,16 +157,4 @@ export class LobbyScene extends Phaser.Scene {
   makeLabel(text: string, color: string): Phaser.GameObjects.Text {
     return makeLabel(this, text, color);
   }
-}
-
-/** Foco num campo de texto: o Espaço é dele, não do salto. */
-export function isTyping(): boolean {
-  const el = document.activeElement as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-}
-
-/** Um botão clicado antes guarda o foco; sem isso, o Espaço do salto também o apertaria. */
-export function releaseButtonFocus(): void {
-  const el = document.activeElement as HTMLElement | null;
-  if (el?.tagName === "BUTTON") el.blur();
 }
