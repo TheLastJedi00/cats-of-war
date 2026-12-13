@@ -1,0 +1,122 @@
+{
+  "rules": {
+    "damage": "Dano = DanoBase × (Garra / 60) × (1 − Redução do alvo)",
+    "crit": "Crítico = ×1,5 (chance = Instinto × 0,3%)",
+    "energy": "Energia do especial: 0 a 100. Ganha +1 por segundo e mais pela fonte da classe. Cheia, o especial fica pronto.",
+    "aim": "A Patada mira sozinha o alvo mais próximo. Golpes de direção saem para onde o gato está virado; golpes com alvo pegam o inimigo mais próximo no alcance.",
+    "keys": { "move": "WASD / setas", "padrao": "J", "golpe1": "K", "golpe2": "L", "especial": "I", "salto": "Espaço" }
+  },
+  "recharge": {
+    "ataque": "Sem recarga: o intervalo entre patadas vem da Agilidade.",
+    "recarga": "Recarga simples: usa e espera.",
+    "segurar": "Segurar para carregar: quanto mais tempo segurando, mais forte. Soltar dispara.",
+    "cargas": "Cargas: guarda mais de um uso; cada carga volta sozinha.",
+    "ao_sair": "A recarga só começa quando o efeito acaba.",
+    "energia": "Especial: enche a barra de Energia em vez de recarga por tempo."
+  },
+  "energySources": {
+    "tank": { "label": "Apanhando", "description": "+1 de Energia a cada 10 de dano recebido (antes da redução). Quanto mais apanha, mais cedo a Muralha fica pronta." },
+    "stealth": { "label": "Críticos e sombra", "description": "+6 por acerto crítico e +2 por segundo em Camuflagem." },
+    "speedster": { "label": "Correndo", "description": "+1 a cada 40 px percorridos. Parada, só ganha o +1 por segundo base." }
+  },
+  "jump": {
+    "name": "Salto",
+    "description": "Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Passa por cima de obstáculos baixos (bancos, caixotes, arbustos). No ar não ataca: o golpe apertado sai no pouso.",
+    "formula": "Recarga = 5 − Agilidade × 0,03 s",
+    "frames": "5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho",
+    "cats": {
+      "chico": { "height": 10, "airMs": 420, "distance": 40, "note": "Pulo baixo e pesado: levanta uma nuvem de poeira no pouso." },
+      "nezuko": { "height": 14, "airMs": 480, "distance": 56, "note": "Pouso silencioso: pular não quebra a Camuflagem." },
+      "neskau": { "height": 16, "airMs": 440, "distance": 72, "note": "Pulo mais longo e não perde Embalo no ar." }
+    }
+  },
+  "basic": {
+    "id": "patada",
+    "slot": "padrao",
+    "name": "Patada",
+    "shape": "melee",
+    "range": 28,
+    "damageBase": 30,
+    "recharge": { "type": "ataque", "formula": "Intervalo = 1,0 − Agilidade × 0,004 s" },
+    "description": "Golpe básico de todos os gatos. A cada 3 patadas, a terceira sai potencializada (+50% de dano) com um efeito da classe.",
+    "boosted": {
+      "chico": "Patada Pesada: empurra o alvo 24 px.",
+      "nezuko": "Arranhão: o alvo sangra 30 de dano em 2 s.",
+      "neskau": "Patada Elétrica: ganha 1 acúmulo de Embalo."
+    }
+  },
+  "moves": [
+    {
+      "id": "barrigada", "cat": "chico", "slot": "golpe1", "name": "Barrigada", "ability": "Barrigada",
+      "shape": "line", "range": [64, 128], "width": 24, "damageBase": [60, 100],
+      "recharge": { "type": "segurar", "seconds": 6, "holdMs": 800 },
+      "effects": ["Avança em linha", "Empurra quem estiver no caminho", "Atordoa 0,8 s"],
+      "description": "Segure para carregar até 0,8 s: a distância vai de 64 a 128 px e o dano de 60 a 100. Soltar dispara a barrigada em linha reta.",
+      "why": "A habilidade Barrigada, com a carga mostrando o peso do Tank: quanto mais ele toma impulso, mais longe vai."
+    },
+    {
+      "id": "miado-trovao", "cat": "chico", "slot": "golpe2", "name": "Miado Trovão", "ability": "Miado Trovão",
+      "shape": "circle_self", "radius": 96, "damageBase": 30,
+      "recharge": { "type": "recarga", "seconds": 10 },
+      "effects": ["Área em volta", "Provoca por 3 s", "Escudo de 15% do HP máximo"],
+      "description": "Um miado que estremece a praça: acerta todos num raio de 96 px, provoca os inimigos por 3 s e dá um escudo de 15% do HP máximo.",
+      "why": "Provocação é a mecânica do Tank; o escudo segura a pancada que vem em seguida."
+    },
+    {
+      "id": "muralha-de-pelos", "cat": "chico", "slot": "especial", "name": "Muralha de Pelos", "ability": "Muralha de Pelos",
+      "shape": "self", "radius": 0, "damageBase": 0,
+      "recharge": { "type": "energia" },
+      "effects": ["4 s", "Imune a empurrão", "Devolve 30% do dano recebido"],
+      "description": "Arrepia o pelo por 4 s: fica imune a empurrões e devolve 30% de todo dano recebido a quem bateu.",
+      "why": "Especial do Tank: transforma a pancada que ele aguenta em dano. A Energia enche apanhando."
+    },
+    {
+      "id": "sumico", "cat": "nezuko", "slot": "golpe1", "name": "Sumiço", "ability": "Sumiço",
+      "shape": "self", "radius": 0, "damageBase": 0,
+      "recharge": { "type": "ao_sair", "seconds": 8 },
+      "effects": ["Invisível por 3 s", "+20% de velocidade", "Entra em Camuflagem na hora"],
+      "description": "Some numa nuvem de pelo: invisível por 3 s e 20% mais rápida. A recarga de 8 s só começa quando ela reaparece.",
+      "why": "Camuflagem sob comando; prepara a Unhada na Sombra crítica."
+    },
+    {
+      "id": "unhada-na-sombra", "cat": "nezuko", "slot": "golpe2", "name": "Unhada na Sombra", "ability": "Unhada na Sombra",
+      "shape": "target_blink", "range": 128, "damageBase": 70,
+      "recharge": { "type": "recarga", "seconds": 7 },
+      "effects": ["À distância: até 128 px", "Aparece atrás do alvo", "Sempre crítico saindo da Camuflagem", "Recarga zera se derrotar o alvo"],
+      "description": "Escolhe o inimigo mais próximo em até 128 px, aparece atrás dele e golpeia. Saindo da Camuflagem é sempre crítico, com o bônus da Pelúcia Silenciosa (×2).",
+      "why": "Golpe de assassina à distância: some, aparece nas costas e acaba a luta."
+    },
+    {
+      "id": "tempestade-de-pelos", "cat": "nezuko", "slot": "especial", "name": "Tempestade de Pelos", "ability": "Tempestade de Pelos",
+      "shape": "circle_target", "range": 140, "radius": 72, "damageBase": 20, "ticks": 3,
+      "recharge": { "type": "energia" },
+      "effects": ["Área à distância: até 140 px", "Raio de 72 px por 3 s", "Cega quem está dentro", "20 de dano por segundo", "Nezuko invisível dentro da nuvem"],
+      "description": "Arremessa uma nuvem de pelos em até 140 px. Por 3 s, quem está dentro fica cego e toma 20 de dano por segundo; Nezuko fica invisível enquanto estiver na nuvem.",
+      "why": "Área de controle que cria sombra para a Stealth caçar. A Energia enche com críticos e tempo camuflada."
+    },
+    {
+      "id": "arranque", "cat": "neskau", "slot": "golpe1", "name": "Arranque", "ability": "Arranque",
+      "shape": "line", "range": 112, "width": 20, "damageBase": 45,
+      "recharge": { "type": "cargas", "seconds": 4, "charges": 2 },
+      "effects": ["Avança 112 px atravessando", "Dano em todos no caminho", "Revela camuflados", "2 cargas"],
+      "description": "Dispara 112 px em linha, atravessando e ferindo todos no caminho. Guarda 2 cargas; cada uma volta em 4 s.",
+      "why": "Mobilidade de Speedster, e revela a Nezuko (o triângulo de vantagens)."
+    },
+    {
+      "id": "miau-miau-miau", "cat": "neskau", "slot": "golpe2", "name": "Miau-Miau-Miau", "ability": "Miau-Miau-Miau",
+      "shape": "cone", "range": 40, "angle": 70, "damageBase": 14, "hits": 5,
+      "recharge": { "type": "recarga", "seconds": 6 },
+      "effects": ["Cone curto à frente", "5 patadas em 0,6 s", "Cada patada que acerta adianta 0,4 s a recarga do Arranque"],
+      "description": "Cinco patadas rápidas num cone de 40 px à frente, em 0,6 s. Cada uma que acerta adianta 0,4 s a recarga do Arranque.",
+      "why": "Muitos golpes pequenos, cada um ganhando o bônus de Embalo; emenda com mais Arranques."
+    },
+    {
+      "id": "tres-da-manha", "cat": "neskau", "slot": "especial", "name": "Três da Manhã", "ability": "Três da Manhã",
+      "shape": "self", "radius": 0, "damageBase": 8,
+      "recharge": { "type": "energia" },
+      "effects": ["5 s", "Embalo no máximo", "Recargas 50% mais rápidas", "Imagens residuais causam 8 de dano a quem atravessam"],
+      "description": "Modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais que fere quem passar por ele.",
+      "why": "O especial da Speedster é correr mais. A Energia enche correndo."
+    }
+  ]
+}
