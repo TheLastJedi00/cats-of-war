@@ -68,3 +68,19 @@ export function mobAttack(m: Mob, id: string): MobAttack {
 
 /** Redução de dano da Carapaça, mesma fórmula da Pelagem. */
 export const mobReduction = (m: Mob) => m.stats.carapaca / (m.stats.carapaca + 100);
+
+export type MobAnim = "idle" | "run" | "windup" | "charge" | "bite" | "hurt" | "dead";
+export type MobSide = "right" | "left";
+
+/** Quadros e FPS das animações dos mobs (iguais ao gerador em scripts/sprites/mobs.js). */
+export const MOB_ANIMS: Record<MobAnim, { frames: number; fps: number; label: string }> = {
+  idle: { frames: 4, fps: 6, label: "Parada" },
+  run: { frames: 4, fps: 14, label: "Correndo" },
+  windup: { frames: 4, fps: 12, label: "Empinando" },
+  charge: { frames: 2, fps: 16, label: "Investida" },
+  bite: { frames: 3, fps: 12, label: "Mordida" },
+  hurt: { frames: 2, fps: 12, label: "Dano" },
+  dead: { frames: 4, fps: 8, label: "Derrotada" },
+};
+export const MOB_ANIM_IDS = Object.keys(MOB_ANIMS) as MobAnim[];
+export const mobSpriteUrl = (id: string, anim: MobAnim, side: MobSide) => `/assets/sprites/${id}_${anim}_${side}.png`;

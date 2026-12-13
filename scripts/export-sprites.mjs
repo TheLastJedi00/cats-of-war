@@ -1,4 +1,5 @@
-// Exporta as spritesheets 32x32 dos personagens a partir do gerador do preview da spec 001.
+// Exporta as spritesheets 32x32 dos personagens (gerador do preview da spec 001)
+// e dos mobs (scripts/sprites/mobs.js, spec 007).
 // Uso: node scripts/export-sprites.mjs  →  public/assets/sprites/<id>_<anim>.png (frames lado a lado)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,6 +16,8 @@ const end = template.indexOf("/* ---------- UI ---------- */");
 if (start < 0 || end < 0) throw new Error("Marcadores do gerador não encontrados no preview.template.html");
 const code = template.slice(start, end).replace("__DATA__", JSON.stringify(data));
 const { FRAMES, CHARS, N } = new Function(`${code}; return { FRAMES, CHARS, N };`)();
+const mobCode = readFileSync(join(root, "scripts/sprites/mobs.js"), "utf8");
+const { MOB_FRAMES, MOB_PAL } = new Function(`${mobCode}; return { MOB_FRAMES, MOB_PAL };`)();
 
 const CRC = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -57,26 +60,25 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const out = join(root, "public/assets/sprites");
 mkdirSync(out, { recursive: true });
 let count = 0;
-for (const [id, anims] of Object.entries(FRAMES)) {
-  const pal = CHARS[id].pal;
-  for (const [anim, frames] of Object.entries(anims)) {
-    const w = N * frames.length;
-    const buf = Buffer.alloc(w * N * 4);
-    frames.forEach((grid, f) => {
-      for (let y = 0; y < N; y++)
-        for (let x = 0; x < N; x++) {
-          const c = grid[y][x];
-          if (!c) continue;
-          const [r, g, b] = hex(pal[c] || "#ff00ff");
-          const i = (y * w + f * N + x) * 4;
-          buf[i] = r;
-          buf[i + 1] = g;
-          buf[i + 2] = b;
-          buf[i + 3] = 255;
-        }
-    });
-    writeFileSync(join(out, `${id}_${anim}.png`), png(w, N, buf));
-    count++;
-  }
+function exportSheet(name, frames, pal) {
+  const w = N * frames.length;
+  const buf = Buffer.alloc(w * N * 4);
+  frames.forEach((grid, f) => {
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const c = grid[y][x];
+        if (!c) continue;
+        const [r, g, b] = hex(pal[c] || "#ff00ff");
+        const i = (y * w + f * N + x) * 4;
+        buf[i] = r;
+        buf[i + 1] = g;
+        buf[i + 2] = b;
+        buf[i + 3] = 255;
+      }
+  });
+  writeFileSync(join(out, `${name}.png`), png(w, N, buf));
+  count++;
 }
+for (const [id, anims] of Object.entries(FRAMES)) for (const [anim, frames] of Object.entries(anims)) exportSheet(`${id}_${anim}`, frames, CHARS[id].pal);
+for (const [id, anims] of Object.entries(MOB_FRAMES)) for (const [anim, frames] of Object.entries(anims)) exportSheet(`${id}_${anim}`, frames, MOB_PAL[id]);
 console.log(`${count} spritesheets em public/assets/sprites`);

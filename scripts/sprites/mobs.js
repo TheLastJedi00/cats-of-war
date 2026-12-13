@@ -1,7 +1,7 @@
 /* ---------- Mobs: sprites 32x32 gerados por código (spec 007) ----------
  * Barata de lado, olhando para a direita; a esquerda é o espelho.
  * Saída: MOB_FRAMES[id][anim] = lista de grades 32x32 com chaves da paleta (ou null).
- * Usado pelo preview da spec 007 e pelo scripts/export-sprites.mjs.
+ * Usado pelo preview da spec 007 e pelo scripts/export-sprites.mjs (mesma pasta pai).
  */
 const MOB_N = 32;
 
