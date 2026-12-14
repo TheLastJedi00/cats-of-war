@@ -67,11 +67,11 @@ Rota nova, protegida pelo guard como o menu.
 
 | Item | Decisão |
 | --- | --- |
-| Onde | RTDB `status/{uid}`: `{ state, at }`, com `onDisconnect().remove()` |
+| Onde | RTDB `presence/{uid}`: `{ s, at }`, com `onDisconnect().remove()` (o nome `status` já é usado na sala) |
 | Estados | `online` (logado em qualquer tela), `room` (na seleção ou na praça de uma sala), `match` (na partida) |
 | Quem escreve | Só o próprio jogador |
 | Quem lê | Qualquer usuário verificado, **um por vez** (sem listar `status/`). Não tem id de sala, só o estado |
-| Offline | Sem `status/{uid}` |
+| Offline | Sem `presence/{uid}` |
 
 ## Convite para a sala
 
@@ -183,7 +183,7 @@ O username dos amigos é copiado no doc (`username`, `fromName`), pois é fixo d
 | `rooms/{id}/slots/{gato}` | Continua (uid), mas agora só se grava com uma **vaga** sua na sala. Escolher o gato é escrevê-lo |
 | `roomPlayers/{id}/{uid}/character` | Passa a ser **opcional** (sem gato = escolhendo). Quando existir, segue a regra de hoje (bate com `slots`) |
 | `rooms/{id}/status` → `starting` | Exige também que toda vaga ocupada tenha um gato (ninguém escolhendo) |
-| `status/{uid}` | **Novo.** Presença, ver acima |
+| `presence/{uid}` | **Novo.** Presença, ver acima |
 
 `MatchService` muda de forma:
 
@@ -195,7 +195,7 @@ pickCharacter(room: JoinedRoom, cat: CatId): Promise<JoinedRoom>  // MatchError(
 // JoinedRoom.character passa a ser CatId | null
 ```
 
-O `changeCharacter` (praça) continua e usa a mesma checagem.
+O `changeCharacter` (praça) virou o próprio `pickCharacter`: travar e trocar são a mesma escrita.
 
 ## Estrutura
 
@@ -204,7 +204,7 @@ src/net/
 ├─ MatchService.ts        # contrato sem gato na entrada + pickCharacter
 ├─ RtdbMatchService.ts    # seats, pickCharacter, onDisconnect das vagas
 ├─ roomRules.ts           # contagem exige todos com gato
-├─ presence.ts            # status/{uid}: online/room/match + onDisconnect
+├─ presence.ts            # presence/{uid}: online/room/match + onDisconnect
 src/social/
 ├─ FriendsService.ts      # contrato: pedidos, amigos, convites (ouvintes)
 ├─ FirestoreFriendsService.ts
@@ -227,7 +227,7 @@ firestore.rules · database.rules.json
 
 - **Emulador (regras, TDD):**
   - Firestore: criar pedido só como `from`; não criar para si; aceitar cria os dois `friends` no batch; não escrever no `friends` de outro sem pedido; convite só para amigo; ler e apagar só `from`/`to`;
-  - RTDB: entrar pega vaga por transação e a 4ª falha; `slots` exige vaga própria; dois jogadores confirmando o mesmo gato, só um grava; `starting` recusado com alguém sem gato; `status` só o dono escreve, ninguém lista; `onDisconnect` limpa a vaga.
+  - RTDB: entrar pega vaga (a escrita só passa com a vaga vazia) e a 4ª falha; `slots` exige vaga própria; dois jogadores confirmando o mesmo gato, só um grava; `starting` recusado com alguém sem gato; `presence` só o dono escreve, ninguém lista; `onDisconnect` limpa a vaga.
 - **Vitest:**
   - `friendErrors`/`FriendsService` com fake: cada caso da tabela Enviar pedido, incluindo o aceite direto quando o outro já pediu;
   - `invites`: expira em 2 min, novo do mesmo amigo substitui, o mais recente primeiro;
@@ -259,8 +259,8 @@ firestore.rules · database.rules.json
 
 ## Entregáveis
 
-- [ ] Tela Amigos com Copiar nickname, pedidos com aceite, lista com presença e Remover
-- [ ] Item Amigos no menu com contador
-- [ ] Convidar amigos da seleção e da praça; aviso de convite fora da partida, com Entrar/Recusar e validade de 2 min
-- [ ] Multiplayer entra na sala sem gato e abre a seleção ao vivo (quem confirma leva, 30 s)
-- [ ] Regras do Firestore e do RTDB com testes no emulador
+- [x] Tela Amigos com Copiar nickname, pedidos com aceite, lista com presença e Remover
+- [x] Item Amigos no menu com contador
+- [x] Convidar amigos da seleção e da praça; aviso de convite fora da partida, com Entrar/Recusar e validade de 2 min
+- [x] Multiplayer entra na sala sem gato e abre a seleção ao vivo (quem confirma leva, 30 s)
+- [x] Regras do Firestore e do RTDB com testes no emulador
