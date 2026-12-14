@@ -89,6 +89,18 @@ describe("SfxEngine (chip de 4 canais)", () => {
     expect(reloaded.play("jump", BEEP)).not.toBeNull();
   });
 
+  it("setMuted(true, voz) corta os outros sons mas poupa a voz dada (Som: Off da spec 019)", () => {
+    const { ctx } = makeFakeContext();
+    const engine = new SfxEngine({ createContext: () => ctx, storage: memoryStorage() });
+    const other = engine.play("a", LONG)!;
+    const off = engine.play("ui_toggle_off", LONG)!;
+    const stopOther = vi.spyOn(other, "stop");
+    const stopOff = vi.spyOn(off, "stop");
+    engine.setMuted(true, off);
+    expect(stopOther).toHaveBeenCalled();
+    expect(stopOff).not.toHaveBeenCalled();
+  });
+
   it("respeita cooldown anti-spam por chave", () => {
     let t = 1000;
     const { ctx } = makeFakeContext();
