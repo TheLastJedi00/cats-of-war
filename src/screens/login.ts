@@ -101,6 +101,7 @@ export const loginScreen: Screen = (root, route) => {
       Panel(
         { class: "auth__panel" },
         notice === "confirmed" ? Alert("success", "E-mail confirmado. Entre com sua senha.") : "",
+        service.lastSignOutReason() === "expired" ? Alert("info", "Sua sessão expirou. Entre de novo.") : "",
         tabs.el,
       ),
     ),
