@@ -107,6 +107,7 @@ describe("bindUiSounds (spec 019)", () => {
     a.focus();
     arrow(a);
     arrow(document.body, "ArrowLeft");
+    vi.runAllTimers();
     b.dispatchEvent(new MouseEvent("mouseenter"));
     b.focus();
     vi.runAllTimers();
