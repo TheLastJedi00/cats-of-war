@@ -36,4 +36,4 @@ Uma branch `feat/018-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 4.1 Merge das branches `feat/018-*` em `release/018-hud`
 - [x] 4.2 `npm test` e `npm run build` sem erros
 - [x] 4.3 No Chrome (localhost 4200, desktop e celular deitado 844×390): os casos da seção Testes do `context.md`. Feito em dev na 4300 (a 4200 estava ocupada); o celular deitado num iframe de 844×390 (a janela não redimensiona). Treino e noite solo pausam (tempo parado com o menu aberto); Hordas abre com Fechar; Esc e toque fora fecham; Sair do lobby volta ao menu; Sair da conta confirma e vai ao login. Corrigidos: Som com meia largura no celular sem Tela cheia, e foco da confirmação no botão de sair. Ficaram só no teste automático: aviso do multiplayer (precisa de 2 jogadores) e o item Tela cheia (o Chrome do PC não é tela de toque)
-- [ ] 4.4 Marcar os entregáveis no `context.md` e abrir o PR
+- [x] 4.4 Marcar os entregáveis no `context.md` e abrir o PR (#20)
