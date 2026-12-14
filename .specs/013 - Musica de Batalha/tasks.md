@@ -16,4 +16,4 @@ Uma branch `feat/013-musica` e um commit por task. No fim, merge em `release/013
 - [x] 2.1 Merge de `feat/013-musica` em `release/013-musica-de-batalha`
 - [x] 2.2 `npm test` e `npm run build` sem erros
 - [x] 2.3 Noite solo no navegador: silêncio no Anoitecendo, música na 00:00, mudo e fade no fim
-- [ ] 2.4 Marcar os entregáveis no `context.md` e abrir o PR
+- [x] 2.4 Marcar os entregáveis no `context.md` e abrir o PR
