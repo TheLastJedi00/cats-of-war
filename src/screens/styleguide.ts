@@ -68,6 +68,7 @@ export const styleguideScreen: Screen = (root) => {
           Button({ label: "Primário" }),
           Button({ label: "Secundário", variant: "secondary" }),
           Button({ label: "Fantasma", variant: "ghost" }),
+          Button({ label: "Sair da conta", variant: "danger" }),
           Button({ label: "Desabilitado", disabled: true }),
           loading,
         ),
