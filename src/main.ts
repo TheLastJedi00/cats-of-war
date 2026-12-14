@@ -23,6 +23,7 @@ import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
 import { bindKeyboardFocus } from "./ui/keyboardFocus";
+import { bindUiSounds } from "./ui/uiSound";
 import { mountFullscreenFab } from "./ui/FullscreenFab";
 import { mountFullscreenInvite } from "./ui/FullscreenInvite";
 import { mountRotateOverlay } from "./ui/RotateOverlay";
@@ -30,6 +31,8 @@ import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
 bindAudioUnlock();
+// Todo botão de menu toca um som, e as setas tocam o cursor (spec 019).
+bindUiSounds();
 // O beforeinstallprompt chega cedo: guarda antes de qualquer tela (spec 012).
 bindInstall();
 // O jogo é deitado: no celular em pé, um aviso cobre todas as telas (spec 012).
