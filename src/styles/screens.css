@@ -1197,6 +1197,14 @@ body:has(#app[data-route="training"]) {
 .mv--salto .mv__name {
   font-size: 15px;
 }
+/* Toque (spec 014): nenhum botão de golpe abaixo de 56 px. */
+@media (pointer: coarse) {
+  .mv--salto {
+    --size: 56px;
+    right: 190px;
+    bottom: 94px;
+  }
+}
 @media (max-width: 640px) {
   .training__panel {
     width: 220px;
