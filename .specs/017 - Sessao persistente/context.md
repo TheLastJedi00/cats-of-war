@@ -18,7 +18,14 @@ Depende das specs 003 (Firebase Auth), 010 (username) e 012 (PWA).
 | Sessão que cai | `onAuthStateChanged` reaplica as guardas (vai para `/login`) | Ok, mas sem aviso de por que saiu |
 | Dev (`VITE_AUTH_PER_TAB=true`) | `browserSessionPersistence`: o login fica no F5 e sai ao fechar a aba | Proposital (3 abas = 3 jogadores) |
 
-Causas prováveis no site publicado, a confirmar na fase 1:
+### Diagnóstico (fase 1)
+
+- **Bundle publicado** (`cats-of-war.web.app`, 14/12/2026): `DEV:false`, então `perTab` e emuladores ficam desligados e a persistência é `[indexedDBLocalPersistence, browserLocalPersistence]`. A configuração está certa.
+- **Chrome no PC** (dev com `VITE_AUTH_PER_TAB=false`, mesmo código de persistência): logar, fechar a aba e abrir `/` numa aba nova → **menu direto**, sessão salva no navegador.
+- **Teste automático de persistência no Node:** descartado. No Node o Firebase guarda a sessão em memória compartilhada entre apps do mesmo processo (o teste passaria mesmo sem persistência), e com jsdom o build de navegador do Firebase não aceita o `localStorage` dele. A conferência fica no Chrome (fase 4).
+- **Conclusão:** o código não perde a sessão num navegador comum. O login perdido vem do **ambiente** do jogador (lista abaixo) e de a sessão nunca ser conferida ao voltar ao app. As fases 2 e 3 deixam a abertura e a renovação explícitas; falta saber em qual aparelho/navegador acontece para fechar a causa.
+
+Causas prováveis no site publicado:
 
 - o navegador apaga o armazenamento do site (Safari/iOS depois de 7 dias sem uso, modo anônimo, limpeza de dados, falta de espaço);
 - o **PWA instalado no iPhone** tem armazenamento separado do Safari: logar no Safari não loga o app da tela inicial (e vice-versa);

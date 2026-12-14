@@ -11,9 +11,9 @@ Uma branch `feat/017-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 1. Diagnóstico — `feat/017-diagnostico`
 
-- [ ] 1.1 Reproduzir no site publicado (Chrome desktop, Chrome Android, PWA instalado): logar, fechar, reabrir; conferir o `firebaseLocalStorageDb` no IndexedDB antes e depois
-- [ ] 1.2 Teste de emulador: login → nova instância do `FirebaseAuthService` com persistência local → `verified` sem novo login
-- [ ] 1.3 Registrar a causa achada no `context.md` (e corrigir aqui se for pontual, com teste)
+- [x] 1.1 Conferir a persistência do bundle publicado (certa) e reproduzir no Chrome do PC: logar, fechar a aba, reabrir `/` → menu direto. Falta saber em qual aparelho/navegador o site publicado perde o login
+- [x] 1.2 ~~Teste de emulador de persistência~~: descartado (no Node a sessão fica em memória compartilhada e o teste passaria sem persistência); conferido no Chrome
+- [x] 1.3 Registrar a causa achada no `context.md` (e corrigir aqui se for pontual, com teste)
 
 ## 2. Abrir no menu — `feat/017-abertura`
 
