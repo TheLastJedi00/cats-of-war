@@ -17,13 +17,13 @@ export function openRoom(roomId: string): RoomChannel | null {
   return firebase && uid ? new RtdbRoomChannel(firebase.database, roomId, uid) : null;
 }
 
-export type { PosUpdate, RoomChannel, RoomPlayer } from "./RoomChannel";
+export type { PosUpdate, RoomChannel, RoomMember, RoomPlayer } from "./RoomChannel";
 
 import { serverNow } from "./serverTime";
 
 /** Horário do servidor (ms), para a contagem começar junto em todas as abas. */
 export const serverTime = (): number => (firebase ? serverNow(firebase.database) : Date.now());
-export { countdownLabel, leaderUid, nextRoomAction, type RoomAction } from "./roomRules";
+export { countdownLabel, leaderUid, nextRoomAction, pickingLabel, type RoomAction } from "./roomRules";
 
 import type { MatchChannel } from "./MatchChannel";
 import { RtdbMatchChannel } from "./RtdbMatchChannel";

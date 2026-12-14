@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { goOffline } from "firebase/database";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
 import { clearDatabase, readAsAdmin, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { createWith, joinWith } from "../helpers/match-helpers";
 
 const clients: EmulatorClient[] = [];
 
@@ -33,8 +34,8 @@ describe("queda de conexão", () => {
   it("quem cai perde a vaga, sai da lista e da sala atual; os outros continuam", async () => {
     const alice = await player("Alice");
     const bob = await player("Bob");
-    const room = await alice.match.createRoom("chico");
-    await bob.match.joinByCode(room.code, "nezuko");
+    const room = await createWith(alice.match, "chico");
+    await joinWith(bob.match, room.code, "nezuko");
 
     goOffline(bob.database);
 
@@ -48,14 +49,46 @@ describe("queda de conexão", () => {
     expect(await readAsAdmin(`roomPlayers/${room.roomId}/${alice.uid}`)).not.toBeNull();
   });
 
+  it("quem cai na seleção (sem gato) libera a vaga da sala (spec 022)", async () => {
+    const alice = await player("Alice");
+    const bob = await player("Bob");
+    const room = await createWith(alice.match, "chico");
+    await bob.match.joinByCode(room.code);
+    expect(Object.values(await readAsAdmin<Record<string, string>>(`rooms/${room.roomId}/seats`))).toHaveLength(2);
+
+    goOffline(bob.database);
+
+    const seats = await waitFor(
+      () => readAsAdmin<Record<string, string> | string[]>(`rooms/${room.roomId}/seats`),
+      (s) => Object.values(s ?? {}).filter(Boolean).length === 1,
+    );
+    expect(Object.values(seats).filter(Boolean)).toEqual([alice.uid]);
+    expect(await readAsAdmin(`roomPlayers/${room.roomId}/${bob.uid}`)).toBeNull();
+  });
+
+  it("quem trava o gato e cai libera a vaga e o gato", async () => {
+    const alice = await player("Alice");
+    const bob = await player("Bob");
+    const room = await createWith(alice.match, "chico");
+    await joinWith(bob.match, room.code, "neskau");
+
+    goOffline(bob.database);
+
+    const r = await waitFor(
+      () => readAsAdmin<{ slots: Record<string, string>; seats: unknown }>(`rooms/${room.roomId}`),
+      (v) => !v?.slots?.neskau && Object.values((v?.seats ?? {}) as object).filter(Boolean).length === 1,
+    );
+    expect(r.slots).toEqual({ chico: alice.uid });
+  });
+
   it("depois de trocar de gato, a queda libera a vaga nova (e não a antiga)", async () => {
     const alice = await player("Alice");
     const bob = await player("Bob");
-    const room = await alice.match.createRoom("chico");
-    const bobRoom = await bob.match.joinByCode(room.code, "nezuko");
-    await bob.match.changeCharacter(bobRoom, "neskau");
+    const room = await createWith(alice.match, "chico");
+    const bobRoom = await joinWith(bob.match, room.code, "nezuko");
+    await bob.match.pickCharacter(bobRoom, "neskau");
     // Alice pega a vaga que o Bob largou.
-    await alice.match.changeCharacter(room, "nezuko");
+    await alice.match.pickCharacter(room, "nezuko");
 
     goOffline(bob.database);
 
@@ -69,10 +102,10 @@ describe("queda de conexão", () => {
   it("quem sai normalmente não deixa limpeza pendente para a sala seguinte", async () => {
     const alice = await player("Alice");
     const bob = await player("Bob");
-    const room = await alice.match.createRoom("chico");
-    const first = await bob.match.joinByCode(room.code, "nezuko");
+    const room = await createWith(alice.match, "chico");
+    const first = await joinWith(bob.match, room.code, "nezuko");
     await bob.match.leave(first);
-    const again = await bob.match.joinByCode(room.code, "neskau");
+    const again = await joinWith(bob.match, room.code, "neskau");
 
     goOffline(alice.database);
     await waitFor(

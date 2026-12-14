@@ -74,7 +74,7 @@ export const playScreen: Screen = (root, route) => {
   }
 
   // ---------- Ação ----------
-  const goToRoom = (room: JoinedRoom) => navigate("/lobby", { mode: "multi", room: room.roomId, cat: room.character });
+  const goToRoom = (room: JoinedRoom) => navigate("/lobby", { mode: "multi", room: room.roomId, cat: room.character ?? "" });
   const cat = (): CatId => (isCat(current.id) ? current.id : "chico");
   const errorText = (e: unknown) => (e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown"));
 
@@ -97,7 +97,7 @@ export const playScreen: Screen = (root, route) => {
       actionMsg.replaceChildren();
       btn.setLoading(true, "Criando sala");
       try {
-        goToRoom(await match.createRoom(cat()));
+        goToRoom(await match.pickCharacter(await match.createRoom(), cat()));
       } catch (e) {
         actionMsg.replaceChildren(Alert("error", errorText(e)));
       } finally {
@@ -124,7 +124,7 @@ export const playScreen: Screen = (root, route) => {
     let cancelled = false;
     let foundTimer = 0;
 
-    service.quickMatch(cat()).then(
+    service.quickMatch().then((r) => service.pickCharacter(r, cat()).catch(() => r)).then(
       (room) => {
         clearInterval(tick);
         // Cancelou enquanto a busca terminava: sai da sala que acabou de pegar.
@@ -178,7 +178,7 @@ export const playScreen: Screen = (root, route) => {
       msg.replaceChildren();
       submit.setLoading(true, "Entrando");
       try {
-        const room = await service.joinByCode(field.value(), character);
+        const room = await service.pickCharacter(await service.joinByCode(field.value()), character);
         close();
         goToRoom(room);
       } catch (e) {

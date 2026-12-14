@@ -6,6 +6,7 @@ import type { NetMess, NetSfx } from "../../src/net/MatchChannel";
 import { RtdbMatchChannel } from "../../src/net/RtdbMatchChannel";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
 import { clearDatabase, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { createWith, joinWith } from "../helpers/match-helpers";
 
 const clients: EmulatorClient[] = [];
 const channels: RtdbMatchChannel[] = [];
@@ -45,8 +46,8 @@ const roach = (o: Partial<RoachSnap> = {}): RoachSnap => ({ x: 100, y: 200, l: 0
 async function room() {
   const alice = await player("Alice");
   const bob = await player("Bob");
-  const r = await alice.match.createRoom("chico");
-  await bob.match.joinByCode(r.code, "nezuko");
+  const r = await createWith(alice.match, "chico");
+  await joinWith(bob.match, r.code, "nezuko");
   return { alice, bob, roomId: r.roomId, a: channel(alice, r.roomId), b: channel(bob, r.roomId) };
 }
 
