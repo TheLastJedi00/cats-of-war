@@ -84,7 +84,7 @@ src/audio/
 
 ## Entregáveis
 
-- [ ] Música do menu do login até a praça, sem recomeçar entre menus
-- [ ] Para na partida e no treino, volta ao sair
-- [ ] Botão de som controlando a música do menu, também no menu principal e no login
-- [ ] Pausa em segundo plano
+- [x] Música do menu do login até a praça, sem recomeçar entre menus
+- [x] Para na partida e no treino, volta ao sair
+- [x] Botão de som controlando a música do menu, também no menu principal e no login
+- [x] Pausa em segundo plano
