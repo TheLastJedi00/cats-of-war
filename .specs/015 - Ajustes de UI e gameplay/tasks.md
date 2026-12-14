@@ -21,10 +21,10 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 3. Especiais — `feat/015-especiais`
 
-- [ ] 3.1 Testes: Muralha e Três da Manhã por 10 s; Tempestade com 10 acertos de 6
-- [ ] 3.2 Durações de 10 s e o dano da Tempestade dividido em 10 acertos (treino e partida), com os textos do registro e da Dex
-- [ ] 3.3 Zumbido em loop e som de fim para os três especiais, parando junto com o efeito
-- [ ] 3.4 Os novos sons no banco de sons (`/sounds`)
+- [x] 3.1 Testes: Muralha e Três da Manhã por 10 s; Tempestade com 10 acertos de 6
+- [x] 3.2 Durações de 10 s e o dano da Tempestade dividido em 10 acertos (treino e partida), com os textos do registro e da Dex
+- [x] 3.3 Zumbido em loop e som de fim para os três especiais, parando junto com o efeito
+- [x] 3.4 Os novos sons no banco de sons (`/sounds`)
 
 ## 4. Menu — `feat/015-menu`
 
