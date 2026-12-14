@@ -15,7 +15,7 @@ export function SoundToggle(): { el: HTMLButtonElement; destroy: () => void } {
   const sync = (muted: boolean) => {
     label.textContent = muted ? "Som: Off" : "Som: On";
     el.setAttribute("aria-pressed", String(!muted));
-    el.title = muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros";
+    el.title = muted ? "Ativar efeitos sonoros e música" : "Silenciar efeitos sonoros e música";
   };
   sync(isMuted());
   const off = onMuteChange(sync);
