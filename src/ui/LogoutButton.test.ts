@@ -26,6 +26,15 @@ describe("LogoutButton (spec 018)", () => {
     expect(dialog()!.textContent).toContain("Sair da conta?");
   });
 
+  it("o foco começa no Cancelar, para um Enter sem querer não sair", async () => {
+    const el = LogoutButton({ onConfirm: vi.fn() });
+    document.body.append(el);
+    el.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(document.activeElement?.textContent).toBe("Cancelar");
+  });
+
   it("confirmar sai", async () => {
     const onConfirm = vi.fn().mockResolvedValue(undefined);
     const el = LogoutButton({ onConfirm });

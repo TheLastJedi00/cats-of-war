@@ -22,17 +22,20 @@ export function LogoutButton(p: { onConfirm: () => void | Promise<void> }): HTML
         void Promise.resolve(p.onConfirm()).catch(() => undefined).finally(close);
       },
     });
+    const cancel = Button({ label: "Cancelar", variant: "ghost", block: true, onClick: () => close() });
     const overlay = Overlay(
       "Sair da conta",
       [
         h("h2", { class: "search__title" }, "Sair da conta?"),
         h("p", { class: "logout-confirm__text" }, "Você vai precisar entrar de novo neste aparelho."),
         confirm,
-        Button({ label: "Cancelar", variant: "ghost", block: true, onClick: close }),
+        cancel,
       ],
       close,
     );
     overlay.panel.classList.add("logout-confirm");
+    // O foco começa no Cancelar: um Enter sem querer não encerra a sessão.
+    queueMicrotask(() => cancel.focus());
   }
 
   return el;
