@@ -355,6 +355,58 @@ body:has(#app[data-route="training"]) {
 .lobby__stage canvas {
   display: block;
 }
+
+/* ---------- Joystick virtual (spec 014) ----------
+   Camada na metade esquerda, entre o canvas e o HUD; só em tela de toque. */
+.joy {
+  --joy-r: 56px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  .joy {
+    display: block;
+  }
+}
+.joy__base,
+.joy__ghost {
+  --frame: rgb(242 236 255 / 0.35);
+  position: absolute;
+  width: calc(var(--joy-r) * 2);
+  height: calc(var(--joy-r) * 2);
+  display: grid;
+  place-items: center;
+  background: rgb(11 10 20 / 0.35);
+  box-shadow: var(--pixel-border);
+  pointer-events: none;
+}
+.joy__base {
+  transform: translate(-50%, -50%);
+}
+.joy__ghost {
+  left: calc(var(--edge-l) + var(--space-6));
+  bottom: calc(var(--edge-b) + var(--space-6));
+  opacity: 0.45;
+}
+.joy__knob {
+  --frame: var(--color-ink);
+  width: 44px;
+  height: 44px;
+  background: rgb(242 236 255 / 0.55);
+  box-shadow: var(--pixel-border);
+}
+.joy__base .joy__knob {
+  background: var(--color-gold);
+  --frame: var(--color-primary-dark);
+}
 .lobby__loading {
   position: absolute;
   inset: 0;

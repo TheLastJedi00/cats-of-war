@@ -9,6 +9,7 @@ import { CHARACTERS, CLASSES, getCharacter } from "../data/characters";
 import { moveIn, type Move, type Slot } from "../data/moves";
 import { cloud, cone, dust, floatText, ghost, ring, slash, swipe, trail } from "./effects";
 import { isTyping, releaseButtonFocus } from "./input";
+import { mergeKeys, stick } from "./joystick";
 import { velocityFor } from "./movement";
 import { followCamera, preloadCats, puff, setupShared, type FollowCamera } from "./scene";
 import { CatRoom } from "./catRoom";
@@ -359,12 +360,14 @@ export class TrainingScene extends Phaser.Scene {
       }
     } else {
       const k = this.keys;
-      const keys = {
+      const typed = {
         up: k.up.isDown || k.w.isDown,
         down: k.down.isDown || k.s.isDown,
         left: k.left.isDown || k.a.isDown,
         right: k.right.isDown || k.d.isDown,
       };
+      // Teclado e joystick de toque somam (spec 014).
+      const keys = mergeKeys(typed, stick.keys);
       const stunned = now < this.stunUntil || this.locked();
       const speed = f.speed(now) * this.room.speedMul(now);
       let { vx, vy } = stunned ? { vx: 0, vy: 0 } : velocityFor(keys, speed);

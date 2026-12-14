@@ -8,6 +8,8 @@ import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
 import { Overlay } from "../ui/Overlay";
@@ -23,7 +25,8 @@ export const lobbyScreen: Screen = async (root, route) => {
   const stage = h("div", { class: "lobby__stage" });
   const loadingText = h("p", {}, multi ? "Entrando na sala" : "Carregando a praça");
   const loading = h("div", { class: "lobby__loading" }, Loader("Carregando o lobby"), loadingText);
-  const lobby = h("main", { class: "lobby" }, stage, loading);
+  const joy = Joystick();
+  const lobby = h("main", { class: "lobby" }, stage, joy.el, loading);
   root.append(lobby);
 
   // ---------- Sala (multi) ----------
@@ -71,7 +74,7 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   // ---------- HUD ----------
   const exit = () => navigate("/menu");
-  const hint = h("p", { class: "lobby__hint" }, "WASD ou setas andam, Espaço salta. Esc volta ao menu.");
+  const hint = h("p", { class: "lobby__hint" }, hintFor("lobby", isTouchScreen()));
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const sound = SoundToggle();
@@ -218,6 +221,7 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   const cleanup = () => {
     clearInterval(ticker);
+    joy.destroy();
     overlayCleanups.splice(0).forEach((fn) => fn());
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);

@@ -12,6 +12,8 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CatStatus } from "../ui/CatStatus";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { SoundToggle } from "../ui/SoundToggle";
@@ -31,7 +33,8 @@ export const matchScreen: Screen = async (root, route) => {
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Anoitecendo"), h("p", {}, "Apagando as luzes da sala"));
-  const main = h("main", { class: "lobby training night" }, stage, loading);
+  const joy = Joystick();
+  const main = h("main", { class: "lobby training night" }, stage, joy.el, loading);
   root.append(main);
 
   const fail = (text: string) => {
@@ -86,7 +89,7 @@ export const matchScreen: Screen = async (root, route) => {
   const panel = h("div", { class: "lobby__who panel training__panel" }, h("p", { class: "lobby__player" }, playerName), h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)), ...status.els);
   const night = MatchHudView();
   const logEl = h("p", { class: "training__log", "aria-live": "polite" });
-  const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta");
+  const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("match", isTouchScreen()));
 
   let scene: MatchScene | null = null;
   let leaving = false;
@@ -128,6 +131,7 @@ export const matchScreen: Screen = async (root, route) => {
   let raf = 0;
   const cleanup = () => {
     sound.destroy();
+    joy.destroy();
     music.destroy();
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
