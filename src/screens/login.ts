@@ -5,7 +5,6 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { Panel } from "../ui/Panel";
-import { SoundToggle } from "../ui/SoundToggle";
 import { Tabs } from "../ui/Tabs";
 import { TextField } from "../ui/TextField";
 import { AuthLayout, LedgeCats } from "./layout";
@@ -95,8 +94,6 @@ export const loginScreen: Screen = (root, route) => {
 
   const notice = route.params.get("notice");
   const cats = LedgeCats();
-  // Spec 020: a música do menu já toca aqui; o Som fica abaixo do formulário.
-  const sound = SoundToggle();
 
   root.append(
     AuthLayout(
@@ -107,13 +104,11 @@ export const loginScreen: Screen = (root, route) => {
         service.lastSignOutReason() === "expired" ? Alert("info", "Sua sessão expirou. Entre de novo.") : "",
         tabs.el,
       ),
-      h("div", { class: "auth__sound" }, sound.el),
     ),
     cats.el,
   );
   queueMicrotask(() => (initial === "signup" ? upUsername : inEmail).input.focus());
   return () => {
     cats.destroy();
-    sound.destroy();
   };
 };

@@ -2,7 +2,7 @@ import { Button } from "./Button";
 import { h } from "./dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "./fullscreen";
 import { Overlay, type OverlayHandle } from "./Overlay";
-import { SoundToggle } from "./SoundToggle";
+import { MusicToggle, SfxToggle } from "./SoundToggle";
 import { playToggleSound, playUiSound } from "./uiSound";
 
 export interface GameMenuOptions {
@@ -29,7 +29,8 @@ export interface GameMenuHandle {
 
 /**
  * Menu ☰ das telas de jogo (spec 018): um ícone pequeno no HUD no lugar dos botões de texto.
- * Abre Continuar, Hordas (partida), Som, Tela cheia e, por último, a saída da tela.
+ * Abre Continuar, Hordas (partida), Música, Efeitos sonoros (spec 021), Tela cheia e, por
+ * último, a saída da tela.
  * Esc abre e fecha; tocar fora do painel fecha.
  */
 export function GameMenu(o: GameMenuOptions): GameMenuHandle {
@@ -50,8 +51,8 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
 
   function open(): void {
     if (overlay) return;
-    const sound = SoundToggle();
-    sound.el.classList.add("btn--block");
+    const toggles = [MusicToggle(), SfxToggle({ short: true })];
+    toggles.forEach((t) => t.el.classList.add("btn--block"));
 
     const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });
     const fullLabel = full.querySelector(".btn__label")!;
@@ -63,7 +64,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
       const go = o.hordes;
       items.push(Button({ label: "Hordas", variant: "secondary", block: true, onClick: () => (close(), go()) }));
     }
-    items.push(sound.el);
+    items.push(...toggles.map((t) => t.el));
     // Só onde a tela cheia é oferecida (celular no navegador); fora dele o item nem entra.
     if (fullscreenOffered()) items.push(full);
 
@@ -85,7 +86,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     };
     backdrop.addEventListener("click", onBackdrop);
     teardown = () => {
-      sound.destroy();
+      toggles.forEach((t) => t.destroy());
       document.removeEventListener("fullscreenchange", syncFull);
       backdrop.removeEventListener("click", onBackdrop);
     };

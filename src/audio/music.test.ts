@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BattleMusic, LoopMusic, musicWanted, type AudioElementLike } from "./music";
+import { setMusicMuted } from "./musicMute";
+import { setMuted as setSfxMuted } from "./sfx";
 
 /** Elemento de áudio falso: guarda volume, play/pause e quantas vezes tocou. */
 function fakeAudio(opts: { refuse?: number } = {}) {
@@ -334,5 +336,56 @@ describe("LoopMusic", () => {
     await flush();
     expect(el.paused).toBe(false);
     expect(el.currentTime).toBe(30);
+  });
+});
+
+describe("LoopMusic com o mudo padrão (spec 021)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setSfxMuted(false);
+    setMusicMuted(false);
+  });
+  afterEach(() => {
+    setSfxMuted(false);
+    setMusicMuted(false);
+    vi.useRealTimers();
+  });
+
+  function defaults() {
+    const el = fakeAudio();
+    const music = new LoopMusic({ src: "/menu.m4a", volume: 0.25, createAudio: () => el as AudioElementLike, doc: null, gestureTarget: null });
+    return { el, music };
+  }
+
+  it("desligar a Música pausa, e ligar de novo volta", async () => {
+    const { el, music } = defaults();
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    expect(el.paused).toBe(false);
+    setMusicMuted(true);
+    expect(el.paused).toBe(true);
+    setMusicMuted(false);
+    await flush();
+    expect(el.paused).toBe(false);
+    music.destroy();
+  });
+
+  it("desligar os Efeitos não mexe na música", async () => {
+    const { el, music } = defaults();
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    setSfxMuted(true);
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBeCloseTo(0.25);
+    music.destroy();
+  });
+
+  it("com a Música desligada, não começa a tocar", async () => {
+    setMusicMuted(true);
+    const { el, music } = defaults();
+    music.setWanted(true);
+    await flush();
+    expect(el.play).not.toHaveBeenCalled();
+    music.destroy();
   });
 });
