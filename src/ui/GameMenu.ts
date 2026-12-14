@@ -48,7 +48,6 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     sound.el.classList.add("btn--block");
 
     const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, onClick: () => void toggleFullscreen() });
-    full.hidden = !fullscreenOffered();
     const fullLabel = full.querySelector(".btn__label")!;
     const syncFull = () => (fullLabel.textContent = fullscreenLabel(isFullscreen()));
     document.addEventListener("fullscreenchange", syncFull);
@@ -58,7 +57,9 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
       const go = o.hordes;
       items.push(Button({ label: "Hordas", variant: "secondary", block: true, onClick: () => (close(), go()) }));
     }
-    items.push(sound.el, full);
+    items.push(sound.el);
+    // Só onde a tela cheia é oferecida (celular no navegador); fora dele o item nem entra.
+    if (fullscreenOffered()) items.push(full);
 
     const exit = Button({ label: o.exitLabel, variant: "secondary", block: true, onClick: () => (close(), o.onExit()) });
     exit.classList.add("game-menu__exit");

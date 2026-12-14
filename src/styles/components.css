@@ -615,9 +615,6 @@ body:has(.fs-fab:not([hidden])) .play__mode {
   display: grid;
   gap: var(--space-3);
 }
-.game-menu__items > [hidden] {
-  display: none;
-}
 /* A saída fica separada das outras opções. */
 .game-menu__exit {
   margin-top: var(--space-3);
@@ -640,7 +637,9 @@ body:has(.fs-fab:not([hidden])) .play__mode {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
   }
-  .game-menu__items > :first-child {
+  /* Continuar ocupa a linha toda; depois vêm os pares. Um item sem par também ocupa a linha. */
+  .game-menu__items > :first-child,
+  .game-menu__items > :last-child:nth-child(even) {
     grid-column: 1 / -1;
   }
   .game-menu__exit {
