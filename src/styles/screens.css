@@ -1552,25 +1552,50 @@ body:has(#app[data-route="training"]) {
 /* Celular deitado (spec 014): uma linha no topo (HP e Energia, relógio e placar, o ☰ da spec 018),
    hordas pelo menu e o aviso de horda numa faixa compacta. */
 @media (max-height: 500px) {
+  /* Fix de tamanhos: card de vida compacto (texto de 16 px, linhas coladas, pouco respiro). */
   .night .training__panel {
-    width: min(100%, 220px);
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-1);
+    width: min(100%, 184px);
+    padding: var(--space-1) var(--space-2);
+    gap: 2px;
   }
   .night .training__panel > :not(.meter--hp, .meter--energy, .training__passive) {
     display: none;
   }
-  .night .meter {
-    grid-template-columns: 56px 1fr auto;
+  .night .meter,
+  .night .training__passive {
+    grid-template-columns: 44px 1fr auto;
+    gap: var(--space-1);
+  }
+  .night .meter__label,
+  .night .meter__value,
+  .night .training__passive {
+    font-size: 16px;
+    line-height: 1;
+  }
+  .night .meter__value {
+    min-width: 0;
+  }
+  .night .training__passive {
+    grid-template-columns: auto 1fr;
+  }
+  .night .meter__bar {
+    height: 8px;
   }
   .night__top {
     top: var(--edge-t);
     bottom: auto;
-    left: calc(var(--edge-l) + 232px);
+    left: calc(var(--edge-l) + 196px);
     right: auto;
     transform: none;
     gap: var(--space-2);
+    padding: 2px var(--space-2);
+  }
+  .night__time {
+    line-height: 1;
+  }
+  .lobby__hint {
     padding: var(--space-1) var(--space-2);
+    font-size: 16px;
   }
   .night__phase,
   .night__label {
@@ -1589,7 +1614,7 @@ body:has(#app[data-route="training"]) {
     display: grid;
   }
   .night__warn {
-    top: calc(var(--edge-t) + 60px);
+    top: calc(var(--edge-t) + 44px);
     grid-auto-flow: column;
     align-items: center;
     gap: var(--space-3);
@@ -1605,10 +1630,10 @@ body:has(#app[data-route="training"]) {
 /* Tela baixa e estreita: o placar desce para a segunda linha, e o aviso vem logo abaixo. */
 @media (max-height: 500px) and (max-width: 820px) {
   .night__top {
-    top: calc(var(--edge-t) + 56px);
+    top: calc(var(--edge-t) + 48px);
   }
   .night__warn {
-    top: calc(var(--edge-t) + 108px);
+    top: calc(var(--edge-t) + 88px);
   }
 }
 
@@ -2221,6 +2246,68 @@ body:has(#app[data-route="training"]) {
 @media (max-width: 560px) {
   .friends__body {
     grid-template-columns: 1fr;
+  }
+}
+/* Celular deitado (fix de tamanhos): a coluna da esquerda cabe sem rolar. O nickname e o
+   Copiar numa linha, o campo e o Enviar lado a lado. */
+@media (max-height: 500px) {
+  .friends {
+    padding-bottom: calc(var(--safe-b) + var(--space-3));
+    gap: var(--space-3);
+  }
+  .friends__side,
+  .friends__lists {
+    gap: var(--space-3);
+  }
+  .friends__me,
+  .friends__add {
+    gap: var(--space-1);
+  }
+  .friends__help {
+    display: none;
+  }
+  .friends__nick-row .btn {
+    min-height: 32px;
+  }
+  .friends__add {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: end;
+  }
+  .friends__add > .friends__title,
+  .friends__add > .form__msg {
+    grid-column: 1 / -1;
+  }
+  .friends__add > .field {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .friends__add .field__msg:empty {
+    display: none;
+  }
+  .friends__add > .btn {
+    grid-row: 2;
+    grid-column: 2;
+    width: auto;
+    min-height: 44px;
+    margin-bottom: var(--px);
+    font-size: var(--text-d-xs);
+  }
+  .friends__title {
+    margin-bottom: var(--space-1);
+  }
+  .friends__row {
+    padding: var(--space-1) var(--space-2);
+  }
+  .friends__actions .btn {
+    min-height: 32px;
+    padding-inline: var(--space-2);
+    font-size: var(--text-d-xs);
+  }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  .friends__body {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   }
 }
 
