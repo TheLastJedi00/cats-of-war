@@ -56,7 +56,7 @@ Depende das specs 003 (sala e contagem), 009 (partida e noite solo), 011 (sons),
 
 ## Entregáveis
 
-- [ ] Sons da contagem (bip, "Já!" e cancelar) tocando no multiplayer
-- [ ] Praça solo com Pronto, contagem e início da noite solo; botão Noite solo removido
-- [ ] Modal Trocar gato (e todo `Overlay`) cabendo nas telas baixas do celular
-- [ ] Botão flutuante de tela cheia em todas as telas; botões do HUD removidos
+- [x] Sons da contagem (bip, "Já!" e cancelar) tocando no multiplayer
+- [x] Praça solo com Pronto, contagem e início da noite solo; botão Noite solo removido
+- [x] Modal Trocar gato (e todo `Overlay`) cabendo nas telas baixas do celular
+- [x] Botão flutuante de tela cheia em todas as telas; botões do HUD removidos (falta conferir num celular)

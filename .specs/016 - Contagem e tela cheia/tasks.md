@@ -30,13 +30,13 @@ Uma branch `feat/016-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 4. Tela cheia em destaque — `feat/016-tela-cheia-destaque`
 
-- [ ] 4.1 Testes: quando o botão flutuante aparece (oferecida e desligada; some com tela cheia ligada, computador, iPhone, app instalado, APK, aviso de girar ou convite abertos)
-- [ ] 4.2 Botão flutuante global montado no `main.ts`: primário, ícone + "Tela cheia", alto ao centro, abaixo dos modais
-- [ ] 4.3 Tirar o `FullscreenToggle` do HUD do lobby, da partida e do treino (o item do menu fica)
+- [x] 4.1 Testes: quando o botão flutuante aparece (oferecida e desligada; some com tela cheia ligada, computador, iPhone, app instalado, APK, aviso de girar ou convite abertos)
+- [x] 4.2 Botão flutuante global montado no `main.ts`: primário, ícone + "Tela cheia", alto ao centro, abaixo dos modais
+- [x] 4.3 Tirar o `FullscreenToggle` do HUD do lobby, da partida e do treino (o item do menu fica)
 
 ## 5. Release e testes — `release/016-contagem`
 
-- [ ] 5.1 Merge das branches `feat/016-*` em `release/016-contagem`
-- [ ] 5.2 `npm test` e `npm run build` sem erros
-- [ ] 5.3 No Chrome: multi com duas abas (contagem, sons, cancelar), solo do Iniciar até a noite, Trocar gato nos três tamanhos, sair da tela cheia em cada tela e voltar pelo botão
-- [ ] 5.4 Marcar os entregáveis no `context.md` e abrir o PR
+- [x] 5.1 Merge das branches `feat/016-*` em `release/016-contagem`
+- [x] 5.2 `npm test` e `npm run build` sem erros
+- [x] 5.3 No Chrome: multi com duas abas (bip ×3, "Já!" e partida; cancelar no meio), solo do Iniciar até a noite, Trocar gato nos três tamanhos, botão Tela cheia em menu, Jogar, Dex, praça, treino e partida (667, 740 e 915 px). A tela cheia de verdade não liga na janela do teste (o Chrome responde "not granted"); o esconder e voltar foi conferido simulando o evento. Falta conferir num celular
+- [x] 5.4 Marcar os entregáveis no `context.md` e abrir o PR
