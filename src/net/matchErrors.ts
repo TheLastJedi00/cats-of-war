@@ -3,7 +3,7 @@ import type { CatId, MatchErrorCode } from "./MatchService";
 
 const MESSAGES: Record<MatchErrorCode, string> = {
   room_not_found: "Sala não encontrada. Confira as 4 letras.",
-  room_full: "Essa sala já tem 3 gatos.",
+  room_full: "Essa sala já está cheia (3 jogadores).",
   character_taken: "Esse gato já foi escolhido nessa sala.",
   room_started: "A partida dessa sala já começou.",
   invalid_code: "O código tem 4 letras (sem I e O).",
