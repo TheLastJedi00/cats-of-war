@@ -4,23 +4,14 @@ import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CharacterCard } from "../ui/CharacterCard";
+import { CopyButton } from "../ui/CopyButton";
 import { h } from "../ui/dom";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 
 /** Painel da sala: código para chamar amigos e as 3 vagas (uma por gato). */
 export function RoomPanel(joined: Pick<JoinedRoom, "code">, myUid: string) {
-  const copyLabel = "Copiar";
-  const copy = Button({ label: copyLabel, variant: "ghost" });
+  const copy = CopyButton({ text: () => joined.code, fallback: "Selecione o código", ariaLabel: "Copiar código da sala" });
   copy.classList.add("room__copy");
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(joined.code);
-      copy.querySelector(".btn__label")!.textContent = "Copiado";
-    } catch {
-      copy.querySelector(".btn__label")!.textContent = "Selecione o código";
-    }
-    window.setTimeout(() => (copy.querySelector(".btn__label")!.textContent = copyLabel), 1600);
-  });
 
   const rows = new Map<CatId, HTMLElement>();
   const list = h("ul", { class: "room__slots", "aria-label": "Vagas da sala" });
