@@ -89,6 +89,14 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("ui_danger")).toBeGreaterThanOrEqual(0.4);
   });
 
+  it("spec 022: travar o gato e convite existem, com duração para serem ouvidos", () => {
+    for (const id of ["ui_lock", "ui_invite"] as SoundId[]) expect(ALL_SOUND_IDS, id).toContain(id);
+    expect(soundDuration("ui_lock")).toBeGreaterThanOrEqual(0.3);
+    expect(soundDuration("ui_lock")).toBeLessThanOrEqual(0.6);
+    expect(soundDuration("ui_invite")).toBeGreaterThanOrEqual(0.5);
+    expect(soundDuration("ui_invite")).toBeLessThanOrEqual(0.9);
+  });
+
   it("todas as partituras são válidas para o chip (notas conhecidas, volume 0–15, quadros inteiros)", async () => {
     const { renderChannel, CHANNELS } = await import("./chip");
     const { RECIPES_FOR_TEST } = await import("./sounds");

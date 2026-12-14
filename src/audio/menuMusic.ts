@@ -2,8 +2,8 @@ import { parseHash } from "../router";
 import menuMusicUrl from "./menu.m4a?url";
 import { LoopMusic, type LoopMusicOptions } from "./music";
 
-/** Rotas com a música do menu (spec 020): login, menus e lobby. Partida e treino ficam de fora. */
-const MENU_ROUTES = new Set(["/login", "/verify", "/auth/callback", "/menu", "/play", "/lobby", "/dex", "/dex/gatos", "/dex/mobs"]);
+/** Rotas com a música do menu (spec 020): login, menus, seleção e amigos (spec 022) e lobby. Partida e treino ficam de fora. */
+const MENU_ROUTES = new Set(["/login", "/verify", "/auth/callback", "/menu", "/play", "/pick", "/friends", "/lobby", "/dex", "/dex/gatos", "/dex/mobs"]);
 
 export function menuMusicWanted(path: string): boolean {
   return MENU_ROUTES.has(path);

@@ -8,7 +8,7 @@ import { playSfx } from "../audio/sounds";
  *   confirm (padrão) · back · danger · off (sem som; quem tem som próprio toca sozinho).
  */
 export type UiSfx = "confirm" | "back" | "danger" | "off";
-export type UiSoundId = "ui_cursor" | "ui_confirm" | "ui_back" | "ui_toggle_on" | "ui_toggle_off" | "ui_danger";
+export type UiSoundId = "ui_cursor" | "ui_confirm" | "ui_back" | "ui_toggle_on" | "ui_toggle_off" | "ui_danger" | "ui_lock" | "ui_invite";
 
 /** Mais baixo que o jogo: a interface não pode cobrir um golpe. */
 export const UI_SFX_GAIN = 0.6;

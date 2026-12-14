@@ -1937,3 +1937,117 @@ body:has(#app[data-route="training"]) {
 .menu__item[hidden] {
   display: none;
 }
+
+/* ---------- Seleção de gatos (spec 022) ---------- */
+/* Mesmo layout do /play: cards e jogadores à esquerda, ficha e Confirmar à direita. */
+.pick__top {
+  grid-template-columns: auto 1fr auto auto;
+}
+.pick__room {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+}
+.pick__room b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+}
+.pick__left {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.pick__cards .char-card.is-taken {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.pick__cards .char-card .picker__taken {
+  color: var(--color-ink);
+}
+.pick.is-locked .pick__cards .char-card.is-selected {
+  box-shadow: 0 0 0 calc(var(--px) * 2) var(--color-gold);
+}
+.pick__players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.pick__player {
+  --slot-c: var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: inset calc(var(--px) * 2) 0 0 var(--slot-c);
+}
+.pick__player--tank { --slot-c: var(--class-tank); }
+.pick__player--stealth { --slot-c: var(--class-stealth); }
+.pick__player--speedster { --slot-c: var(--class-speedster); }
+.pick__player.is-me .pick__who {
+  color: var(--color-gold);
+}
+.pick__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick__cat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pick__cat.is-picking {
+  color: var(--color-muted);
+  animation: pick-blink 1.2s steps(2) infinite;
+}
+@keyframes pick-blink {
+  50% { opacity: 0.45; }
+}
+.pick__confirm {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+.pick__action {
+  grid-template-columns: 1fr;
+}
+.pick__clock {
+  min-width: 2.5ch;
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  text-align: center;
+  color: var(--color-gold);
+}
+.pick__clock.is-urgent {
+  color: var(--color-danger);
+}
+@media (max-width: 640px) {
+  .pick__top {
+    grid-template-columns: auto 1fr;
+  }
+  .pick__room {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .pick__left {
+    gap: var(--space-2);
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .pick__player {
+    font-size: var(--text-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick__cat.is-picking {
+    animation: none;
+  }
+}

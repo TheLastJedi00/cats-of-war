@@ -20,6 +20,7 @@ import { lobbyScreen } from "./screens/lobby";
 import { matchScreen } from "./screens/match";
 import { loginScreen } from "./screens/login";
 import { menuScreen } from "./screens/menu";
+import { pickScreen } from "./screens/pick";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
@@ -53,6 +54,7 @@ const routes: Record<string, Screen> = {
   "/auth/callback": callbackScreen,
   "/menu": menuScreen,
   "/play": playScreen,
+  "/pick": pickScreen,
   "/lobby": lobbyScreen,
   "/training": trainingScreen,
   "/match": matchScreen,
