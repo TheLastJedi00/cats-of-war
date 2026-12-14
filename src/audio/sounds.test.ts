@@ -65,7 +65,8 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("atk_patada")).toBeGreaterThanOrEqual(0.2);
     const heavy = [...Object.values(MOVE_SOUNDS), ...Object.values(BOOSTED_PATADA_SOUNDS), "atk_barata_investida"] as SoundId[];
     for (const id of heavy) expect(soundDuration(id), id).toBeGreaterThanOrEqual(0.35);
-    for (const id of ALL_SOUND_IDS) expect(soundDuration(id), id).toBeLessThanOrEqual(1.7);
+    // O zumbido dos especiais (spec 015) dura o efeito inteiro e é cortado no fim: fica de fora.
+    for (const id of ALL_SOUND_IDS.filter((id) => !id.endsWith("_loop"))) expect(soundDuration(id), id).toBeLessThanOrEqual(1.7);
     expect(soundDuration("atk_miado_trovao")).toBeGreaterThanOrEqual(1.2);
     expect(soundDuration("atk_tres_da_manha")).toBeGreaterThanOrEqual(1.4);
   });

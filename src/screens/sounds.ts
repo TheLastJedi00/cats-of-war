@@ -3,8 +3,12 @@ import { ALL_SOUND_IDS, playSfx, soundDuration, type SoundId } from "../audio/so
 import type { Screen } from "../router";
 import { h } from "../ui/dom";
 
+/** Zumbido e fim dos especiais (spec 015). */
+const isSpecialExtra = (id: SoundId) => id.endsWith("_loop") || id.endsWith("_fim");
+
 const GROUPS: { title: string; test: (id: SoundId) => boolean }[] = [
-  { title: "Golpes dos gatos", test: (id) => id.startsWith("atk_") && !id.startsWith("atk_barata") },
+  { title: "Golpes dos gatos", test: (id) => id.startsWith("atk_") && !id.startsWith("atk_barata") && !isSpecialExtra(id) },
+  { title: "Especiais de 10 s: zumbido e fim", test: isSpecialExtra },
   { title: "Golpes da barata", test: (id) => id.startsWith("atk_barata") },
   { title: "Movimento", test: (id) => ["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
   { title: "Sala", test: (id) => !id.startsWith("atk_") && !["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
@@ -13,7 +17,8 @@ const GROUPS: { title: string; test: (id: SoundId) => boolean }[] = [
 /**
  * Banco de sons (spec 011, só em dev): um botão por som do catálogo, para ouvir e ajustar
  * as partituras do chip sem entrar no jogo. Segurar o botão da carga da Barrigada toca
- * enquanto ele estiver pressionado, como no jogo.
+ * enquanto ele estiver pressionado, como no jogo. O zumbido dos especiais (10 s) liga e
+ * desliga no mesmo botão.
  */
 export const soundsScreen: Screen = (root) => {
   let transpose = 0;
@@ -25,9 +30,12 @@ export const soundsScreen: Screen = (root) => {
   const button = (id: SoundId) => {
     const b = h("button", { type: "button", class: "btn btn--secondary sounds__btn" }, h("b", {}, id), h("small", {}, `${soundDuration(id).toFixed(2)} s`));
     let voice: SfxVoice | null = null;
+    const loop = id.endsWith("_loop");
     b.addEventListener("pointerdown", () => {
+      const wasOn = voice !== null && loop && b.classList.contains("is-on");
       voice?.stop();
-      voice = playSfx(id, { transpose, cooldownMs: 0 });
+      voice = wasOn ? null : playSfx(id, { transpose, cooldownMs: 0 });
+      if (loop) b.classList.toggle("is-on", !wasOn);
     });
     if (id === "atk_barrigada_carga") for (const ev of ["pointerup", "pointerleave"]) b.addEventListener(ev, () => voice?.stop());
     return b;

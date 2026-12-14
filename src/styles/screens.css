@@ -1737,6 +1737,9 @@ body:has(#app[data-route="training"]) {
 .sounds__btn b {
   font-weight: normal;
 }
+.sounds__btn.is-on {
+  box-shadow: inset 0 0 0 2px var(--color-gold);
+}
 .sounds__btn small {
   color: var(--color-muted);
 }

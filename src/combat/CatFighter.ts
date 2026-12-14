@@ -8,8 +8,8 @@ import type { Point } from "./shapes";
 /** Sem atacar nem apanhar por esse tempo, a Nezuko entra em Camuflagem. */
 export const CAMO_AFTER_S = 2;
 export const SUMICO_S = 3;
-export const MURALHA_S = 4;
-export const TRES_S = 5;
+export const MURALHA_S = 10;
+export const TRES_S = 10;
 /** Speedster: +1 de Energia a cada tantos px. */
 const PX_PER_ENERGY = 40;
 
