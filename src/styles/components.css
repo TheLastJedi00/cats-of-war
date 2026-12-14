@@ -647,3 +647,11 @@ body:has(.fs-fab:not([hidden])) .play__mode {
     margin-top: var(--space-1);
   }
 }
+
+/* ---------- Sair da conta (spec 018) ---------- */
+.logout {
+  gap: var(--space-3);
+}
+.logout-confirm__text {
+  color: var(--color-muted);
+}

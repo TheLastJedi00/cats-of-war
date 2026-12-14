@@ -5,6 +5,7 @@ import { navigate, type Screen } from "../router";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreen } from "../ui/fullscreen";
+import { LogoutButton } from "../ui/LogoutButton";
 import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { Logo } from "./layout";
@@ -28,17 +29,10 @@ export const menuScreen: Screen = (root) => {
     { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
     // Spec 014: só no navegador de toque que deixa (Chrome no Android), fora do app instalado.
     { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreen() },
-    {
-      label: "Sair",
-      hint: "Encerra a sessão neste navegador.",
-      action: async () => {
-        await service.signOut();
-        navigate("/login");
-      },
-    },
   ];
 
   const INSTALL = items.findIndex((it) => it.label === "Instalar app");
+  const FULL = items.findIndex((it) => it.label === fullscreenLabel(false));
 
   /** Modal Jogar (spec 015): os modos que antes eram itens do menu. */
   function openPlay(): void {
@@ -112,24 +106,37 @@ export const menuScreen: Screen = (root) => {
     return b;
   });
 
+  // Spec 018: fora da lista, vermelho e com ícone, para não se confundir com sair da partida.
+  const logout = LogoutButton({
+    onConfirm: async () => {
+      await service.signOut();
+      navigate("/login");
+    },
+  });
+  logout.addEventListener("focus", () => focus(-1));
+
+  /** i = -1: o foco está no Sair da conta (nenhum item da lista fica ativo). */
   function focus(i: number): void {
     buttons.forEach((b, j) => {
       b.tabIndex = j === i ? 0 : -1;
       b.classList.toggle("is-active", j === i);
     });
-    hint.textContent = items[i].hint;
+    if (i < 0 && !buttons.some((b) => b.tabIndex === 0)) buttons[0].tabIndex = 0;
+    hint.textContent = i < 0 ? "Encerra a sessão neste aparelho." : items[i].hint;
   }
 
   const list = h("nav", { class: "menu__list", "aria-label": "Menu principal" }, ...buttons);
-  list.addEventListener("keydown", (e) => {
-    const shown = buttons.filter((b) => !b.hidden);
+  // ↑/↓ passam pela lista e chegam ao Sair da conta, embaixo dela.
+  const onArrows = (e: KeyboardEvent) => {
+    const shown = [...buttons.filter((b) => !b.hidden), logout];
     const i = shown.indexOf(document.activeElement as HTMLButtonElement);
     const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!d || i < 0) return;
     e.preventDefault();
     shown[(i + d + shown.length) % shown.length].focus();
-  });
-  const FULL = items.length - 2;
+  };
+  list.addEventListener("keydown", onArrows);
+  logout.addEventListener("keydown", onArrows);
   buttons[FULL].hidden = !fullscreenOffered();
   const syncFull = () => (buttons[FULL].textContent = fullscreenLabel(isFullscreen()));
   syncFull();
@@ -151,6 +158,7 @@ export const menuScreen: Screen = (root) => {
         h("p", { class: "menu__hello" }, `Olá, ${name}.`),
         list,
         hint,
+        h("div", { class: "menu__logout" }, logout),
       ),
       h("div", { class: "menu__cat", "aria-hidden": "true" }, sprite.el),
     ),
