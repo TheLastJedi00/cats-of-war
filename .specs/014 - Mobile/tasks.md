@@ -27,11 +27,11 @@ Uma branch `feat/014-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 3. Telas de entrada — `feat/014-telas`
 
-- [ ] 3.1 Login, cadastro e verificação em duas colunas
-- [ ] 3.2 Menu em grade
-- [ ] 3.3 Escolha de gato: cartas compactas, ficha ao lado e botão sempre visível
-- [ ] 3.4 Dex: título e abas fixos, só a lista rola
-- [ ] 3.5 Resultado da partida cabendo sem rolar
+- [x] 3.1 Login, cadastro e verificação em duas colunas
+- [x] 3.2 Menu em grade
+- [x] 3.3 Escolha de gato: cartas compactas, ficha ao lado e botão sempre visível
+- [x] 3.4 Dex: título e abas fixos, só a lista rola
+- [x] 3.5 Resultado da partida cabendo sem rolar
 
 ## 4. Jogo — `feat/014-jogo`
 
