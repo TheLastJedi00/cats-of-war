@@ -5,6 +5,8 @@
   max-width: 1240px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(var(--space-6), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(var(--space-6), calc(var(--safe-r) + var(--space-4)));
   display: grid;
   align-content: start;
   gap: var(--space-8);
@@ -577,4 +579,13 @@
 }
 .dex-table td {
   font-variant-numeric: tabular-nums;
+}
+
+/* Alvos de toque (spec 014): pelo menos 44 px em telas de toque. */
+@media (pointer: coarse) {
+  .chip,
+  .dex-matchup__cat {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
