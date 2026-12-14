@@ -6,6 +6,7 @@ import type { FighterId } from "../data/moves";
 import type { MatchScene } from "../game/MatchScene";
 import { selectedCharacter } from "../game/selection";
 import { isCat, match, openMatch, openRoom, serverTime, type CatId, type MatchChannel, type RoomChannel, type RoomSummary } from "../net";
+import { pausableClock } from "../match/pause";
 import { LocalMatchChannel } from "../net/LocalMatchChannel";
 import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
@@ -44,8 +45,10 @@ export const matchScreen: Screen = async (root, route) => {
   // ---------- Rede ----------
   let room: RoomChannel | null = null;
   let channel: MatchChannel;
-  let startsAt = Date.now();
-  let clock = () => Date.now();
+  // Noite solo (spec 018): o relógio para com o menu ☰ aberto. No multiplayer é o do servidor.
+  const soloClock = pausableClock();
+  let startsAt = soloClock.now();
+  let clock = () => soloClock.now();
   let characterId: string = selectedCharacter().id;
   let summary: RoomSummary | null = null;
   const offs: (() => void)[] = [];
@@ -106,7 +109,16 @@ export const matchScreen: Screen = async (root, route) => {
     onExit: () => void exit(),
     hordes: () => night.setHordesOpen(true),
     note: solo ? undefined : "A partida continua enquanto o menu está aberto.",
+    // Só o solo pausa: não dá para parar os outros jogadores.
+    onOpen: () => setPaused(true),
+    onClose: () => setPaused(false),
   });
+  function setPaused(on: boolean): void {
+    if (!solo) return;
+    if (on) soloClock.pause();
+    else soloClock.resume();
+    scene?.setPaused(on);
+  }
   // Música de batalha (spec 013): já baixa durante o Anoitecendo e toca só na noite.
   const music = new BattleMusic({ src: battleMusicUrl });
   const hud = h("div", { class: "lobby__hud" }, panel, h("div", { class: "lobby__hud-actions" }, menu.button));
