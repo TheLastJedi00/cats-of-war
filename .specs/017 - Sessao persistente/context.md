@@ -43,8 +43,9 @@ Causas prováveis no site publicado:
 | Deep links | Rotas conhecidas continuam abrindo direto se a sessão vale (ex.: `#/lobby?code=…` do convite da spec 012) | Não quebrar o convite por link |
 | Tela de abertura | Enquanto a sessão é restaurada, um `Loader` ("Abrindo a casa…") sobre o fundo do skyline, no lugar da tela vazia | Evita tela preta e evita piscar o login |
 | Restauração lenta | Se `authStateReady` passar de **8 s** (rede ruim), segue com o que tiver no cache: o usuário salvo entra no menu; sem usuário, login | A restauração do Firebase é local; a rede só pesa na renovação. Não prender o jogador no carregamento |
-| Renovação ao voltar | Ao voltar ao app (`visibilitychange` para visível) e no máximo **1× a cada 5 min**, `AuthService.refresh()` chama `getIdToken()` (o SDK só renova se estiver perto de vencer) | Pega revogação/conta desativada logo, e não no meio de uma partida |
+| Renovação ao voltar | Na abertura e ao voltar ao app (`visibilitychange` para visível), no máximo **1× a cada 5 min**, `AuthService.refresh()` chama `getIdToken(true)` (troca forçada do token). Se falhar por rede, a próxima volta tenta de novo | Só a troca forçada nota revogação e conta desativada; sem forçar, o SDK só renova perto de vencer (até 1 h depois). Pega isso logo, e não no meio de uma partida |
 | Falha na renovação | Erros de sessão (`auth/user-token-expired`, `auth/user-disabled`, `auth/user-not-found`, `auth/invalid-user-token`) → **sai** e vai ao login com o aviso "Sua sessão expirou. Entre de novo." **Erro de rede → continua logado** | Offline não pode deslogar ninguém |
+| Sessão descartada pelo Firebase | Uma marca `cow:session` (no `localStorage`; `sessionStorage` no dev por aba) fica enquanto há sessão. Se a sessão some **sem Sair** (o Firebase descarta sozinho um token revogado/conta desativada, já na abertura), conta como `expired`. Sair (nesta ou em outra aba) apaga a marca antes | Achado no teste do Chrome: na abertura o Firebase descarta a sessão inválida antes do `refresh()` rodar, e o aviso não aparecia |
 | Contrato | `AuthService` ganha `refresh(): Promise<AuthStatus>` e um motivo de saída (`lastSignOutReason(): "expired" \| null`) para a tela de login mostrar o aviso | As telas seguem sem conhecer o Firebase |
 | Armazenamento persistente | Após login (e na abertura, se já logado), pedir `navigator.storage.persist()` quando existir. Sem prompt próprio, sem erro se negado | Reduz a chance do navegador apagar o IndexedDB por falta de espaço |
 | Várias abas | Login/saída numa aba reflete nas outras (o SDK já avisa; a guarda já reage pelo `onChange`) | Só conferir |
@@ -76,7 +77,8 @@ Causas prováveis no site publicado:
 
 ## Entregáveis
 
-- [ ] Causa do login perdido no site publicado encontrada e registrada no PR
-- [ ] Abertura com sessão válida direto no menu (inclusive `/` e PWA), com tela de carregamento no lugar da tela vazia
-- [ ] Renovação ao voltar ao app, saída só por erro de sessão (nunca por falta de rede) e aviso de sessão expirada no login
-- [ ] Pedido de armazenamento persistente
+- [x] Causa do login perdido investigada e registrada no PR (código certo; falta saber o aparelho/navegador)
+- [x] Abertura com sessão válida direto no menu (inclusive `/` e PWA), com tela de carregamento no lugar da tela vazia
+- [x] Renovação ao voltar ao app, saída só por erro de sessão (nunca por falta de rede) e aviso de sessão expirada no login
+- [x] Pedido de armazenamento persistente
+- [ ] Conferir no site publicado depois do deploy
