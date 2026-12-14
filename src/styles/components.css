@@ -352,6 +352,20 @@
   gap: var(--space-5);
   text-align: center;
 }
+/* Spec 016: nenhum modal passa da altura da tela; se faltar espaço, o painel rola. */
+.overlay__panel {
+  max-height: calc(100dvh - var(--space-6) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-height: 500px) {
+  .overlay {
+    padding: var(--space-3);
+  }
+  .overlay__panel {
+    max-height: calc(100dvh - var(--space-3) * 2);
+  }
+}
 
 /* ---------- Aviso de girar o aparelho (spec 012) ---------- */
 .rotate {

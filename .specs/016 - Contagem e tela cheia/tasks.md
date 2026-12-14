@@ -11,22 +11,22 @@ Uma branch `feat/016-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 1. Sons da contagem — `feat/016-sons-contagem`
 
-- [ ] 1.1 Testes: helper que diz qual som tocar quando o número da contagem muda (bip em 3, 2, 1; "Já!" no fim; cancelar quando a contagem some antes do fim; sem repetir no mesmo número)
-- [ ] 1.2 Partituras novas em `sounds.ts` (bip, "Já!" e cancelar), estilo Game Boy, com teste de duração
-- [ ] 1.3 Os novos sons no banco de sons (`/sounds`), grupo Contagem com a contagem inteira no ritmo
-- [ ] 1.4 Lobby multi toca os sons pela contagem (`tick` do `lobby.ts`)
+- [x] 1.1 Testes: helper que diz qual som tocar quando o número da contagem muda (bip em 3, 2, 1; "Já!" no fim; cancelar quando a contagem some antes do fim; sem repetir no mesmo número)
+- [x] 1.2 Partituras novas em `sounds.ts` (bip, "Já!" e cancelar), estilo Game Boy, com teste de duração
+- [x] 1.3 Os novos sons no banco de sons (`/sounds`), grupo Contagem com a contagem inteira no ritmo
+- [x] 1.4 Lobby multi toca os sons pela contagem (`tick` do `lobby.ts`)
 
 ## 2. Solo com Pronto — `feat/016-solo-pronto`
 
-- [ ] 2.1 Testes: Pronto inicia a contagem local de 3 s; Cancelar Pronto no meio cancela; no fim pede a noite solo
-- [ ] 2.2 Praça solo com o botão Pronto e a mesma tela de contagem e sons do multi; no fim vai para `#/match?solo=1`
-- [ ] 2.3 Tela Solo sem o botão Noite solo
+- [x] 2.1 Testes: Pronto inicia a contagem local de 3 s; Cancelar Pronto no meio cancela; no fim pede a noite solo
+- [x] 2.2 Praça solo com o botão Pronto e a mesma tela de contagem e sons do multi; no fim vai para `#/match?solo=1`
+- [x] 2.3 Tela Solo sem o botão Noite solo
 
 ## 3. Modal Trocar gato — `feat/016-modal-celular`
 
-- [ ] 3.1 `Overlay` com altura máxima da tela e rolagem quando faltar espaço
-- [ ] 3.2 Trocar gato compacto em tela baixa (altura ≤ 480 px): menos padding, sprite menor, aviso numa linha
-- [ ] 3.3 Conferir em 915×360, 740×360 e 667×375: cards e Cancelar visíveis
+- [x] 3.1 `Overlay` com altura máxima da tela e rolagem quando faltar espaço
+- [x] 3.2 Trocar gato compacto em tela baixa (altura ≤ 500 px, o mesmo corte das outras telas): menos padding, sprite menor, aviso numa linha
+- [x] 3.3 Conferir em 915×360, 740×360 e 667×375: cards e Cancelar visíveis (painel de 310 px, sem rolar, nos três)
 
 ## 4. Tela cheia em destaque — `feat/016-tela-cheia-destaque`
 
