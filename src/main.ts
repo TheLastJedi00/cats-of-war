@@ -4,10 +4,11 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/screens.css";
 import "./styles/dex.css";
+import { BOOT_TIMEOUT_MS, bootScreen, waitAtMost } from "./app/boot";
 import { bindInstall } from "./app/install";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
-import { authGuard } from "./auth/guard";
+import { authGuard, homeFor } from "./auth/guard";
 import { parseHash, Router, type Screen } from "./router";
 import { callbackScreen } from "./screens/callback";
 import { dexScreen } from "./screens/dex";
@@ -70,10 +71,16 @@ if (import.meta.env.DEV) {
 }
 
 async function start(): Promise<void> {
-  await auth?.init();
+  const app = document.querySelector<HTMLElement>("#app")!;
+  // Restaurar a sessão é local, mas pode demorar: carregamento no lugar da tela vazia,
+  // e depois de 8 s segue com o que tiver (a guarda corrige quando a sessão chegar).
+  if (auth) {
+    bootScreen(app);
+    await waitAtMost(auth.init(), BOOT_TIMEOUT_MS);
+  }
   const status = () => auth?.status() ?? "anon";
   const guard = (path: string) => authGuard(path, status());
-  const router = new Router(document.querySelector("#app")!, routes, "/login", guard);
+  const router = new Router(app, routes, () => homeFor(status()), guard);
 
   // Se a sessão mudar por fora (expirou, saiu em outra aba), reaplica as guardas.
   auth?.onChange(() => {

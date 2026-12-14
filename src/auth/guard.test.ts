@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { authGuard } from "./guard";
+import { authGuard, homeFor } from "./guard";
+
+describe("homeFor", () => {
+  it("cada estado tem a sua tela inicial", () => {
+    expect(homeFor("verified")).toBe("/menu");
+    expect(homeFor("unverified")).toBe("/verify");
+    expect(homeFor("anon")).toBe("/login");
+  });
+});
 
 describe("authGuard", () => {
   it("sem sessão: libera login, verify e callback; o resto vai para o login", () => {

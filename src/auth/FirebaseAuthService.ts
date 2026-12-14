@@ -35,8 +35,10 @@ export class FirebaseAuthService implements AuthService {
   ) {}
 
   async init(): Promise<void> {
-    await this.auth.authStateReady();
+    // Ouve antes de esperar: se a abertura seguir sem esperar (limite de 8 s),
+    // a sessão que chegar depois ainda reaplica as guardas.
     onAuthStateChanged(this.auth, () => this.emit());
+    await this.auth.authStateReady();
   }
 
   user(): AuthUser | null {
