@@ -53,7 +53,12 @@ export function Joystick(): { el: HTMLElement; destroy: () => void } {
     if (finger !== null) return;
     e.preventDefault();
     finger = e.pointerId;
-    el.setPointerCapture?.(e.pointerId);
+    // Segue o dedo mesmo se ele sair da camada; sem captura (pointerId desconhecido), segue igual.
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      /* sem captura */
+    }
     window.addEventListener("blur", onHide);
     document.addEventListener("visibilitychange", onHide);
     // A base inteira cabe na camada, mesmo encostando perto da borda.
