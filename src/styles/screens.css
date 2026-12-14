@@ -86,6 +86,71 @@
   }
 }
 
+/* Celular deitado (spec 014): logo à esquerda, painel à direita, campos em duas colunas. */
+@media (max-height: 500px) {
+  .auth {
+    min-height: 100dvh;
+    align-items: center;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+  }
+  .auth__col {
+    width: min(100%, 860px);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    align-items: center;
+    column-gap: var(--space-6);
+    row-gap: var(--space-3);
+  }
+  .auth__col > * {
+    grid-column: 1;
+  }
+  .auth__col > .panel {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .auth__col .logo--lg {
+    font-size: var(--text-d-lg);
+    align-self: end;
+  }
+  .auth__lede {
+    margin-top: 0;
+    align-self: start;
+  }
+  .auth .panel {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .auth .panel__title {
+    margin-bottom: var(--space-2);
+  }
+  .auth .tabs__list {
+    margin-bottom: var(--space-3);
+  }
+  .auth .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: start;
+  }
+  .auth .form > :not(.field) {
+    grid-column: 1 / -1;
+  }
+  .auth .field {
+    gap: var(--space-1);
+  }
+  /* Dicas só no campo em foco; erros sempre. */
+  .auth .field:not(:focus-within, .has-error) .field__msg,
+  .auth .field__msg:empty {
+    display: none;
+  }
+  .auth .field__msg {
+    font-size: var(--text-sm);
+    line-height: 1;
+  }
+  .ledge-cats {
+    display: none;
+  }
+}
+
 /* ---------- Menu principal ---------- */
 .menu {
   min-height: 100vh;
@@ -169,6 +234,51 @@
   .menu__cat canvas {
     width: 96px !important;
     height: 96px !important;
+  }
+}
+
+/* Celular deitado (spec 014): logo e saudação à esquerda, opções em grade de 2 colunas à direita. */
+@media (max-height: 500px) {
+  .menu {
+    min-height: 100dvh;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+  }
+  .menu__col {
+    width: min(100%, 860px);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-2);
+  }
+  .menu__col > * {
+    grid-column: 1;
+  }
+  .menu__col > .menu__list {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    grid-template-columns: repeat(2, auto);
+    column-gap: var(--space-6);
+    row-gap: 0;
+  }
+  .menu__col .logo--lg {
+    font-size: var(--text-d-lg);
+    align-self: end;
+  }
+  .menu__hello {
+    font-size: var(--text-md);
+  }
+  .menu__item {
+    font-size: var(--text-d-sm);
+    min-height: 48px;
+  }
+  .menu__hint {
+    padding-left: 0;
+    align-self: start;
+  }
+  .menu__cat {
+    display: none;
   }
 }
 
@@ -297,6 +407,82 @@
   }
   .play__action {
     width: 100%;
+  }
+}
+
+/* Celular deitado (spec 014): cartas compactas à esquerda, ficha à direita (o texto rola
+   dentro dela) e as ações sempre visíveis embaixo da ficha. */
+@media (max-height: 500px) {
+  .play {
+    height: 100dvh;
+    min-height: 0;
+    max-width: none;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .play__title {
+    font-size: var(--text-d-sm);
+  }
+  .play__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    gap: var(--space-5);
+    min-height: 0;
+    height: 100%;
+  }
+  .play__cards {
+    padding-top: var(--space-2);
+    gap: var(--space-2);
+    align-content: start;
+  }
+  .play__cards .char-card {
+    padding: var(--space-2) var(--space-1) var(--space-3);
+    gap: var(--space-1);
+  }
+  .play__cards .char-card .char-card__stage {
+    height: 72px;
+  }
+  /* Sprite a 2× (inteiro, sem borrar) no lugar de 3×. */
+  .play__cards .char-card__stage canvas {
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .play__cards .char-card__name {
+    font-size: var(--text-d-xs);
+  }
+  .play__cards .char-card__tops {
+    display: none;
+  }
+  .play__side {
+    min-height: 0;
+    align-self: stretch;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  .play__detail {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+  }
+  .play__name {
+    font-size: var(--text-d-sm);
+  }
+  .play__action {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  /* Principal na linha de cima quando há 1 ou 3 ações; 2 ações lado a lado. */
+  .play__action > .btn:first-child:nth-last-child(2),
+  .play__action > .btn:first-child:nth-last-child(4),
+  .play__msg {
+    grid-column: 1 / -1;
+  }
+  .play__action .btn {
+    padding-inline: var(--space-3);
   }
 }
 
@@ -1246,6 +1432,73 @@ body:has(#app[data-route="training"]) {
 .result__who img {
   width: 32px;
   height: 32px;
+}
+
+/* Celular deitado (spec 014): placar e botão à esquerda, gatos à direita, sem rolar. */
+@media (max-height: 500px) {
+  .result {
+    padding: calc(var(--safe-t) + var(--space-2)) calc(var(--safe-r) + var(--space-3)) calc(var(--safe-b) + var(--space-2)) calc(var(--safe-l) + var(--space-3));
+  }
+  .result__card {
+    width: min(100%, 820px);
+    padding: var(--space-3) var(--space-5);
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    grid-template-areas:
+      "dawn  cats"
+      "stars cats"
+      "title cats"
+      "score cats"
+      "back  cats";
+    column-gap: var(--space-6);
+    row-gap: var(--space-2);
+    align-items: center;
+  }
+  .result__dawn {
+    grid-area: dawn;
+  }
+  .result__stars {
+    grid-area: stars;
+    font-size: 36px;
+  }
+  .result__title {
+    grid-area: title;
+  }
+  .result__score {
+    grid-area: score;
+    width: 100%;
+  }
+  .result__cats {
+    grid-area: cats;
+    align-self: center;
+  }
+  .result__card > .btn {
+    grid-area: back;
+    white-space: nowrap;
+    padding-inline: var(--space-3);
+  }
+  .result__score {
+    font-size: var(--text-sm);
+  }
+  .result__cats th,
+  .result__cats td {
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 500px) and (max-width: 760px) {
+  .result__card {
+    grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding-inline: var(--space-3);
+  }
+  .result__who .badge {
+    display: none;
+  }
+  .result__card > .btn {
+    white-space: normal;
+  }
+  .result__who {
+    gap: var(--space-1);
+  }
 }
 
 /* ---------- Banco de sons (dev, spec 011) ---------- */
