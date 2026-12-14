@@ -21,7 +21,15 @@ export interface FirebaseAuthOptions {
   continueUrl: () => string;
   /** Relógio (testes). */
   now?: () => number;
+  /**
+   * Onde guardar a marca "tinha sessão", no mesmo escopo da sessão do Firebase
+   * (localStorage; sessionStorage no dev com sessão por aba). Sem ela, não há aviso de expirada.
+   */
+  marker?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
 }
+
+/** Marca de que havia sessão: se ela sumir sem o jogador Sair, a sessão expirou. */
+const SESSION_MARK = "cow:session";
 
 /**
  * Adaptador Firebase Auth. O Firebase abre sessão mesmo sem o e-mail confirmado:
@@ -42,7 +50,7 @@ export class FirebaseAuthService implements AuthService {
   async init(): Promise<void> {
     // Ouve antes de esperar: se a abertura seguir sem esperar (limite de 8 s),
     // a sessão que chegar depois ainda reaplica as guardas.
-    onAuthStateChanged(this.auth, () => this.emit());
+    onAuthStateChanged(this.auth, (user) => this.onState(user));
     await this.auth.authStateReady();
   }
 
@@ -103,6 +111,7 @@ export class FirebaseAuthService implements AuthService {
       try {
         await this.reserveUsername(user.uid, username);
       } catch (e) {
+        this.unmark();
         await deleteUser(user).catch(() => {});
         throw e;
       }
@@ -127,6 +136,7 @@ export class FirebaseAuthService implements AuthService {
 
   async signOut(): Promise<void> {
     this.signOutReason = null;
+    this.unmark();
     await signOut(this.auth);
     this.emit();
   }
@@ -169,6 +179,7 @@ export class FirebaseAuthService implements AuthService {
     } catch (e) {
       if (isSessionError(e)) {
         this.signOutReason = "expired";
+        this.unmark();
         await signOut(this.auth).catch(() => {});
         this.emit();
       } else {
@@ -190,6 +201,24 @@ export class FirebaseAuthService implements AuthService {
 
   private sendVerification(user: User): Promise<void> {
     return sendEmailVerification(user, { url: this.options.continueUrl() });
+  }
+
+  /**
+   * A sessão sumiu sem Sair (o Firebase descartou um token revogado/conta desativada,
+   * na abertura ou durante o jogo): marca expirada. Sair em outra aba apaga a marca antes.
+   */
+  private onState(user: User | null): void {
+    const marker = this.options.marker;
+    if (user) marker?.setItem(SESSION_MARK, "1");
+    else if (marker?.getItem(SESSION_MARK)) {
+      this.unmark();
+      this.signOutReason = "expired";
+    }
+    this.emit();
+  }
+
+  private unmark(): void {
+    this.options.marker?.removeItem(SESSION_MARK);
   }
 
   private emit(): void {
