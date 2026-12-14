@@ -35,6 +35,6 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 5. Release e testes — `release/015-ajustes`
 
 - [x] 5.1 Merge das branches `feat/015-*` em `release/015-ajustes`
-- [ ] 5.2 `npm test` e `npm run build` sem erros
-- [ ] 5.3 No Chrome: tela cheia ida e volta, os tempos no treino com cada gato, o zumbido, o menu e o modal
+- [x] 5.2 `npm test` e `npm run build` sem erros
+- [x] 5.3 No Chrome: tela cheia ida e volta, os tempos no treino com cada gato, o zumbido, o menu e o modal
 - [ ] 5.4 Marcar os entregáveis no `context.md` e abrir o PR

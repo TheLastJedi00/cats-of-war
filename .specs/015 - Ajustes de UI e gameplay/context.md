@@ -61,7 +61,7 @@ Depende das specs 005 (golpes), 011 (sons), 012 (app) e 014 (celular).
 
 ## Entregáveis
 
-- [ ] Botão Tela cheia que não some no menu
-- [ ] Salto em 1 s e Patada em 0,5 s
-- [ ] Especiais de 10 s, com zumbido e som de fim nos três
-- [ ] Menu em uma coluna com Jogar abrindo Solo, Multiplayer e Treino
+- [x] Botão Tela cheia que não some no menu (com testes; falta conferir num celular)
+- [x] Salto em 1 s e Patada em 0,5 s
+- [x] Especiais de 10 s, com zumbido e som de fim nos três
+- [x] Menu em uma coluna com Jogar abrindo Solo, Multiplayer e Treino
