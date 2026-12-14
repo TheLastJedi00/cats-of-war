@@ -805,6 +805,30 @@ body:has(#app[data-route="training"]) {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+/* Spec 016: celular deitado (915×360, 740×360, 667×375). O modal inteiro cabe na tela. */
+@media (max-height: 500px) {
+  .overlay__panel.picker {
+    padding: var(--space-4) var(--space-5);
+    gap: var(--space-2);
+  }
+  .picker .search__title {
+    font-size: var(--text-d-sm);
+  }
+  .picker .search__status {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+  .picker__cards .char-card {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+  .picker__cards .char-card__stage {
+    height: 68px;
+  }
+  .picker__cards .char-card__name {
+    font-size: var(--text-d-xs);
+  }
+}
 @media (max-width: 640px) {
   .picker__cards .char-card__name {
     font-size: var(--text-d-xs);

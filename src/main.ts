@@ -21,6 +21,7 @@ import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
 import { bindKeyboardFocus } from "./ui/keyboardFocus";
+import { mountFullscreenFab } from "./ui/FullscreenFab";
 import { mountFullscreenInvite } from "./ui/FullscreenInvite";
 import { mountRotateOverlay } from "./ui/RotateOverlay";
 import { mountSkyline } from "./ui/skyline";
@@ -33,6 +34,8 @@ bindInstall();
 mountRotateOverlay();
 // Depois do aviso de girar, o convite para tela cheia (spec 015).
 mountFullscreenInvite();
+// Fora da tela cheia, um botão em destaque em todas as telas (spec 016).
+mountFullscreenFab();
 // Celular deitado: o campo em foco sobe acima do teclado virtual (spec 014).
 bindKeyboardFocus();
 

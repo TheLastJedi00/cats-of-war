@@ -1,7 +1,9 @@
 import { auth } from "../auth";
+import { playSfx } from "../audio/sounds";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
+import { countdownSound, GO_LABEL, idleSolo, soloLabel, soloShouldStart, toggleSoloReady } from "../match/countdown";
 import { CATS, countdownLabel, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
 import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
@@ -13,7 +15,6 @@ import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
 import { Overlay } from "../ui/Overlay";
-import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 import { selectCharacter } from "../game/selection";
 import { CatPicker, RoomPanel } from "./lobbyRoom";
@@ -79,7 +80,6 @@ export const lobbyScreen: Screen = async (root, route) => {
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const sound = SoundToggle();
-  const full = FullscreenToggle();
   const hud = h(
     "div",
     { class: "lobby__hud" },
@@ -91,7 +91,7 @@ export const lobbyScreen: Screen = async (root, route) => {
         h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
         h("p", { class: "lobby__mode" }, "Solo"),
       ),
-    h("div", { class: "lobby__hud-actions" }, ...(full ? [full.el] : []), sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
+    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
@@ -100,16 +100,33 @@ export const lobbyScreen: Screen = async (root, route) => {
   const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
   const readyBtn = Button({ label: "Pronto", onClick: () => void toggleReady() });
   const readyLabel = readyBtn.querySelector(".btn__label")!;
-  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat, readyBtn) : null;
+  // Solo (spec 016): só o Pronto; o gato é o escolhido na tela Solo.
+  const solo = !multi;
+  const actions = joined ? h("div", { class: "lobby__actions" }, changeCat, readyBtn) : solo ? h("div", { class: "lobby__actions" }, readyBtn) : null;
   const countdown = h("div", { class: "countdown", "aria-live": "assertive", hidden: "" },
     h("p", { class: "countdown__title" }, "A partida vai começar"),
     h("p", { class: "countdown__num" }, ""),
   );
   const countdownNum = countdown.querySelector(".countdown__num")!;
-  if (joined) lobby.append(countdown);
+  /** Texto da contagem na tela (null = sem contagem); toca o som quando muda (spec 016). */
+  let shownLabel: string | null = null;
+  function showCountdown(label: string | null): void {
+    const sfx = countdownSound(shownLabel, label);
+    if (sfx) playSfx(sfx);
+    shownLabel = label;
+    countdown.hidden = label === null;
+    if (label !== null) countdownNum.textContent = label;
+  }
+  if (joined || solo) lobby.append(countdown);
 
-  const amReady = () => !!players.find((p) => p.uid === myUid)?.ready;
+  let soloState = idleSolo();
+  const amReady = () => (solo ? soloState.ready : !!players.find((p) => p.uid === myUid)?.ready);
   async function toggleReady(): Promise<void> {
+    if (solo) {
+      soloState = toggleSoloReady(soloState, Date.now());
+      tick();
+      return;
+    }
     if (!joined || !match) return;
     readyBtn.disabled = true;
     try {
@@ -124,16 +141,30 @@ export const lobbyScreen: Screen = async (root, route) => {
   /** Atualiza botões e contagem; o líder escreve as mudanças de estado da sala. */
   let acting = false;
   let leaving = false;
-  function tick(): void {
-    if (!joined || !match || !myUid || !room || leaving) return;
+  function syncReadyBtn(): void {
     const ready = amReady();
     readyLabel.textContent = ready ? "Cancelar Pronto" : "Pronto";
     readyBtn.classList.toggle("btn--primary", !ready);
     readyBtn.classList.toggle("btn--secondary", ready);
+  }
+  /** Praça solo: contagem no relógio do aparelho e, no fim, a noite solo. */
+  function tickSolo(): void {
+    if (leaving) return;
+    syncReadyBtn();
+    showCountdown(soloLabel(soloState, Date.now()));
+    if (soloShouldStart(soloState, Date.now())) {
+      leaving = true;
+      navigate("/match", { solo: "1" });
+    }
+  }
+  function tick(): void {
+    if (solo) return tickSolo();
+    if (!joined || !match || !myUid || !room || leaving) return;
+    syncReadyBtn();
     const starting = room.status === "starting" && room.startsAt !== undefined;
     changeCat.disabled = starting;
-    countdown.hidden = !starting;
-    if (starting) countdownNum.textContent = countdownLabel(room.startsAt!, serverTime());
+    // A sala pode virar "started" antes deste aparelho ver o "Já!": conta como fim, não como cancelar.
+    showCountdown(starting ? countdownLabel(room.startsAt!, serverTime()) : room.status === "started" && shownLabel !== null ? GO_LABEL : null);
 
     const action = nextRoomAction(room, players, myUid, serverTime());
     if (!action || acting) return;
@@ -148,7 +179,7 @@ export const lobbyScreen: Screen = async (root, route) => {
     const run = action === "start" ? match.startCountdown(id) : action === "cancel" ? match.cancelCountdown(id) : match.markStarted(id);
     run.catch(() => {}).finally(() => (acting = false));
   }
-  const ticker = joined ? window.setInterval(tick, 100) : 0;
+  const ticker = joined || solo ? window.setInterval(tick, 100) : 0;
   lobby.append(hud, hint, ...(actions ? [actions] : []));
 
   function openPicker(): void {
@@ -257,7 +288,6 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   return () => {
     sound.destroy();
-    full?.destroy();
     cleanup();
     game.destroy(true);
   };

@@ -25,8 +25,9 @@ import {
   type RoomVisibility,
 } from "./MatchService";
 import { serverNow, trackServerTime } from "./serverTime";
+import { COUNTDOWN_MS } from "../match/countdown";
 
-export const COUNTDOWN_MS = 3000;
+export { COUNTDOWN_MS };
 const QUICK_MATCH_LIMIT = 20;
 const CODE_ATTEMPTS = 6;
 

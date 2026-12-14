@@ -116,6 +116,32 @@ const RECIPES = {
     pulse1: { duty: 0.25, delay: 30, steps: [["B6", 10, 50, "B3", 0]] },
   },
 
+  // ---------- Contagem antes da partida (spec 016) ----------
+  // Bip de "3", "2" e "1": o Lá quadrado clássico do Game Boy, com um eco uma oitava
+  // abaixo e o baixo marcando o tempo. ~0,4 s, para caber no segundo de cada número.
+  countdown_bip: {
+    priority: P.attack,
+    pulse1: { duty: 0.5, steps: [["A5", 13, 6], ["A5", 10, 18, "A5", 0]] },
+    pulse2: { duty: 0.25, delay: 2, vol: 0.5, steps: [["A4", 10, 6], ["A4", 7, 14, "A4", 0]] },
+    wave: { table: "tri", steps: [["A2", 12, 4], ["A2", 8, 10, "A2", 0]] },
+  },
+  // "Já!": a nota sobe a oitava e abre num acorde de Lá maior (Lá–Dó#–Mi) com vibrato,
+  // como a largada de uma corrida de Pokémon. ~1 s.
+  countdown_ja: {
+    priority: P.attack,
+    pulse1: { duty: 0.5, vibrato: { depth: 0.3, rate: 7, delay: 12 }, steps: [["A6", 14, 6], ["A6", 12, 50, "A6", 0]] },
+    pulse2: { duty: 0.25, vol: 0.6, steps: [["A5", 11, 3], ["C#6", 11, 3], ["E6", 11, 50, "E6", 0]] },
+    wave: { table: "tri", steps: [["A3", 13, 6], ["A2", 12, 50, "A2", 0]] },
+    noise: { mode: "short", steps: [[90000, 8, 2], [60000, 5, 8, undefined, 0]] },
+  },
+  // Contagem cancelada: duas notas descendo (Mi → Lá grave), um "ô-ô" murcho. ~0,55 s.
+  countdown_cancel: {
+    priority: P.attack,
+    pulse1: { duty: 0.25, steps: [["E5", 12, 12], [null, 0, 2], ["A4", 11, 18, "F4", 0]] },
+    pulse2: { duty: 0.5, delay: 2, vol: 0.5, steps: [["B4", 9, 12], [null, 0, 2], ["E4", 8, 18, "C4", 0]] },
+    wave: { table: "tri", steps: [["E2", 10, 14], ["A1", 9, 18, "A1", 0]] },
+  },
+
   // ---------- Golpes: Patada e 3ª patada de cada gato ----------
   atk_patada: {
     priority: P.attack,

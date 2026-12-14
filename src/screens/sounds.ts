@@ -5,13 +5,16 @@ import { h } from "../ui/dom";
 
 /** Zumbido e fim dos especiais (spec 015). */
 const isSpecialExtra = (id: SoundId) => id.endsWith("_loop") || id.endsWith("_fim");
+/** Bip, "Já!" e cancelar da contagem antes da partida (spec 016). */
+const isCountdown = (id: SoundId) => id.startsWith("countdown_");
 
 const GROUPS: { title: string; test: (id: SoundId) => boolean }[] = [
   { title: "Golpes dos gatos", test: (id) => id.startsWith("atk_") && !id.startsWith("atk_barata") && !isSpecialExtra(id) },
   { title: "Especiais de 10 s: zumbido e fim", test: isSpecialExtra },
   { title: "Golpes da barata", test: (id) => id.startsWith("atk_barata") },
   { title: "Movimento", test: (id) => ["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
-  { title: "Sala", test: (id) => !id.startsWith("atk_") && !["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
+  { title: "Contagem (spec 016)", test: isCountdown },
+  { title: "Sala", test: (id) => !id.startsWith("atk_") && !isCountdown(id) && !["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
 ];
 
 /**
@@ -40,6 +43,12 @@ export const soundsScreen: Screen = (root) => {
     if (id === "atk_barrigada_carga") for (const ev of ["pointerup", "pointerleave"]) b.addEventListener(ev, () => voice?.stop());
     return b;
   };
+  /** A contagem inteira no ritmo do jogo: 3, 2, 1 (um por segundo) e Já!. */
+  const countdownRun = h("button", { type: "button", class: "btn btn--primary sounds__btn" }, h("b", {}, "contagem inteira"), h("small", {}, "3 s"));
+  countdownRun.addEventListener("click", () => {
+    const seq: SoundId[] = ["countdown_bip", "countdown_bip", "countdown_bip", "countdown_ja"];
+    seq.forEach((id, i) => window.setTimeout(() => playSfx(id, { transpose, cooldownMs: 0 }), i * 1000));
+  });
   root.append(
     h(
       "main",
@@ -54,7 +63,9 @@ export const soundsScreen: Screen = (root) => {
         h("button", { type: "button", class: "btn btn--ghost", onclick: () => shift(1) }, "+"),
         " semitons",
       ),
-      ...GROUPS.map((g) => h("section", {}, h("h2", {}, g.title), h("div", { class: "sounds__grid" }, ...ALL_SOUND_IDS.filter(g.test).map(button)))),
+      ...GROUPS.map((g) =>
+        h("section", {}, h("h2", {}, g.title), h("div", { class: "sounds__grid" }, ...(g.test === isCountdown ? [countdownRun] : []), ...ALL_SOUND_IDS.filter(g.test).map(button))),
+      ),
     ),
   );
 };

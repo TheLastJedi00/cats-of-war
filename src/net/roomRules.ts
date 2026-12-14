@@ -30,8 +30,4 @@ export function nextRoomAction(room: RoomSummary, players: RoomPlayer[], myUid: 
   return room.startsAt !== undefined && now >= room.startsAt ? "markStarted" : null;
 }
 
-/** Texto da contagem: "3", "2", "1" e "Já!" no fim. */
-export function countdownLabel(startsAt: number, now: number): string {
-  const left = startsAt - now;
-  return left <= 0 ? "Já!" : String(Math.ceil(left / 1000));
-}
+export { countdownLabel } from "../match/countdown";
