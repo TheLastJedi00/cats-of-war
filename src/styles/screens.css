@@ -86,6 +86,71 @@
   }
 }
 
+/* Celular deitado (spec 014): logo à esquerda, painel à direita, campos em duas colunas. */
+@media (max-height: 500px) {
+  .auth {
+    min-height: 100dvh;
+    align-items: center;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+  }
+  .auth__col {
+    width: min(100%, 860px);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    align-items: center;
+    column-gap: var(--space-6);
+    row-gap: var(--space-3);
+  }
+  .auth__col > * {
+    grid-column: 1;
+  }
+  .auth__col > .panel {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .auth__col .logo--lg {
+    font-size: var(--text-d-lg);
+    align-self: end;
+  }
+  .auth__lede {
+    margin-top: 0;
+    align-self: start;
+  }
+  .auth .panel {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .auth .panel__title {
+    margin-bottom: var(--space-2);
+  }
+  .auth .tabs__list {
+    margin-bottom: var(--space-3);
+  }
+  .auth .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: start;
+  }
+  .auth .form > :not(.field) {
+    grid-column: 1 / -1;
+  }
+  .auth .field {
+    gap: var(--space-1);
+  }
+  /* Dicas só no campo em foco; erros sempre. */
+  .auth .field:not(:focus-within, .has-error) .field__msg,
+  .auth .field__msg:empty {
+    display: none;
+  }
+  .auth .field__msg {
+    font-size: var(--text-sm);
+    line-height: 1;
+  }
+  .ledge-cats {
+    display: none;
+  }
+}
+
 /* ---------- Menu principal ---------- */
 .menu {
   min-height: 100vh;
