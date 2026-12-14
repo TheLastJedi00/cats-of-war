@@ -50,3 +50,22 @@ describe("preview do link e ícones no index.html (spec 012)", () => {
     for (const src of ["/icons/**", "/favicon.ico", "/og-image.png"]) expect(of(src)["Cache-Control"], src).toBe("public, max-age=86400");
   });
 });
+
+describe("viewport para o celular (spec 014)", () => {
+  const viewport = Object.fromEntries(
+    (meta("name", "viewport") ?? "").split(",").map((p) => p.trim().split("=") as [string, string]),
+  );
+
+  it("usa a tela toda, inclusive atrás do recorte da câmera (as áreas seguras vêm do CSS)", () => {
+    expect(viewport["viewport-fit"]).toBe("cover");
+  });
+
+  it("encolhe a página acima do teclado virtual em vez de cobrir o campo", () => {
+    expect(viewport["interactive-widget"]).toBe("resizes-content");
+  });
+
+  it("não trava o zoom", () => {
+    expect(viewport["user-scalable"]).toBeUndefined();
+    expect(viewport["maximum-scale"]).toBeUndefined();
+  });
+});
