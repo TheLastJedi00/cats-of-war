@@ -4,7 +4,7 @@ Trabalho começado e parado no meio. Ao retomar, apague o item daqui.
 
 ## Spec 004 — APK Android com Capacitor
 
-- **Onde está:** branch local `feat/004-capacitor` (ainda não enviada ao GitHub). A pasta `.specs/004 - APK Android com Capacitor/` só existe nessa branch.
+- **Onde está:** branch `feat/004-capacitor` (também no GitHub). A pasta `.specs/004 - APK Android com Capacitor/` só existe nessa branch.
 - **Feito:** fase 1 (Capacitor 9.2.0, projeto `android/`, `npm run apk` gerando `dist-apk/cats-of-war.apk`, app deitado, `minSdk` 26 = Android 8).
 - **Próximo:** fase 2, **APK de desenvolvimento** (`feat/004-device`): `cats-of-war-dev.apk` usando os emuladores do PC pelo Wi-Fi, para jogar no celular como `gato1` contra `gato2`/`gato3` no PC. Ver `tasks.md` da spec, tarefas 2.1 a 2.6.
 - **Antes de começar a fase 2:**
