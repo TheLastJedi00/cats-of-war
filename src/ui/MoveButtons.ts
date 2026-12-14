@@ -53,6 +53,8 @@ export function MoveButtons(cat: FighterId, source: MoveButtonsSource): { el: HT
         class: `mv mv--${id}`,
         type: "button",
         tabindex: "-1",
+        // Golpes já tocam o próprio som: sem o som de menu (spec 019).
+        "data-sfx": "off",
         "aria-label": `${name} (${key})`,
         title: `${name} · tecla ${key}`,
       },

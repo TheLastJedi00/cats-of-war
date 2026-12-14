@@ -139,7 +139,8 @@ export class SfxEngine {
     return this._muted;
   }
 
-  setMuted(muted: boolean): void {
+  /** `spare`: um som que continua tocando ao pôr o mudo (o "desligar" do Som: Off, spec 019). */
+  setMuted(muted: boolean, spare?: SfxVoice | null): void {
     if (this._muted === muted) return;
     this._muted = muted;
     try {
@@ -147,7 +148,7 @@ export class SfxEngine {
     } catch {
       /* storage indisponível */
     }
-    if (muted) for (const v of [...this.voices]) v.handle.stop();
+    if (muted) for (const v of [...this.voices]) if (v.handle !== spare) v.handle.stop();
     for (const cb of this.listeners) cb(muted);
   }
 
@@ -348,7 +349,7 @@ export class SfxEngine {
 export const sfx = new SfxEngine();
 
 export const isMuted = () => sfx.muted;
-export const setMuted = (muted: boolean) => sfx.setMuted(muted);
+export const setMuted = (muted: boolean, spare?: SfxVoice | null) => sfx.setMuted(muted, spare);
 export const onMuteChange = (cb: (muted: boolean) => void) => sfx.onMuteChange(cb);
 export const unlockAudio = () => sfx.unlock();
 

@@ -108,7 +108,7 @@ export const styleguideScreen: Screen = (root) => {
             const o: ReturnType<typeof Overlay> = Overlay("Exemplo", [
               h("h2", { class: "sg-d16" }, "Buscando partida"),
               Loader(),
-              Button({ label: "Fechar", variant: "secondary", onClick: () => o.close() }),
+              Button({ label: "Fechar", sfx: "back", variant: "secondary", onClick: () => o.close() }),
             ], () => o.close());
           },
         }),

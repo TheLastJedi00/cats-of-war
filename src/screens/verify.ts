@@ -83,6 +83,8 @@ export const verifyScreen: Screen = (root) => {
   const back = Button({
     label: "Usar outra conta",
     variant: "ghost",
+    // Encerra a sessão, como o Sair da conta (spec 019).
+    sfx: "danger",
     onClick: async () => {
       sessionStorage.removeItem(LAST_SENT);
       await service.signOut();

@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GameMenu, type GameMenuOptions } from "./GameMenu";
+import type { GameMenuOptions } from "./GameMenu";
+
+const played: string[] = [];
+vi.mock("./uiSound", async (orig) => ({
+  ...(await orig<typeof import("./uiSound")>()),
+  playUiSound: (id: string) => (played.push(id), null),
+}));
+const { GameMenu } = await import("./GameMenu");
+const { uiSoundFor } = await import("./uiSound");
 
 function setup(extra: Partial<GameMenuOptions> = {}) {
   const onExit = vi.fn();
@@ -15,6 +23,7 @@ const press = (key: string) => document.dispatchEvent(new KeyboardEvent("keydown
 const byText = (t: string) => [...panel()!.querySelectorAll("button")].find((b) => b.textContent === t)!;
 
 afterEach(() => {
+  played.length = 0;
   document.body.innerHTML = "";
 });
 
@@ -130,5 +139,51 @@ describe("GameMenu (spec 018)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     press("Escape");
     expect(panel()).toBeNull();
+  });
+});
+
+describe("GameMenu com som (spec 019)", () => {
+  it("o ☰ toca confirmar quando abre e voltar quando fecha", () => {
+    const { menu } = setup();
+    expect(uiSoundFor(menu.button)).toBe("ui_confirm");
+    menu.open();
+    expect(uiSoundFor(menu.button)).toBe("ui_back");
+    menu.close();
+    expect(uiSoundFor(menu.button)).toBe("ui_confirm");
+    menu.destroy();
+  });
+
+  it("Continuar toca voltar, a saída toca perigo, Som e Tela cheia tocam o próprio som", () => {
+    const { menu } = setup({ hordes: () => undefined });
+    menu.open();
+    expect(uiSoundFor(byText("Continuar"))).toBe("ui_back");
+    expect(uiSoundFor(byText("Hordas"))).toBe("ui_confirm");
+    expect(uiSoundFor(byText("Sair do treino"))).toBe("ui_danger");
+    expect(uiSoundFor(panel()!.querySelector("[aria-pressed]"))).toBeNull();
+    menu.destroy();
+  });
+
+  it("Esc que abre toca confirmar; Esc e toque fora que fecham tocam voltar", () => {
+    const { menu } = setup();
+    press("Escape");
+    expect(played).toEqual(["ui_confirm"]);
+    press("Escape");
+    expect(played).toEqual(["ui_confirm", "ui_back"]);
+    menu.open();
+    played.length = 0;
+    (document.querySelector(".overlay") as HTMLElement).click();
+    expect(played).toEqual(["ui_back"]);
+    menu.destroy();
+  });
+
+  it("fechar pelo ☰, por Continuar ou por destroy() não toca de novo (o ouvinte global já tocou)", () => {
+    const { menu } = setup();
+    menu.open();
+    menu.button.click();
+    menu.open();
+    byText("Continuar").click();
+    menu.open();
+    menu.destroy();
+    expect(played).toEqual([]);
   });
 });

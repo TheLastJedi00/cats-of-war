@@ -1,8 +1,9 @@
 import { Button } from "./Button";
 import { h } from "./dom";
-import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreen } from "./fullscreen";
+import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "./fullscreen";
 import { Overlay, type OverlayHandle } from "./Overlay";
 import { SoundToggle } from "./SoundToggle";
+import { playToggleSound, playUiSound } from "./uiSound";
 
 export interface GameMenuOptions {
   /** Texto da saída da tela: "Sair da partida", "Sair do treino"… */
@@ -36,8 +37,13 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
   button.classList.add("hud-menu");
   button.setAttribute("aria-label", "Menu");
   button.setAttribute("aria-haspopup", "dialog");
-  button.setAttribute("aria-expanded", "false");
   button.prepend(h("span", { class: "icon icon--menu", "aria-hidden": "true" }));
+  // Spec 019: o ☰ toca confirmar quando abre e voltar quando fecha.
+  const setOpen = (on: boolean) => {
+    button.setAttribute("aria-expanded", String(on));
+    button.dataset.sfx = on ? "back" : "confirm";
+  };
+  setOpen(false);
 
   let overlay: OverlayHandle | null = null;
   let teardown: (() => void) | null = null;
@@ -47,12 +53,12 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     const sound = SoundToggle();
     sound.el.classList.add("btn--block");
 
-    const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, onClick: () => void toggleFullscreen() });
+    const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });
     const fullLabel = full.querySelector(".btn__label")!;
     const syncFull = () => (fullLabel.textContent = fullscreenLabel(isFullscreen()));
     document.addEventListener("fullscreenchange", syncFull);
 
-    const items: HTMLElement[] = [Button({ label: "Continuar", block: true, onClick: () => close() })];
+    const items: HTMLElement[] = [Button({ label: "Continuar", block: true, sfx: "back", onClick: () => close() })];
     if (o.hordes) {
       const go = o.hordes;
       items.push(Button({ label: "Hordas", variant: "secondary", block: true, onClick: () => (close(), go()) }));
@@ -61,7 +67,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     // Só onde a tela cheia é oferecida (celular no navegador); fora dele o item nem entra.
     if (fullscreenOffered()) items.push(full);
 
-    const exit = Button({ label: o.exitLabel, variant: "secondary", block: true, onClick: () => (close(), o.onExit()) });
+    const exit = Button({ label: o.exitLabel, variant: "secondary", block: true, sfx: "danger", onClick: () => (close(), o.onExit()) });
     exit.classList.add("game-menu__exit");
 
     overlay = Overlay("Menu", [
@@ -73,7 +79,9 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     overlay.panel.classList.add("game-menu");
     const backdrop = overlay.el;
     const onBackdrop = (e: MouseEvent) => {
-      if (e.target === backdrop) close();
+      if (e.target !== backdrop) return;
+      playUiSound("ui_back");
+      close();
     };
     backdrop.addEventListener("click", onBackdrop);
     teardown = () => {
@@ -81,7 +89,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
       document.removeEventListener("fullscreenchange", syncFull);
       backdrop.removeEventListener("click", onBackdrop);
     };
-    button.setAttribute("aria-expanded", "true");
+    setOpen(true);
     o.onOpen?.();
   }
 
@@ -91,7 +99,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     teardown = null;
     overlay.close();
     overlay = null;
-    button.setAttribute("aria-expanded", "false");
+    setOpen(false);
     o.onClose?.();
   }
 
@@ -100,9 +108,11 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     if (overlay) {
       e.preventDefault();
+      playUiSound("ui_back");
       close();
     } else if (!button.hidden && button.isConnected && !document.querySelector(".overlay")) {
       e.preventDefault();
+      playUiSound("ui_confirm");
       open();
     }
   };

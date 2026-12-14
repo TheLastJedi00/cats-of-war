@@ -46,7 +46,7 @@ export const lobbyScreen: Screen = async (root, route) => {
           Panel(
             { class: "lobby__error", title: "Não deu para entrar na sala" },
             Alert("error", message),
-            Button({ label: "Escolher outra partida", block: true, onClick: () => navigate("/play", { mode: "multi" }) }),
+            Button({ label: "Escolher outra partida", sfx: "back", block: true, onClick: () => navigate("/play", { mode: "multi" }) }),
           ),
         ),
       );
@@ -239,8 +239,8 @@ export const lobbyScreen: Screen = async (root, route) => {
         Panel(
           { class: "lobby__error", title: "Você saiu da sala" },
           h("p", {}, "A conexão caiu e sua vaga foi liberada."),
-          Button({ label: "Voltar para a sala", block: true, onClick: () => location.reload() }),
-          Button({ label: "Ir para o menu", variant: "ghost", block: true, onClick: exit }),
+          Button({ label: "Voltar para a sala", sfx: "back", block: true, onClick: () => location.reload() }),
+          Button({ label: "Ir para o menu", sfx: "back", variant: "ghost", block: true, onClick: exit }),
         ),
       ),
     );

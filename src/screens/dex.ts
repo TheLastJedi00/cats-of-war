@@ -17,7 +17,7 @@ export function DexTop(title: string, back: string, extra?: Node): { el: HTMLEle
   const el = h(
     "header",
     { class: "dex__top" },
-    Button({ label: "Voltar", variant: "ghost", onClick: () => navigate(back) }),
+    Button({ label: "Voltar", sfx: "back", variant: "ghost", onClick: () => navigate(back) }),
     h("h1", { class: "dex__title" }, title),
     extra ?? h("span"),
   );

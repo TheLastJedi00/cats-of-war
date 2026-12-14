@@ -116,7 +116,7 @@ export const playScreen: Screen = (root, route) => {
     const title = h("h2", { class: "search__title" }, "Buscando partida");
     const status = h("p", { class: "search__status", role: "status" }, `Procurando uma sala com vaga para ${current.name}.`);
     const loader = Loader("Buscando partida");
-    const cancel = Button({ label: "Cancelar", variant: "secondary", onClick: () => close() });
+    const cancel = Button({ label: "Cancelar", sfx: "back", variant: "secondary", onClick: () => close() });
 
     const overlay = Overlay("Buscando partida", [title, loader, clock, status, cancel], () => close());
     const startedAt = Date.now();
@@ -170,7 +170,7 @@ export const playScreen: Screen = (root, route) => {
     field.el.classList.add("field--code");
     const msg = h("div", { class: "form__msg", "aria-live": "polite" });
     const submit = Button({ label: `Entrar com ${current.name}`, type: "submit", block: true });
-    const cancel = Button({ label: "Cancelar", variant: "ghost", onClick: () => close() });
+    const cancel = Button({ label: "Cancelar", sfx: "back", variant: "ghost", onClick: () => close() });
     const form = h("form", { class: "form join-code" }, field.el, msg, submit, cancel);
 
     async function join(character: CatId): Promise<void> {
@@ -246,7 +246,7 @@ export const playScreen: Screen = (root, route) => {
       h(
         "header",
         { class: "play__top" },
-        Button({ label: "Voltar", variant: "ghost", onClick: () => navigate("/menu") }),
+        Button({ label: "Voltar", sfx: "back", variant: "ghost", onClick: () => navigate("/menu") }),
         h("h1", { class: "play__title" }, "Escolha seu gato"),
         h("span", { class: "play__mode" }, { solo: "Solo", multi: "Multiplayer", training: "Treino" }[mode]),
       ),

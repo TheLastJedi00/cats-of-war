@@ -22,7 +22,7 @@ export function LogoutButton(p: { onConfirm: () => void | Promise<void> }): HTML
         void Promise.resolve(p.onConfirm()).catch(() => undefined).finally(close);
       },
     });
-    const cancel = Button({ label: "Cancelar", variant: "ghost", block: true, onClick: () => close() });
+    const cancel = Button({ label: "Cancelar", sfx: "back", variant: "ghost", block: true, onClick: () => close() });
     const overlay = Overlay(
       "Sair da conta",
       [
