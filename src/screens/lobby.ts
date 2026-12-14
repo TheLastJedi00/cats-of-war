@@ -4,7 +4,7 @@ import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
 import { countdownSound, GO_LABEL, idleSolo, soloLabel, soloShouldStart, toggleSoloReady } from "../match/countdown";
-import { CATS, countdownLabel, type CatId, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
+import { CATS, countdownLabel, type CatId, isCat, match, nextRoomAction, pickingLabel, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomMember, type RoomPlayer, type RoomSummary } from "../net";
 import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -102,6 +102,8 @@ export const lobbyScreen: Screen = async (root, route) => {
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
+  /** Spec 022: todos na sala, inclusive quem ainda escolhe o gato. */
+  let members: RoomMember[] = [];
 
   // ---------- Ações da sala ----------
   const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
@@ -150,7 +152,10 @@ export const lobbyScreen: Screen = async (root, route) => {
   let leaving = false;
   function syncReadyBtn(): void {
     const ready = amReady();
-    readyLabel.textContent = ready ? "Cancelar Pronto" : "Pronto";
+    // Pronto e alguém ainda escolhendo o gato: a contagem espera por ele (spec 022).
+    const waiting = !solo && ready ? pickingLabel(members) : null;
+    readyLabel.textContent = waiting ?? (ready ? "Cancelar Pronto" : "Pronto");
+    readyBtn.title = ready ? "Cancelar Pronto" : "";
     readyBtn.classList.toggle("btn--primary", !ready);
     readyBtn.classList.toggle("btn--secondary", ready);
   }
@@ -224,12 +229,17 @@ export const lobbyScreen: Screen = async (root, route) => {
   // Estado da sala alimenta o painel.
   channel?.onRoom((r) => {
     room = r;
-    roomPanel?.update(room, players);
+    roomPanel?.update(room, players, members);
     tick();
   });
   channel?.onPlayers((ps) => {
     players = ps;
-    roomPanel?.update(room, players);
+    roomPanel?.update(room, players, members);
+    tick();
+  });
+  channel?.onMembers((ms) => {
+    members = ms;
+    roomPanel?.update(room, players, members);
     tick();
   });
 
