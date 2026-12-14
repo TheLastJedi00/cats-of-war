@@ -2,6 +2,7 @@ import { install } from "../app/install";
 import { auth } from "../auth";
 import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
+import { clearPresence, friends } from "../social";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "../ui/fullscreen";
@@ -10,6 +11,7 @@ import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { playToggleSound } from "../ui/uiSound";
 import { Logo } from "./layout";
+import { watchPendingCount } from "./friends";
 
 interface Item {
   label: string;
@@ -26,6 +28,8 @@ export const menuScreen: Screen = (root) => {
     // Spec 015: um item só, que abre Solo, Multiplayer e Treino num modal.
     { label: "Jogar", hint: "Solo, Multiplayer ou Treino.", action: () => openPlay() },
     { label: "Dex", hint: "Fichas dos gatos e dos mobs hostis.", action: () => navigate("/dex") },
+    // Spec 022: amigos pelo nickname e convites para a sala.
+    { label: "Amigos", hint: "Adicione amigos e convide para a sua sala.", action: () => navigate("/friends") },
     // Spec 014: só no navegador de toque que deixa (Chrome no Android), fora do app instalado.
     { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreenWithSound(playToggleSound) },
     // Spec 021: Instalar app, Música, Efeitos sonoros e Sair da conta ficam num modal.
@@ -76,6 +80,7 @@ export const menuScreen: Screen = (root) => {
     const options = OptionsMenu({
       install,
       onSignOut: async () => {
+        await clearPresence();
         await service.signOut();
         navigate("/login");
       },
@@ -85,7 +90,7 @@ export const menuScreen: Screen = (root) => {
 
   const hint = h("p", { class: "menu__hint", "aria-live": "polite" });
   const buttons = items.map((it, i) => {
-    const b = h("button", { class: "menu__item", type: "button" }, it.label);
+    const b = h("button", { class: "menu__item", type: "button" }, h("span", { class: "menu__label" }, it.label));
     b.addEventListener("click", () => void it.action());
     b.addEventListener("focus", () => focus(i));
     b.addEventListener("mouseenter", () => b.focus());
@@ -114,9 +119,19 @@ export const menuScreen: Screen = (root) => {
   buttons[FULL].hidden = !fullscreenOffered();
   // Tela cheia toca ligar/desligar ela mesma (spec 019).
   buttons[FULL].dataset.sfx = "off";
-  const syncFull = () => (buttons[FULL].textContent = fullscreenLabel(isFullscreen()));
+  const syncFull = () => (buttons[FULL].querySelector(".menu__label")!.textContent = fullscreenLabel(isFullscreen()));
   syncFull();
   document.addEventListener("fullscreenchange", syncFull);
+
+  // Contador do Amigos: pedidos recebidos + convites válidos (spec 022).
+  const FRIENDS = items.findIndex((it) => it.label === "Amigos");
+  const counter = h("span", { class: "menu__count", hidden: "" });
+  buttons[FRIENDS].append(counter);
+  const offCount = friends ? watchPendingCount(friends, (n) => {
+    counter.hidden = n === 0;
+    counter.textContent = String(n);
+    buttons[FRIENDS].setAttribute("aria-label", n ? `Amigos, ${n} pendente${n > 1 ? "s" : ""}` : "Amigos");
+  }) : () => {};
 
   const sprite = SpriteAnimator(cat.id, "sit", 5);
 
@@ -138,6 +153,7 @@ export const menuScreen: Screen = (root) => {
   focus(0);
   queueMicrotask(() => buttons[0].focus());
   return () => {
+    offCount();
     cleanups.forEach((c) => c());
     document.removeEventListener("fullscreenchange", syncFull);
     sprite.destroy();

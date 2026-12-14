@@ -40,7 +40,7 @@ export function presenceFor(path: string, params: URLSearchParams): PresenceStat
  * Mantém a presença do jogador logado: muda com a rota e é gravada de novo a cada reconexão
  * (o `onDisconnect` vale para uma conexão só). Devolve a função que desliga.
  */
-export function trackPresence(db: Database, uid: string, current: () => PresenceState): () => void {
+export function trackPresence(db: Database, uid: string, current: () => PresenceState): () => Promise<void> {
   let last: PresenceState | null = null;
   let connected = false;
   const write = (force = false) => {
@@ -55,9 +55,9 @@ export function trackPresence(db: Database, uid: string, current: () => Presence
   });
   const onRoute = () => write();
   window.addEventListener("hashchange", onRoute);
-  return () => {
+  return async () => {
     offConn();
     window.removeEventListener("hashchange", onRoute);
-    if (connected) void setPresence(db, uid, "offline").catch(() => {});
+    if (connected) await setPresence(db, uid, "offline").catch(() => {});
   };
 }
