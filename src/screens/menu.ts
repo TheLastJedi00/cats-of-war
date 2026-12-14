@@ -63,7 +63,7 @@ export const menuScreen: Screen = (root) => {
             return b;
           }),
         ),
-        Button({ label: "Cancelar", variant: "ghost", block: true, onClick: close }),
+        Button({ label: "Cancelar", sfx: "back", variant: "ghost", block: true, onClick: close }),
       ],
       close,
     );
@@ -92,7 +92,7 @@ export const menuScreen: Screen = (root) => {
           h("li", {}, "Escolha ", h("b", {}, "Adicionar à Tela de Início"), " e toque em ", h("b", {}, "Adicionar"), "."),
         ),
         h("p", { class: "install-guide__note" }, "O Cats of War abre em tela cheia, como um app."),
-        Button({ label: "Entendi", block: true, onClick: close }),
+        Button({ label: "Entendi", sfx: "back", block: true, onClick: close }),
       ],
       close,
     );
