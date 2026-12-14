@@ -86,12 +86,14 @@ describe("GameMenu (spec 018)", () => {
     menu.destroy();
   });
 
-  it("mostra Continuar, Som e, por último, a saída da tela", () => {
+  it("mostra Continuar, Música, Efeitos sonoros e, por último, a saída da tela (spec 021)", () => {
     const { menu } = setup();
     menu.open();
     const l = labels();
     expect(l[0]).toBe("Continuar");
-    expect(l.some((t) => t?.startsWith("Som:"))).toBe(true);
+    expect(l[1]).toBe("Música: On");
+    expect(l[2]).toBe("Efeitos sonoros: On");
+    expect(l.some((t) => t?.startsWith("Som:"))).toBe(false);
     expect(l.at(-1)).toBe("Sair do treino");
     expect(l).not.toContain("Hordas");
     menu.destroy();
@@ -107,11 +109,15 @@ describe("GameMenu (spec 018)", () => {
     menu.destroy();
   });
 
-  it("trocar o som não fecha o menu", () => {
+  it("trocar a música ou os efeitos não fecha o menu", () => {
     const { menu } = setup();
     menu.open();
-    [...panel()!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Som:"))!.click();
-    expect(menu.isOpen()).toBe(true);
+    for (const name of ["Música:", "Efeitos sonoros:"]) {
+      const b = [...panel()!.querySelectorAll("button")].find((x) => x.textContent?.startsWith(name))!;
+      b.click();
+      expect(menu.isOpen()).toBe(true);
+      b.click(); // volta ao estado de antes, para os outros testes
+    }
     menu.destroy();
   });
 
@@ -153,13 +159,15 @@ describe("GameMenu com som (spec 019)", () => {
     menu.destroy();
   });
 
-  it("Continuar toca voltar, a saída toca perigo, Som e Tela cheia tocam o próprio som", () => {
+  it("Continuar toca voltar, a saída toca perigo, Música, Efeitos e Tela cheia tocam o próprio som", () => {
     const { menu } = setup({ hordes: () => undefined });
     menu.open();
     expect(uiSoundFor(byText("Continuar"))).toBe("ui_back");
     expect(uiSoundFor(byText("Hordas"))).toBe("ui_confirm");
     expect(uiSoundFor(byText("Sair do treino"))).toBe("ui_danger");
-    expect(uiSoundFor(panel()!.querySelector("[aria-pressed]"))).toBeNull();
+    const toggles = [...panel()!.querySelectorAll("[aria-pressed]")];
+    expect(toggles).toHaveLength(2);
+    toggles.forEach((t) => expect(uiSoundFor(t)).toBeNull());
     menu.destroy();
   });
 
