@@ -1,7 +1,9 @@
 import { auth } from "../auth";
+import { playSfx } from "../audio/sounds";
 import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
+import { countdownSound, GO_LABEL } from "../match/countdown";
 import { CATS, countdownLabel, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
 import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
@@ -106,6 +108,15 @@ export const lobbyScreen: Screen = async (root, route) => {
     h("p", { class: "countdown__num" }, ""),
   );
   const countdownNum = countdown.querySelector(".countdown__num")!;
+  /** Texto da contagem na tela (null = sem contagem); toca o som quando muda (spec 016). */
+  let shownLabel: string | null = null;
+  function showCountdown(label: string | null): void {
+    const sfx = countdownSound(shownLabel, label);
+    if (sfx) playSfx(sfx);
+    shownLabel = label;
+    countdown.hidden = label === null;
+    if (label !== null) countdownNum.textContent = label;
+  }
   if (joined) lobby.append(countdown);
 
   const amReady = () => !!players.find((p) => p.uid === myUid)?.ready;
@@ -132,8 +143,8 @@ export const lobbyScreen: Screen = async (root, route) => {
     readyBtn.classList.toggle("btn--secondary", ready);
     const starting = room.status === "starting" && room.startsAt !== undefined;
     changeCat.disabled = starting;
-    countdown.hidden = !starting;
-    if (starting) countdownNum.textContent = countdownLabel(room.startsAt!, serverTime());
+    // A sala pode virar "started" antes deste aparelho ver o "Já!": conta como fim, não como cancelar.
+    showCountdown(starting ? countdownLabel(room.startsAt!, serverTime()) : room.status === "started" && shownLabel !== null ? GO_LABEL : null);
 
     const action = nextRoomAction(room, players, myUid, serverTime());
     if (!action || acting) return;

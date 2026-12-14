@@ -13,7 +13,7 @@ Uma branch `feat/016-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [ ] 1.1 Testes: helper que diz qual som tocar quando o número da contagem muda (bip em 3, 2, 1; "Já!" no fim; cancelar quando a contagem some antes do fim; sem repetir no mesmo número)
 - [ ] 1.2 Partituras novas em `sounds.ts` (bip, "Já!" e cancelar), estilo Game Boy, com teste de duração
-- [ ] 1.3 Os novos sons no banco de sons (`/sounds`), grupo Sala
+- [ ] 1.3 Os novos sons no banco de sons (`/sounds`), grupo Contagem com a contagem inteira no ritmo
 - [ ] 1.4 Lobby multi toca os sons pela contagem (`tick` do `lobby.ts`)
 
 ## 2. Solo com Pronto — `feat/016-solo-pronto`
