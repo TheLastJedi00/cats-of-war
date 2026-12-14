@@ -7,9 +7,12 @@ import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
+import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 
 export const trainingScreen: Screen = async (root) => {
@@ -19,7 +22,8 @@ export const trainingScreen: Screen = async (root) => {
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Carregando o campo de treino"), h("p", {}, "Montando os arranhadores"));
-  const main = h("main", { class: "lobby training" }, stage, loading);
+  const joy = Joystick();
+  const main = h("main", { class: "lobby training" }, stage, joy.el, loading);
   root.append(main);
 
   // ---------- HUD ----------
@@ -58,9 +62,22 @@ export const trainingScreen: Screen = async (root) => {
   newRound.title = "Arruma a sala: copos de volta, cadeiras em pé, jarro e TV inteiros.";
   let messKey = "-";
 
+  // Celular deitado (spec 014): o painel vira gaveta. Fechada, mostra só HP e Energia;
+  // o botão abre as ferramentas do treino por cima do jogo. No computador o botão não aparece.
+  const drawer = Button({ label: "Painel", variant: "secondary", onClick: () => setDrawer(!panel.classList.contains("is-open")) });
+  drawer.classList.add("training__drawer");
+  drawer.setAttribute("aria-expanded", "false");
+  drawer.setAttribute("aria-controls", "training-panel");
+  const setDrawer = (open: boolean) => {
+    panel.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-expanded", String(open));
+    drawer.querySelector(".btn__label")!.textContent = open ? "Fechar" : "Painel";
+  };
+
   const panel = h(
     "div",
-    { class: "lobby__who panel training__panel" },
+    { class: "lobby__who panel training__panel", id: "training-panel" },
+    drawer,
     h("p", { class: "lobby__player" }, playerName),
     h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
     ...status.els,
@@ -71,13 +88,14 @@ export const trainingScreen: Screen = async (root) => {
     newRound,
   );
   const sound = SoundToggle();
+  const full = FullscreenToggle();
   const hud = h(
     "div",
     { class: "lobby__hud" },
     panel,
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
+    h("div", { class: "lobby__hud-actions" }, ...(full ? [full.el] : []), sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
   );
-  const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta · Esc sai");
+  const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("training", isTouchScreen()));
   main.append(hud, logEl, hint);
 
   const logLines: string[] = [];
@@ -98,6 +116,8 @@ export const trainingScreen: Screen = async (root) => {
   const [{ default: Phaser }, { TrainingScene }] = await Promise.all([import("phaser"), import("../game/TrainingScene")]);
   const cleanup = () => {
     sound.destroy();
+    full?.destroy();
+    joy.destroy();
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);

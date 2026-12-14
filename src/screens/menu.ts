@@ -4,6 +4,7 @@ import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreen } from "../ui/fullscreen";
 import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { Logo } from "./layout";
@@ -26,6 +27,8 @@ export const menuScreen: Screen = (root) => {
     { label: "Dex", hint: "Fichas dos gatos e dos mobs hostis.", action: () => navigate("/dex") },
     // Spec 012: só aparece quando dá para instalar (pedido nativo ou passo a passo do iOS).
     { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
+    // Spec 014: só no navegador de toque que deixa (Chrome no Android), fora do app instalado.
+    { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreen() },
     {
       label: "Sair",
       hint: "Encerra a sessão neste navegador.",
@@ -90,6 +93,11 @@ export const menuScreen: Screen = (root) => {
     e.preventDefault();
     shown[(i + d + shown.length) % shown.length].focus();
   });
+  const FULL = items.length - 2;
+  buttons[FULL].hidden = !fullscreenOffered();
+  const syncFull = () => (buttons[FULL].textContent = fullscreenLabel(isFullscreen()));
+  syncFull();
+  document.addEventListener("fullscreenchange", syncFull);
   const showInstall = () => (buttons[INSTALL].hidden = (install?.state ?? "hidden") === "hidden");
   showInstall();
   const offInstall = install?.onChange(showInstall);
@@ -115,6 +123,7 @@ export const menuScreen: Screen = (root) => {
   queueMicrotask(() => buttons[0].focus());
   return () => {
     offInstall?.();
+    document.removeEventListener("fullscreenchange", syncFull);
     sprite.destroy();
   };
 };

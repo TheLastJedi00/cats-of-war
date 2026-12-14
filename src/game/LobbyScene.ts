@@ -4,6 +4,7 @@ import { CATS, type CatId } from "../net/MatchService";
 import { PositionSender } from "../net/positionSender";
 import type { RoomChannel, RoomPlayer } from "../net/RoomChannel";
 import { CAT_SPAWNS, ROOM_H, ROOM_W } from "../data/house";
+import { mergeKeys, stick } from "./joystick";
 import { speedFor, velocityFor } from "./movement";
 import { CatRoom } from "./catRoom";
 import { HouseMap } from "./HouseMap";
@@ -94,12 +95,14 @@ export class LobbyScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const now = performance.now() / 1000;
     const k = this.keys;
-    const keys = {
+    const typed = {
       up: k.up.isDown || k.w.isDown,
       down: k.down.isDown || k.s.isDown,
       left: k.left.isDown || k.a.isDown,
       right: k.right.isDown || k.d.isDown,
     };
+    // Teclado e joystick de toque somam (spec 014).
+    const keys = mergeKeys(typed, stick.keys);
     const want = velocityFor(keys, speedFor(this.player.char.stats.agilidade));
     const { vx, vy } = this.room.velocity(want.vx, want.vy, delta / 1000, now);
     this.player.update(delta, vx, vy);

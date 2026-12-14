@@ -12,8 +12,11 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CatStatus } from "../ui/CatStatus";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
+import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
@@ -31,7 +34,8 @@ export const matchScreen: Screen = async (root, route) => {
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Anoitecendo"), h("p", {}, "Apagando as luzes da sala"));
-  const main = h("main", { class: "lobby training night" }, stage, loading);
+  const joy = Joystick();
+  const main = h("main", { class: "lobby training night" }, stage, joy.el, loading);
   root.append(main);
 
   const fail = (text: string) => {
@@ -86,7 +90,7 @@ export const matchScreen: Screen = async (root, route) => {
   const panel = h("div", { class: "lobby__who panel training__panel" }, h("p", { class: "lobby__player" }, playerName), h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)), ...status.els);
   const night = MatchHudView();
   const logEl = h("p", { class: "training__log", "aria-live": "polite" });
-  const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta");
+  const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("match", isTouchScreen()));
 
   let scene: MatchScene | null = null;
   let leaving = false;
@@ -98,13 +102,23 @@ export const matchScreen: Screen = async (root, route) => {
     navigate("/menu");
   };
   const sound = SoundToggle();
+  const full = FullscreenToggle();
+  // Tela baixa (spec 014): as hordas ficam atrás de um botão; no computador o botão não aparece.
+  const hordesBtn = Button({ label: "Hordas", variant: "secondary", onClick: () => setHordes(hordesBtn.getAttribute("aria-expanded") !== "true") });
+  hordesBtn.classList.add("night__hordes-toggle");
+  hordesBtn.setAttribute("aria-expanded", "false");
+  hordesBtn.setAttribute("aria-controls", "night-hordes");
+  const setHordes = (open: boolean) => {
+    hordesBtn.setAttribute("aria-expanded", String(open));
+    night.setHordesOpen(open);
+  };
   // Música de batalha (spec 013): já baixa durante o Anoitecendo e toca só na noite.
   const music = new BattleMusic({ src: battleMusicUrl });
   const hud = h(
     "div",
     { class: "lobby__hud" },
     panel,
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
+    h("div", { class: "lobby__hud-actions" }, hordesBtn, ...(full ? [full.el] : []), sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
   );
   main.append(hud, ...night.els, logEl, hint);
 
@@ -128,6 +142,8 @@ export const matchScreen: Screen = async (root, route) => {
   let raf = 0;
   const cleanup = () => {
     sound.destroy();
+    full?.destroy();
+    joy.destroy();
     music.destroy();
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
