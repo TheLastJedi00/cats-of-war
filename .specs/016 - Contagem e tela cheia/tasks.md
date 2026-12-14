@@ -39,4 +39,4 @@ Uma branch `feat/016-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 5.1 Merge das branches `feat/016-*` em `release/016-contagem`
 - [x] 5.2 `npm test` e `npm run build` sem erros
 - [x] 5.3 No Chrome: multi com duas abas (bip ×3, "Já!" e partida; cancelar no meio), solo do Iniciar até a noite, Trocar gato nos três tamanhos, botão Tela cheia em menu, Jogar, Dex, praça, treino e partida (667, 740 e 915 px). A tela cheia de verdade não liga na janela do teste (o Chrome responde "not granted"); o esconder e voltar foi conferido simulando o evento. Falta conferir num celular
-- [x] 5.4 Marcar os entregáveis no `context.md` e abrir o PR
+- [x] 5.4 Marcar os entregáveis no `context.md` e abrir o PR (#18)
