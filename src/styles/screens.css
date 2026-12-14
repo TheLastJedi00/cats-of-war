@@ -44,6 +44,8 @@
   display: flex;
   align-items: center;
   padding: var(--space-6) clamp(var(--space-4), 8vw, 128px) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(clamp(var(--space-4), 8vw, 128px), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(clamp(var(--space-4), 8vw, 128px), calc(var(--safe-r) + var(--space-4)));
 }
 .auth__col {
   width: min(100%, 440px);
@@ -90,6 +92,8 @@
   display: flex;
   align-items: center;
   padding: var(--space-6) clamp(var(--space-4), 8vw, 128px) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(clamp(var(--space-4), 8vw, 128px), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(clamp(var(--space-4), 8vw, 128px), calc(var(--safe-r) + var(--space-4)));
 }
 .menu__col {
   display: grid;
@@ -174,6 +178,8 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(var(--space-6), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(var(--space-6), calc(var(--safe-r) + var(--space-4)));
   display: grid;
   align-content: start;
   gap: var(--space-8);
@@ -445,13 +451,13 @@ body:has(#app[data-route="training"]) {
 .lobby__actions {
   position: absolute;
   left: 50%;
-  bottom: var(--space-6);
+  bottom: calc(var(--safe-b) + var(--space-6));
   transform: translateX(-50%);
   display: flex;
   gap: var(--space-3);
 }
 .lobby:has(.lobby__actions) .lobby__hint {
-  bottom: calc(var(--space-6) + 72px);
+  bottom: calc(var(--safe-b) + var(--space-6) + 72px);
 }
 
 /* Trocar gato */
@@ -500,9 +506,9 @@ body:has(#app[data-route="training"]) {
 }
 .lobby__hud {
   position: absolute;
-  top: var(--space-4);
-  left: var(--space-4);
-  right: var(--space-4);
+  top: var(--edge-t);
+  left: var(--edge-l);
+  right: var(--edge-r);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -541,7 +547,7 @@ body:has(#app[data-route="training"]) {
 .lobby__hint {
   position: absolute;
   left: 50%;
-  bottom: var(--space-6);
+  bottom: calc(var(--safe-b) + var(--space-6));
   transform: translateX(-50%);
   padding: var(--space-2) var(--space-4);
   background: rgb(11 10 20 / 0.85);
@@ -597,6 +603,8 @@ body:has(#app[data-route="training"]) {
   align-content: center;
   gap: var(--space-8);
   padding: var(--space-6) var(--space-4) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(var(--space-4), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(var(--space-4), calc(var(--safe-r) + var(--space-4)));
 }
 .match__card {
   width: min(100%, 640px);
@@ -744,8 +752,8 @@ body:has(#app[data-route="training"]) {
 }
 .training__log {
   position: absolute;
-  left: var(--space-4);
-  bottom: var(--space-4);
+  left: var(--edge-l);
+  bottom: var(--edge-b);
   max-width: min(46ch, calc(100% - 300px));
   display: grid;
   gap: 2px;
@@ -766,14 +774,14 @@ body:has(#app[data-route="training"]) {
 }
 .training .lobby__hint {
   bottom: auto;
-  top: var(--space-4);
+  top: var(--edge-t);
 }
 
 /* Botões dos golpes, no canto inferior direito (estilo Unite) */
 .moves {
   position: absolute;
-  right: var(--space-6);
-  bottom: var(--space-6);
+  right: calc(var(--safe-r) + var(--space-6));
+  bottom: calc(var(--safe-b) + var(--space-6));
   width: 280px;
   height: 200px;
   touch-action: none;
@@ -967,7 +975,7 @@ body:has(#app[data-route="training"]) {
 }
 .night__top {
   position: absolute;
-  top: var(--space-4);
+  top: var(--edge-t);
   left: 50%;
   transform: translateX(-50%);
   display: flex;

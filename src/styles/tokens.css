@@ -46,6 +46,30 @@
   --px: 4px;
 
   --frame: var(--color-line);
+
+  /* Áreas seguras (spec 014): recorte da câmera e barra de gestos do celular; zero no computador.
+     Deitado, o recorte fica numa lateral, por isso esquerda e direita são separadas. */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  /* Distância do HUD até a borda da tela, já somando a área segura. */
+  --hud-gap: var(--space-4);
+  --edge-t: calc(var(--safe-t) + var(--hud-gap));
+  --edge-r: calc(var(--safe-r) + var(--hud-gap));
+  --edge-b: calc(var(--safe-b) + var(--hud-gap));
+  --edge-l: calc(var(--safe-l) + var(--hud-gap));
+}
+
+/* Duas condições de layout (spec 014), sempre com estas media queries:
+   - tela baixa (celular deitado, < 500 px de altura): @media (max-height: 500px)
+     muda o arranjo das telas para caber sem rolar;
+   - toque: @media (pointer: coarse) mostra joystick, alvos maiores e dicas de toque.
+   A largura sozinha não basta: deitado, o celular é largo como um notebook. */
+@media (max-height: 500px) {
+  :root {
+    --hud-gap: var(--space-2);
+  }
 }
 
 /* Bordas pixeladas: cantos em degrau, sem border-radius.
