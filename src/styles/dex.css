@@ -580,3 +580,12 @@
 .dex-table td {
   font-variant-numeric: tabular-nums;
 }
+
+/* Alvos de toque (spec 014): pelo menos 44 px em telas de toque. */
+@media (pointer: coarse) {
+  .chip,
+  .dex-matchup__cat {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -431,3 +431,10 @@
   justify-items: center;
   padding: var(--space-6);
 }
+
+/* Alvos de toque (spec 014): pelo menos 44 px em telas de toque. */
+@media (pointer: coarse) {
+  .tabs__tab {
+    min-height: 44px;
+  }
+}
