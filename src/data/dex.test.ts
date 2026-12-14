@@ -37,7 +37,7 @@ describe("dex", () => {
 
   it("descreve o carregamento", () => {
     expect(rechargeLabel(BASIC)).toBe("Intervalo pela Agilidade");
-    expect(rechargeLabel(moveIn("chico", "golpe1"))).toBe("Segurar · recarga 6 s");
+    expect(rechargeLabel(moveIn("chico", "golpe1"))).toBe("Segurar · recarga 4 s");
     expect(rechargeLabel(moveIn("chico", "golpe2"))).toBe("Recarga 10 s");
     expect(rechargeLabel(moveIn("nezuko", "golpe1"))).toBe("Recarga 8 s depois do efeito");
     expect(rechargeLabel(moveIn("neskau", "golpe1"))).toBe("2 cargas · 4 s cada");
