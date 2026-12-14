@@ -15,7 +15,7 @@ import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
 import { Overlay } from "../ui/Overlay";
-import { SoundToggle } from "../ui/SoundToggle";
+import { GameMenu } from "../ui/GameMenu";
 import { selectCharacter } from "../game/selection";
 import { CatPicker, RoomPanel } from "./lobbyRoom";
 
@@ -79,7 +79,8 @@ export const lobbyScreen: Screen = async (root, route) => {
   const hint = h("p", { class: "lobby__hint" }, hintFor("lobby", isTouchScreen()));
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
-  const sound = SoundToggle();
+  // Spec 018: Som, Tela cheia e Sair no menu ☰ (a praça não pausa). Esc abre o menu.
+  const menu = GameMenu({ exitLabel: joined ? "Sair da sala" : "Sair do lobby", onExit: exit });
   const hud = h(
     "div",
     { class: "lobby__hud" },
@@ -91,7 +92,7 @@ export const lobbyScreen: Screen = async (root, route) => {
         h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
         h("p", { class: "lobby__mode" }, "Solo"),
       ),
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
+    h("div", { class: "lobby__hud-actions" }, menu.button),
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
@@ -245,18 +246,12 @@ export const lobbyScreen: Screen = async (root, route) => {
     );
   });
 
-  const onKey = (e: KeyboardEvent) => {
-    // Com um overlay aberto, o Esc é dele (fecha o overlay).
-    if (e.key === "Escape" && !document.querySelector(".overlay")) exit();
-  };
-  document.addEventListener("keydown", onKey);
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 5000);
 
   const cleanup = () => {
     clearInterval(ticker);
     joy.destroy();
     overlayCleanups.splice(0).forEach((fn) => fn());
-    document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     channel?.close();
     if (joined && !keepRoom) void match?.leave(joined).catch(() => {});
@@ -287,7 +282,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   game.scene.add("lobby", LobbyScene, true, { characterId: char.id, playerName, net, clock: serverTime, onReady: () => loading.remove() });
 
   return () => {
-    sound.destroy();
+    menu.destroy();
     cleanup();
     game.destroy(true);
   };

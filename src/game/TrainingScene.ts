@@ -12,6 +12,7 @@ import { cloud, cone, dust, floatText, ghost, ring, slash, swipe, trail } from "
 import { isTyping, releaseButtonFocus } from "./input";
 import { mergeKeys, stick } from "./joystick";
 import { velocityFor } from "./movement";
+import { pausableClock } from "../match/pause";
 import { followCamera, preloadCats, puff, setupShared, type FollowCamera } from "./scene";
 import { CatRoom } from "./catRoom";
 import { HouseMap, type HouseMapOptions } from "./HouseMap";
@@ -103,6 +104,8 @@ export class TrainingScene extends Phaser.Scene {
   private last = { x: 0, y: 0 };
   private queuedSlot: Slot | null = null;
   private slotKeys = new Map<Slot, Phaser.Input.Keyboard.Key>();
+  /** Tempo do jogo sem as pausas do menu ☰ (spec 018): recargas e especiais não correm na pausa. */
+  private pauser = pausableClock(() => this.game.loop.time);
 
   constructor(key = "training") {
     super(key);
@@ -209,7 +212,19 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   now(): number {
-    return this.time.now / 1000;
+    return this.pauser.now() / 1000;
+  }
+
+  /** Menu ☰ aberto no solo e no treino (spec 018): congela a cena e o tempo dos golpes. */
+  setPaused(on: boolean): void {
+    if (on === this.pauser.paused) return;
+    if (on) {
+      this.pauser.pause();
+      this.scene.pause();
+    } else {
+      this.pauser.resume();
+      this.scene.resume();
+    }
   }
 
   /** Tudo que os golpes acertam: arranhadores e mobs. */

@@ -12,7 +12,7 @@ import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
-import { SoundToggle } from "../ui/SoundToggle";
+import { GameMenu } from "../ui/GameMenu";
 
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
@@ -86,13 +86,14 @@ export const trainingScreen: Screen = async (root) => {
     messList,
     newRound,
   );
-  const sound = SoundToggle();
-  const hud = h(
-    "div",
-    { class: "lobby__hud" },
-    panel,
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
-  );
+  // Spec 018: Som, Tela cheia e Sair no menu ☰; o treino pausa com ele aberto. Esc abre o menu.
+  const menu = GameMenu({
+    exitLabel: "Sair do treino",
+    onExit: exit,
+    onOpen: () => scene?.setPaused(true),
+    onClose: () => scene?.setPaused(false),
+  });
+  const hud = h("div", { class: "lobby__hud" }, panel, h("div", { class: "lobby__hud-actions" }, menu.button));
   const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("training", isTouchScreen()));
   main.append(hud, logEl, hint);
 
@@ -103,19 +104,14 @@ export const trainingScreen: Screen = async (root) => {
     logEl.innerHTML = logLines.map((l, i) => `<span class="${i ? "is-old" : ""}">${l}</span>`).join("");
   };
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") exit();
-  };
-  document.addEventListener("keydown", onKey);
   const hintTimer = window.setTimeout(() => hint.classList.add("is-hidden"), 8000);
 
   // Phaser só é baixado quando o treino abre.
   await Promise.race([document.fonts.load('16px "VT323"').catch(() => []), new Promise((r) => setTimeout(r, 1500))]);
   const [{ default: Phaser }, { TrainingScene }] = await Promise.all([import("phaser"), import("../game/TrainingScene")]);
   const cleanup = () => {
-    sound.destroy();
+    menu.destroy();
     joy.destroy();
-    document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
   };

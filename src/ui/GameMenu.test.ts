@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GameMenu, type GameMenuOptions } from "./GameMenu";
+
+function setup(extra: Partial<GameMenuOptions> = {}) {
+  const onExit = vi.fn();
+  const onOpen = vi.fn();
+  const onClose = vi.fn();
+  const menu = GameMenu({ exitLabel: "Sair do treino", onExit, onOpen, onClose, ...extra });
+  document.body.append(menu.button);
+  return { menu, onExit, onOpen, onClose };
+}
+const panel = () => document.querySelector<HTMLElement>(".game-menu");
+const labels = () => [...panel()!.querySelectorAll("button")].map((b) => b.textContent);
+const press = (key: string) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const byText = (t: string) => [...panel()!.querySelectorAll("button")].find((b) => b.textContent === t)!;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("GameMenu (spec 018)", () => {
+  it("começa fechado, com um botão de ícone que tem nome para o leitor de tela", () => {
+    const { menu } = setup();
+    expect(panel()).toBeNull();
+    expect(menu.button.getAttribute("aria-label")).toBe("Menu");
+    expect(menu.button.getAttribute("aria-expanded")).toBe("false");
+    expect(menu.button.querySelector(".icon--menu")).not.toBeNull();
+    menu.destroy();
+  });
+
+  it("o ☰ abre e fecha, avisando onOpen e onClose", () => {
+    const { menu, onOpen, onClose } = setup();
+    menu.button.click();
+    expect(panel()).not.toBeNull();
+    expect(menu.isOpen()).toBe(true);
+    expect(menu.button.getAttribute("aria-expanded")).toBe("true");
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    menu.button.click();
+    expect(panel()).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    menu.destroy();
+  });
+
+  it("Continuar fecha", () => {
+    const { menu, onClose } = setup();
+    menu.open();
+    byText("Continuar").click();
+    expect(panel()).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    menu.destroy();
+  });
+
+  it("Esc abre e fecha", () => {
+    const { menu } = setup();
+    press("Escape");
+    expect(menu.isOpen()).toBe(true);
+    press("Escape");
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  it("Esc não abre o menu por cima de outro modal", () => {
+    const { menu } = setup();
+    document.body.append(Object.assign(document.createElement("div"), { className: "overlay" }));
+    press("Escape");
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  it("tocar fora do painel fecha; tocar no painel não", () => {
+    const { menu } = setup();
+    menu.open();
+    panel()!.click();
+    expect(menu.isOpen()).toBe(true);
+    (document.querySelector(".overlay") as HTMLElement).click();
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  it("mostra Continuar, Som e, por último, a saída da tela", () => {
+    const { menu } = setup();
+    menu.open();
+    const l = labels();
+    expect(l[0]).toBe("Continuar");
+    expect(l.some((t) => t?.startsWith("Som:"))).toBe(true);
+    expect(l.at(-1)).toBe("Sair do treino");
+    expect(l).not.toContain("Hordas");
+    menu.destroy();
+  });
+
+  it("Hordas só aparece quando a tela passa a ação, e fecha o menu", () => {
+    const hordes = vi.fn();
+    const { menu } = setup({ hordes });
+    menu.open();
+    byText("Hordas").click();
+    expect(hordes).toHaveBeenCalledTimes(1);
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  it("trocar o som não fecha o menu", () => {
+    const { menu } = setup();
+    menu.open();
+    [...panel()!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Som:"))!.click();
+    expect(menu.isOpen()).toBe(true);
+    menu.destroy();
+  });
+
+  it("o item de sair fecha e chama a saída", () => {
+    const { menu, onExit } = setup();
+    menu.open();
+    byText("Sair do treino").click();
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  it("mostra o aviso quando a tela passa um (multiplayer)", () => {
+    const { menu } = setup({ note: "A partida continua enquanto o menu está aberto." });
+    menu.open();
+    expect(panel()!.textContent).toContain("A partida continua");
+    menu.destroy();
+  });
+
+  it("destroy fecha e para de ouvir o Esc", () => {
+    const { menu, onClose } = setup();
+    menu.open();
+    menu.destroy();
+    expect(panel()).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    press("Escape");
+    expect(panel()).toBeNull();
+  });
+});
