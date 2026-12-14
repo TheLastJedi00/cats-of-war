@@ -46,7 +46,7 @@ Depende das specs 003 (sala e contagem), 009 (partida e noite solo), 011 (sons),
   - solo: Solo → Iniciar → praça → Pronto → contagem com sons → noite solo; Cancelar Pronto no meio cancela;
   - Trocar gato em 915×360, 740×360 e 667×375: o modal inteiro aparece, cards e Cancelar visíveis;
   - tela cheia (emulação de toque): sair da tela cheia em login, menu, Jogar, Dex, lobby, partida, treino e resultado → o botão aparece em destaque; tocar nele liga a tela cheia e ele some.
-- Os sons novos aparecem na tela de sons (dev), no grupo **Sala**, para ouvir antes.
+- Os sons novos aparecem na tela de sons (dev), no grupo **Contagem**, com um botão que toca a contagem inteira no ritmo do jogo.
 
 ## Fora de escopo
 
