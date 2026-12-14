@@ -7,7 +7,7 @@
     "keys": { "move": "WASD / setas", "padrao": "J", "golpe1": "K", "golpe2": "L", "especial": "I", "salto": "Espaço" }
   },
   "recharge": {
-    "ataque": "Sem recarga: o intervalo entre patadas vem da Agilidade.",
+    "ataque": "Sem recarga: uma patada a cada 0,5 s.",
     "recarga": "Recarga simples: usa e espera.",
     "segurar": "Segurar para carregar: quanto mais tempo segurando, mais forte. Soltar dispara.",
     "cargas": "Cargas: guarda mais de um uso; cada carga volta sozinha.",
