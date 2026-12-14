@@ -95,8 +95,8 @@ Vale no navegador do celular (e, depois, no APK da spec 004).
 
 ## Entregáveis
 
-- [ ] Todas as telas cabem em 915×360 sem rolar (menos as exceções)
-- [ ] Treino com o painel em gaveta e partida com HUD compacto
-- [ ] Joystick virtual flutuante no lobby, no treino e na partida
-- [ ] Alvos de toque, fontes dos campos e áreas seguras
-- [ ] Botão Tela cheia no Android
+- [x] Todas as telas cabem em 915×360 sem rolar (menos as exceções)
+- [x] Treino com o painel em gaveta e partida com HUD compacto
+- [x] Joystick virtual flutuante no lobby, no treino e na partida
+- [x] Alvos de toque, fontes dos campos e áreas seguras
+- [ ] Botão Tela cheia no Android (implementado e com testes; falta conferir no S25 FE, task 6.2)

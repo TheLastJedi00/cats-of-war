@@ -44,10 +44,10 @@ Uma branch `feat/014-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 5. Release e testes — `release/014-mobile`
 
-- [ ] 5.1 Merge das branches `feat/014-*` em `release/014-mobile`
-- [ ] 5.2 `npm test` e `npm run build` sem erros
-- [ ] 5.3 Chrome com emulação (915×360, 667×375, 740×360, toque): medir a altura de cada tela, sobreposições no treino e na partida, joystick com golpe ao mesmo tempo
-- [ ] 5.4 Partida com 3 jogadores: 1 por toque e 2 por teclado
+- [x] 5.1 Merge das branches `feat/014-*` em `release/014-mobile`
+- [x] 5.2 `npm test` e `npm run build` sem erros
+- [x] 5.3 Chrome com emulação (915×360, 667×375, 740×360, toque): medir a altura de cada tela, sobreposições no treino e na partida, joystick com golpe ao mesmo tempo
+- [x] 5.4 Partida com 3 jogadores: 1 por toque e 2 por teclado
 - [ ] 5.5 Marcar os entregáveis no `context.md` e abrir o PR
 
 ## 6. No aparelho — você, depois do PR
