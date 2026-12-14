@@ -15,7 +15,6 @@ import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
 import { Overlay } from "../ui/Overlay";
-import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 import { selectCharacter } from "../game/selection";
 import { CatPicker, RoomPanel } from "./lobbyRoom";
@@ -81,7 +80,6 @@ export const lobbyScreen: Screen = async (root, route) => {
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const sound = SoundToggle();
-  const full = FullscreenToggle();
   const hud = h(
     "div",
     { class: "lobby__hud" },
@@ -93,7 +91,7 @@ export const lobbyScreen: Screen = async (root, route) => {
         h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
         h("p", { class: "lobby__mode" }, "Solo"),
       ),
-    h("div", { class: "lobby__hud-actions" }, ...(full ? [full.el] : []), sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
+    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: joined ? "Sair da sala" : "Sair do lobby", variant: "secondary", onClick: exit })),
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
@@ -290,7 +288,6 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   return () => {
     sound.destroy();
-    full?.destroy();
     cleanup();
     game.destroy(true);
   };
