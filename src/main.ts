@@ -7,7 +7,7 @@ import "./styles/dex.css";
 import { bindInstall } from "./app/install";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
-import { authGuard } from "./auth/guard";
+import { authGuard, homeFor } from "./auth/guard";
 import { parseHash, Router, type Screen } from "./router";
 import { callbackScreen } from "./screens/callback";
 import { dexScreen } from "./screens/dex";
@@ -73,7 +73,7 @@ async function start(): Promise<void> {
   await auth?.init();
   const status = () => auth?.status() ?? "anon";
   const guard = (path: string) => authGuard(path, status());
-  const router = new Router(document.querySelector("#app")!, routes, "/login", guard);
+  const router = new Router(document.querySelector("#app")!, routes, () => homeFor(status()), guard);
 
   // Se a sessão mudar por fora (expirou, saiu em outra aba), reaplica as guardas.
   auth?.onChange(() => {
