@@ -144,7 +144,8 @@ describe("terceira patada", () => {
     const c = make("chico");
     const patada = moveIn("chico", "padrao");
     expect(c.confirm(patada, 0).boosted).toBe(false);
-    expect(c.use("padrao", 0.5).kind).toBe("not_ready");
+    expect(c.use("padrao", 0.4).kind).toBe("not_ready");
+    expect(c.use("padrao", 0.5).kind).toBe("fire");
     expect(c.confirm(patada, 1).boosted).toBe(false);
     expect(c.confirm(patada, 2).boosted).toBe(true);
   });
@@ -179,12 +180,12 @@ describe("segurar e salto", () => {
     expect(c.jumping).toBe(false);
   });
 
-  it("salto respeita a recarga da Agilidade", () => {
+  it("salto respeita a recarga de 1 s (spec 015)", () => {
     const c = make("chico");
     c.startJump({ x: 0, y: 0 }, 0);
     for (let i = 0; i < 60; i++) c.stepJump(1 / 60);
-    expect(c.startJump({ x: 0, y: 0 }, 3.9)).toBe(false);
-    expect(c.startJump({ x: 0, y: 0 }, 3.95)).toBe(true);
+    expect(c.startJump({ x: 0, y: 0 }, 0.95)).toBe(false);
+    expect(c.startJump({ x: 0, y: 0 }, 1)).toBe(true);
   });
 });
 
