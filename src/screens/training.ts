@@ -61,9 +61,22 @@ export const trainingScreen: Screen = async (root) => {
   newRound.title = "Arruma a sala: copos de volta, cadeiras em pé, jarro e TV inteiros.";
   let messKey = "-";
 
+  // Celular deitado (spec 014): o painel vira gaveta. Fechada, mostra só HP e Energia;
+  // o botão abre as ferramentas do treino por cima do jogo. No computador o botão não aparece.
+  const drawer = Button({ label: "Painel", variant: "secondary", onClick: () => setDrawer(!panel.classList.contains("is-open")) });
+  drawer.classList.add("training__drawer");
+  drawer.setAttribute("aria-expanded", "false");
+  drawer.setAttribute("aria-controls", "training-panel");
+  const setDrawer = (open: boolean) => {
+    panel.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-expanded", String(open));
+    drawer.querySelector(".btn__label")!.textContent = open ? "Fechar" : "Painel";
+  };
+
   const panel = h(
     "div",
-    { class: "lobby__who panel training__panel" },
+    { class: "lobby__who panel training__panel", id: "training-panel" },
+    drawer,
     h("p", { class: "lobby__player" }, playerName),
     h("p", { class: "lobby__char" }, char.name, " ", Badge(char.class)),
     ...status.els,

@@ -936,6 +936,9 @@ body:has(#app[data-route="training"]) {
   width: min(100%, 300px);
   gap: var(--space-2);
 }
+.training__drawer {
+  display: none;
+}
 .training__panel.is-muralha {
   --frame: var(--color-gold);
   box-shadow: var(--pixel-border);
@@ -1240,6 +1243,68 @@ body:has(#app[data-route="training"]) {
   overflow-y: auto;
 }
 
+/* Celular deitado (spec 014): painel do treino em gaveta. Fechada: só HP, Energia e a
+   passiva; aberta: tudo, rolando dentro dela se não couber. */
+@media (max-height: 500px) {
+  .training:not(.night) .training__panel {
+    width: min(100%, 240px);
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1);
+  }
+  .training:not(.night) .training__drawer {
+    display: inline-flex;
+    justify-self: start;
+    min-height: 44px;
+    margin: 0 0 var(--space-1);
+  }
+  .training:not(.night) .training__panel:not(.is-open) > :not(.training__drawer, .meter--hp, .meter--energy, .training__passive) {
+    display: none;
+  }
+  .training:not(.night) .training__panel.is-open {
+    width: min(100%, 300px);
+    max-height: calc(100dvh - var(--edge-t) - var(--edge-b));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .training .lobby__hint {
+    top: auto;
+    bottom: calc(var(--edge-b) + 96px);
+    max-width: min(46ch, calc(100% - 2 * 300px));
+    white-space: normal;
+    text-align: center;
+    font-size: var(--text-sm);
+  }
+  .training__log {
+    left: 50%;
+    bottom: var(--edge-b);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(46ch, calc(100% - 2 * 300px));
+    text-align: center;
+  }
+  /* Até 2 mensagens, cada uma com até 2 linhas. */
+  .training__log span:nth-child(n + 3) {
+    display: none;
+  }
+  .training__log span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .moves {
+    right: calc(var(--safe-r) + var(--space-3));
+    bottom: calc(var(--safe-b) + var(--space-3));
+  }
+}
+/* Tela baixa e estreita: sem espaço entre o joystick e os golpes para o registro e a dica. */
+@media (max-height: 500px) and (max-width: 760px) {
+  .training__log,
+  .training .lobby__hint {
+    display: none;
+  }
+}
 /* ---------- Partida: uma noite na sala (spec 009) ---------- */
 .night .lobby__hud {
   align-items: flex-start;
