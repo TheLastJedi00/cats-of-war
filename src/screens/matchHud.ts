@@ -1,4 +1,5 @@
 import type { MatchHud } from "../game/MatchScene";
+import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 
 const PHASE: Record<MatchHud["phase"], string> = { prep: "Anoitecendo", night: "Noite", dawn: "Amanheceu" };
@@ -30,7 +31,11 @@ export function MatchHudView() {
   warn.hidden = true;
 
   const list = h("ol", { class: "night__hordes" });
-  const hordes = h("div", { class: "night__panel panel", id: "night-hordes" }, h("p", { class: "night__label" }, "Hordas"), list);
+  // Spec 018: aberto pelo item Hordas do menu ☰; o Fechar só aparece com ele aberto.
+  const closeBtn = Button({ label: "Fechar", variant: "secondary", onClick: () => setOpen(false) });
+  closeBtn.classList.add("night__panel-close");
+  const hordes = h("div", { class: "night__panel panel", id: "night-hordes" }, h("p", { class: "night__label" }, "Hordas"), list, closeBtn);
+  const setOpen = (open: boolean) => hordes.classList.toggle("is-open", open);
 
   const faint = h("div", { class: "night__faint", role: "status" });
   faint.hidden = true;
@@ -38,10 +43,8 @@ export function MatchHudView() {
   let hordesKey = "";
   return {
     els: [top, warn, hordes, faint],
-    /** Celular deitado (spec 014): a lista de hordas abre e fecha por um botão. */
-    setHordesOpen(open: boolean) {
-      hordes.classList.toggle("is-open", open);
-    },
+    /** A lista de hordas abre pelo menu ☰ (spec 018) e fecha pelo Fechar. */
+    setHordesOpen: setOpen,
     update(s: MatchHud) {
       set(clock, s.clock);
       set(phase, PHASE[s.phase]);

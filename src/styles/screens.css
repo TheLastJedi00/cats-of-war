@@ -1529,19 +1529,24 @@ body:has(#app[data-route="training"]) {
   .night__warn-secs { animation: none; }
 }
 
-.night__hordes-toggle {
-  display: none;
+/* Spec 018: o item Hordas do menu ☰ abre a lista em qualquer tela, com um Fechar. */
+.night__panel.is-open {
+  display: grid;
+  z-index: 5;
+  pointer-events: auto;
 }
-/* Celular deitado (spec 014): uma linha no topo (HP e Energia, relógio e placar, botões),
-   hordas atrás de um botão e o aviso de horda numa faixa compacta. */
+.night__panel-close {
+  display: none;
+  min-height: 40px;
+  margin-top: var(--space-1);
+  font-size: var(--text-d-xs);
+}
+.night__panel.is-open .night__panel-close {
+  display: inline-flex;
+}
+/* Celular deitado (spec 014): uma linha no topo (HP e Energia, relógio e placar, o ☰ da spec 018),
+   hordas pelo menu e o aviso de horda numa faixa compacta. */
 @media (max-height: 500px) {
-  .lobby__hud-actions {
-    gap: var(--space-1);
-  }
-  .lobby__hud-actions .btn {
-    padding-inline: var(--space-2);
-    font-size: var(--text-d-xs);
-  }
   .night .training__panel {
     width: min(100%, 220px);
     padding: var(--space-2) var(--space-3);
@@ -1568,9 +1573,6 @@ body:has(#app[data-route="training"]) {
   }
   .night__stat > :last-child {
     font-size: var(--text-sm);
-  }
-  .night__hordes-toggle {
-    display: inline-flex;
   }
   .night__panel {
     display: none;
