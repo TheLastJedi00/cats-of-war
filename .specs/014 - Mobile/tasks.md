@@ -8,7 +8,7 @@ Uma branch `feat/014-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [x] 0.1 Respostas: fases 3 e 4 da spec 004 vêm para cá; só deitado; a "landing" é o login; joystick flutuante; aparelho de referência S25 FE
 - [x] 0.2 Revisão deste context.md por você
-- [ ] 0.3 Tirar as fases 3 e 4 da spec 004 (na branch `feat/004-capacitor`) e atualizar o `PENDENCIAS.md`
+- [x] 0.3 Tirar as fases 3 e 4 da spec 004 (na branch `feat/004-capacitor`) e atualizar o `PENDENCIAS.md`
 
 ## 1. Base — `feat/014-base`
 
