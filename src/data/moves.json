@@ -22,7 +22,7 @@
   "jump": {
     "name": "Salto",
     "description": "Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Sobe uma altura por salto: do chão para a cadeira, o sofá ou a sapateira, e de lá para a mesa ou a toca. No ar não ataca: o golpe apertado sai no pouso.",
-    "formula": "Recarga = 5 − Agilidade × 0,03 s",
+    "formula": "Recarga de 1 s, igual para todos",
     "frames": "5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho",
     "cats": {
       "chico": { "height": 10, "airMs": 420, "distance": 40, "note": "Pulo baixo e pesado: levanta uma nuvem de poeira no pouso." },
@@ -37,7 +37,7 @@
     "shape": "melee",
     "range": 28,
     "damageBase": 30,
-    "recharge": { "type": "ataque", "formula": "Intervalo = 1,0 − Agilidade × 0,004 s" },
+    "recharge": { "type": "ataque", "formula": "Intervalo de 0,5 s (o tempo da animação), igual para todos" },
     "description": "Golpe básico de todos os gatos. A cada 3 patadas, a terceira sai potencializada (+50% de dano) com um efeito da classe.",
     "boosted": {
       "chico": "Patada Pesada: empurra o alvo 24 px.",

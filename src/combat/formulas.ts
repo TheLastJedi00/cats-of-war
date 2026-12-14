@@ -21,10 +21,10 @@ export interface FighterStats {
   jumpCooldown: number;
 }
 
-/** Intervalo entre patadas: 1,0 − Agilidade × 0,004 s. */
-export const attackInterval = (agilidade: number) => 1 - agilidade * 0.004;
-/** Recarga do salto: 5 − Agilidade × 0,03 s. */
-export const jumpCooldown = (agilidade: number) => 5 - agilidade * 0.03;
+/** Intervalo entre patadas (spec 015): o tempo da animação, igual para todos os gatos. */
+export const PATADA_INTERVAL_S = 0.5;
+/** Recarga do salto (spec 015): igual para todos os gatos. */
+export const JUMP_COOLDOWN_S = 1;
 
 /** Números de combate a partir dos atributos (fórmulas da spec 001 e desta spec). */
 export function fighterStats(s: Record<StatId, number>): FighterStats {
@@ -34,8 +34,8 @@ export function fighterStats(s: Record<StatId, number>): FighterStats {
     speed: 80 + s.agilidade * 1.2,
     critChance: s.instinto * 0.003,
     damageMul: s.garra / 60,
-    attackInterval: attackInterval(s.agilidade),
-    jumpCooldown: jumpCooldown(s.agilidade),
+    attackInterval: PATADA_INTERVAL_S,
+    jumpCooldown: JUMP_COOLDOWN_S,
   };
 }
 
