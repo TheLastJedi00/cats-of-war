@@ -410,6 +410,82 @@
   }
 }
 
+/* Celular deitado (spec 014): cartas compactas à esquerda, ficha à direita (o texto rola
+   dentro dela) e as ações sempre visíveis embaixo da ficha. */
+@media (max-height: 500px) {
+  .play {
+    height: 100dvh;
+    min-height: 0;
+    max-width: none;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .play__title {
+    font-size: var(--text-d-sm);
+  }
+  .play__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    gap: var(--space-5);
+    min-height: 0;
+    height: 100%;
+  }
+  .play__cards {
+    padding-top: var(--space-2);
+    gap: var(--space-2);
+    align-content: start;
+  }
+  .play__cards .char-card {
+    padding: var(--space-2) var(--space-1) var(--space-3);
+    gap: var(--space-1);
+  }
+  .play__cards .char-card .char-card__stage {
+    height: 72px;
+  }
+  /* Sprite a 2× (inteiro, sem borrar) no lugar de 3×. */
+  .play__cards .char-card__stage canvas {
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .play__cards .char-card__name {
+    font-size: var(--text-d-xs);
+  }
+  .play__cards .char-card__tops {
+    display: none;
+  }
+  .play__side {
+    min-height: 0;
+    align-self: stretch;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  .play__detail {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+  }
+  .play__name {
+    font-size: var(--text-d-sm);
+  }
+  .play__action {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  /* Principal na linha de cima quando há 1 ou 3 ações; 2 ações lado a lado. */
+  .play__action > .btn:first-child:nth-last-child(2),
+  .play__action > .btn:first-child:nth-last-child(4),
+  .play__msg {
+    grid-column: 1 / -1;
+  }
+  .play__action .btn {
+    padding-inline: var(--space-3);
+  }
+}
+
 /* ---------- Busca de partida ---------- */
 .search__title {
   font-size: var(--text-d-sm);
