@@ -103,7 +103,7 @@ export const matchScreen: Screen = async (root, route) => {
     if (!solo && match && roomId && isCat(characterId)) await match.leave({ roomId, code: summary?.code ?? "", character: characterId }).catch(() => {});
     navigate("/menu");
   };
-  // Spec 018: Hordas, Som, Tela cheia e Sair ficam no menu ☰; o topo só tem o ícone.
+  // Spec 018: Hordas, Música, Efeitos (spec 021), Tela cheia e Sair ficam no menu ☰; o topo só tem o ícone.
   const menu = GameMenu({
     exitLabel: solo ? "Sair da noite" : "Sair da partida",
     onExit: () => void exit(),
