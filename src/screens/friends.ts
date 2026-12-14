@@ -10,7 +10,10 @@ import {
   type FriendRequest,
   type FriendsService,
   type PresenceState,
+  type RoomInvite,
 } from "../social";
+import { activeInvites, inviteText } from "../social/invites";
+import { acceptInvite } from "./acceptInvite";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { CopyButton } from "../ui/CopyButton";
@@ -18,9 +21,27 @@ import { h } from "../ui/dom";
 import { Overlay } from "../ui/Overlay";
 import { TextField } from "../ui/TextField";
 
-/** Quantos pendentes o item Amigos do menu mostra: pedidos recebidos (spec 022). */
+/** Quantos pendentes o item Amigos do menu mostra: pedidos recebidos + convites válidos (spec 022). */
 export function watchPendingCount(s: FriendsService, cb: (n: number) => void): () => void {
-  return s.onIncoming((reqs) => cb(reqs.length));
+  let requests = 0;
+  let invites: RoomInvite[] = [];
+  const emit = () => cb(requests + activeInvites(invites, Date.now()).length);
+  const offs = [
+    s.onIncoming((reqs) => {
+      requests = reqs.length;
+      emit();
+    }),
+    s.onInvites((list) => {
+      invites = list;
+      emit();
+    }),
+  ];
+  // Convites vencem com o tempo, sem nada mudar no banco.
+  const timer = window.setInterval(emit, 5000);
+  return () => {
+    clearInterval(timer);
+    offs.forEach((off) => off());
+  };
 }
 
 /**
@@ -169,7 +190,31 @@ export const friendsScreen: Screen = (root) => {
     cleanups.push(() => overlay.el.remove());
   }
 
+  // Convites para salas, até vencerem (2 min).
+  let invites: RoomInvite[] = [];
+  function renderInvites(): void {
+    block(
+      invitesBox,
+      "Convites",
+      activeInvites(invites, Date.now()).map((inv) => {
+        const join = Button({ label: "Entrar" });
+        const no = Button({ label: "Recusar", sfx: "back", variant: "ghost" });
+        join.addEventListener("click", () => busy(join, () => acceptInvite(inv)));
+        no.addEventListener("click", () => busy(no, () => service!.dismissInvite(inv)));
+        return row([h("span", { class: "friends__name" }, inviteText(inv))], join, no);
+      }),
+    );
+  }
+  const inviteTimer = window.setInterval(renderInvites, 5000);
+  cleanups.push(() => clearInterval(inviteTimer));
+
   if (service) {
+    cleanups.push(
+      service.onInvites((list) => {
+        invites = list;
+        renderInvites();
+      }),
+    );
     cleanups.push(service.onIncoming(renderIncoming), service.onOutgoing(renderOutgoing));
     cleanups.push(
       service.onFriends((fs) => {
