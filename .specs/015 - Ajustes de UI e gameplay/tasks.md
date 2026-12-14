@@ -16,8 +16,8 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 2. Ritmo — `feat/015-ritmo`
 
-- [ ] 2.1 Testes: salto 1 s e Patada 0,5 s para os três gatos
-- [ ] 2.2 Recargas fixas em `formulas.ts`, `moves.json` e na Dex
+- [x] 2.1 Testes: salto 1 s e Patada 0,5 s para os três gatos
+- [x] 2.2 Recargas fixas em `formulas.ts`, `moves.json` e na Dex
 
 ## 3. Especiais — `feat/015-especiais`
 
