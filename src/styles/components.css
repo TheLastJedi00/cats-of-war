@@ -519,9 +519,9 @@
     linear-gradient(currentColor, currentColor) 100% 100% / 2px 6px;
   background-repeat: no-repeat;
 }
-/* Telas de jogo (praça, treino, partida): o canto é dos botões do HUD; fica logo abaixo deles. */
+/* Telas de jogo (praça, treino, partida): a tela cheia fica no menu ☰ (spec 018), nada flutua por cima do jogo. */
 body:has(.lobby__hud) .fs-fab {
-  top: calc(max(var(--space-2), env(safe-area-inset-top)) + 56px);
+  display: none;
 }
 /* Menu: espaço de sobra no alto, ao centro; aparece com o nome. Centrado sem transform,
    porque o :active do .btn usa transform para "afundar". */
