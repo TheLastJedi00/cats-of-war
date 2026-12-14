@@ -347,6 +347,11 @@
   }
 }
 
+/* Modal Opções (spec 021): itens do Jogar; Sair da conta separado, antes do Voltar. */
+.options__logout {
+  margin-top: var(--space-2);
+}
+
 /* ---------- Escolha de personagem ---------- */
 .play {
   min-height: 100vh;
