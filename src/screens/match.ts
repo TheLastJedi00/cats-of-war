@@ -39,7 +39,7 @@ export const matchScreen: Screen = async (root, route) => {
   root.append(main);
 
   const fail = (text: string) => {
-    loading.replaceChildren(h("p", {}, text), Button({ label: "Voltar ao menu", onClick: () => navigate("/menu") }));
+    loading.replaceChildren(h("p", {}, text), Button({ label: "Voltar ao menu", sfx: "back", onClick: () => navigate("/menu") }));
   };
 
   // ---------- Rede ----------

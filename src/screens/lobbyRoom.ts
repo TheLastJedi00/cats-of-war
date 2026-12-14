@@ -102,7 +102,7 @@ export function CatPicker(o: CatPickerOptions, close: () => void): { content: No
       h("p", { class: "search__status" }, "Trocar de gato tira o seu Pronto."),
       cards,
       msg,
-      Button({ label: "Cancelar", variant: "ghost", onClick: close }),
+      Button({ label: "Cancelar", sfx: "back", variant: "ghost", onClick: close }),
     ],
     destroy: () => animators.forEach((a) => a.destroy()),
   };

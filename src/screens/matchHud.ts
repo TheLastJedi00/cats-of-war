@@ -32,7 +32,7 @@ export function MatchHudView() {
 
   const list = h("ol", { class: "night__hordes" });
   // Spec 018: aberto pelo item Hordas do menu ☰; o Fechar só aparece com ele aberto.
-  const closeBtn = Button({ label: "Fechar", variant: "secondary", onClick: () => setOpen(false) });
+  const closeBtn = Button({ label: "Fechar", sfx: "back", variant: "secondary", onClick: () => setOpen(false) });
   closeBtn.classList.add("night__panel-close");
   const hordes = h("div", { class: "night__panel panel", id: "night-hordes" }, h("p", { class: "night__label" }, "Hordas"), list, closeBtn);
   const setOpen = (open: boolean) => hordes.classList.toggle("is-open", open);

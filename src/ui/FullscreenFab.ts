@@ -1,8 +1,9 @@
 import { Button } from "./Button";
 import { h } from "./dom";
-import { fullscreenOffered, isFullscreen, shouldShowFullscreenFab, toggleFullscreen } from "./fullscreen";
+import { fullscreenOffered, isFullscreen, shouldShowFullscreenFab, toggleFullscreenWithSound } from "./fullscreen";
 import { shouldAskRotate } from "./rotate";
 import { readOrientation } from "./RotateOverlay";
+import { playToggleSound } from "./uiSound";
 
 /**
  * Botão Tela cheia em destaque (spec 016): flutua no alto, ao centro, em todas as telas,
@@ -10,7 +11,7 @@ import { readOrientation } from "./RotateOverlay";
  * Fica abaixo dos modais e some enquanto o aviso de girar ou o convite da spec 015 estão abertos.
  */
 export function mountFullscreenFab(): () => void {
-  const el = Button({ label: "Tela cheia", onClick: () => void toggleFullscreen() });
+  const el = Button({ label: "Tela cheia", sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });
   el.classList.add("fs-fab");
   // No celular estreito só o ícone aparece; o nome fica para o leitor de tela.
   el.setAttribute("aria-label", "Tela cheia");

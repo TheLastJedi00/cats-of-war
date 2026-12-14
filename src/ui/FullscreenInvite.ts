@@ -40,7 +40,7 @@ export function mountFullscreenInvite(): () => void {
           "div",
           { class: "fs-invite__actions" },
           Button({ label: "Aceitar", block: true, onClick: () => answer(true) }),
-          Button({ label: "Recusar", variant: "ghost", block: true, onClick: () => answer(false) }),
+          Button({ label: "Recusar", sfx: "back", variant: "ghost", block: true, onClick: () => answer(false) }),
         ),
       ],
       () => answer(false),

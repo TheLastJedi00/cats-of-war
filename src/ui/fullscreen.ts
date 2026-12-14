@@ -69,6 +69,12 @@ export function isFullscreen(): boolean {
   return document.fullscreenElement != null;
 }
 
+/** Botão Tela cheia (spec 019): toca ligar ou desligar e troca a tela cheia. */
+export function toggleFullscreenWithSound(play: (on: boolean) => unknown): Promise<void> {
+  play(!isFullscreen());
+  return toggleFullscreen();
+}
+
 /** Liga e desliga a tela cheia da página toda; tenta manter o aparelho deitado. */
 export async function toggleFullscreen(): Promise<void> {
   if (document.fullscreenElement) {

@@ -15,7 +15,7 @@ export function Joystick(): { el: HTMLElement; destroy: () => void } {
   const knob = h("div", { class: "joy__knob" });
   const base = h("div", { class: "joy__base" }, knob);
   const ghost = h("div", { class: "joy__ghost" }, h("div", { class: "joy__knob" }));
-  const el = h("div", { class: "joy", "aria-hidden": "true" }, ghost, base);
+  const el = h("div", { class: "joy", "aria-hidden": "true", "data-sfx": "off" }, ghost, base);
   base.hidden = true;
 
   let finger: number | null = null;

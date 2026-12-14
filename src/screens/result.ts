@@ -67,7 +67,7 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
         h("thead", {}, h("tr", {}, h("th", {}, "Gato"), h("th", {}, "Derrotadas"), h("th", {}, "Dano"), h("th", {}, "Chineladas"), h("th", {}, "Desmaios"))),
         h("tbody", {}, ...rows),
       ),
-      Button({ label: "Voltar ao menu", block: true, onClick: onExit }),
+      Button({ label: "Voltar ao menu", sfx: "back", block: true, onClick: onExit }),
     ),
   );
   return { el, destroy: () => animators.forEach((a) => a.destroy()) };
