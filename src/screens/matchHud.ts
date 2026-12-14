@@ -30,7 +30,7 @@ export function MatchHudView() {
   warn.hidden = true;
 
   const list = h("ol", { class: "night__hordes" });
-  const hordes = h("div", { class: "night__panel panel" }, h("p", { class: "night__label" }, "Hordas"), list);
+  const hordes = h("div", { class: "night__panel panel", id: "night-hordes" }, h("p", { class: "night__label" }, "Hordas"), list);
 
   const faint = h("div", { class: "night__faint", role: "status" });
   faint.hidden = true;
@@ -38,6 +38,10 @@ export function MatchHudView() {
   let hordesKey = "";
   return {
     els: [top, warn, hordes, faint],
+    /** Celular deitado (spec 014): a lista de hordas abre e fecha por um botão. */
+    setHordesOpen(open: boolean) {
+      hordes.classList.toggle("is-open", open);
+    },
     update(s: MatchHud) {
       set(clock, s.clock);
       set(phase, PHASE[s.phase]);

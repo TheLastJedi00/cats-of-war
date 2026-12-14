@@ -101,13 +101,22 @@ export const matchScreen: Screen = async (root, route) => {
     navigate("/menu");
   };
   const sound = SoundToggle();
+  // Tela baixa (spec 014): as hordas ficam atrás de um botão; no computador o botão não aparece.
+  const hordesBtn = Button({ label: "Hordas", variant: "secondary", onClick: () => setHordes(hordesBtn.getAttribute("aria-expanded") !== "true") });
+  hordesBtn.classList.add("night__hordes-toggle");
+  hordesBtn.setAttribute("aria-expanded", "false");
+  hordesBtn.setAttribute("aria-controls", "night-hordes");
+  const setHordes = (open: boolean) => {
+    hordesBtn.setAttribute("aria-expanded", String(open));
+    night.setHordesOpen(open);
+  };
   // Música de batalha (spec 013): já baixa durante o Anoitecendo e toca só na noite.
   const music = new BattleMusic({ src: battleMusicUrl });
   const hud = h(
     "div",
     { class: "lobby__hud" },
     panel,
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
+    h("div", { class: "lobby__hud-actions" }, hordesBtn, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
   );
   main.append(hud, ...night.els, logEl, hint);
 
