@@ -32,6 +32,8 @@ Depende das specs 009 (partida), 011 (som), 014 (celular), 015 (menu em uma colu
 | Relógio solo | O relógio da noite solo (`clock = () => Date.now()` em `match.ts`) passa a descontar o tempo em pausa (função pura `pausableClock` testável) | Sem isso a noite avançaria durante a pausa |
 | Fechar o menu | Continuar, Esc, toque fora do painel ou o próprio ☰ fecham e despausam. O `Overlay` hoje só fecha por Esc: o `GameMenu` trata o toque fora (no fundo `.overlay`, não no painel) sem mudar os outros modais | Padrão dos jogos de celular; os outros modais ficam como estão |
 | Esc | Nas telas de jogo, Esc **abre/fecha o menu ☰** (no lugar de sair direto). Só sai pelo item de sair | Padrão dos jogos; evita sair sem querer |
+| Item sem par | No celular deitado as opções ficam em pares; um item que sobra sozinho (Som, onde não há Tela cheia: iPhone, app instalado, computador) ocupa a linha toda. Tela cheia só entra no menu onde é oferecida | Achado no teste do Chrome: o Som ficava com meia largura |
+| Foco da confirmação | O modal de Sair da conta abre com o foco no **Cancelar** | Achado no teste do Chrome: um Enter sem querer encerrava a sessão |
 | Tela de resultado | Quando a noite acaba, o botão ☰ some (a tela de resultado já tem a saída) | Evita dois caminhos de saída ao mesmo tempo |
 | Menu principal | A lista fica: Jogar, Dex, Instalar app, Tela cheia. **Sair da conta** sai da lista e vai para baixo dela, separado por espaço, como botão **vermelho** (`--color-danger`) com **ícone de porta/seta para fora** em pixel. Continua alcançável pelo teclado (↓ no último item vai até ele; ↑ volta) | Pedido. Ação destrutiva separada e diferente das outras |
 | Confirmação | "Sair da conta" pede confirmação num modal: "Sair da conta? Você vai precisar entrar de novo neste aparelho." com **Sair da conta** (vermelho) e **Cancelar** | Evita sair por engano; no celular o botão fica perto dos outros |
@@ -60,8 +62,8 @@ Depende das specs 009 (partida), 011 (som), 014 (celular), 015 (menu em uma colu
 
 ## Entregáveis
 
-- [ ] Botão ☰ no lugar dos botões do topo na partida, no treino e na praça/sala
-- [ ] Menu ☰ com Continuar, Hordas, Som, Tela cheia e Sair (por tela)
-- [ ] Pausa no solo e no treino; aviso no multiplayer
-- [ ] Botão flutuante de tela cheia fora das telas de jogo
-- [ ] "Sair da conta" vermelho, com ícone, separado no menu principal, com confirmação
+- [x] Botão ☰ no lugar dos botões do topo na partida, no treino e na praça/sala
+- [x] Menu ☰ com Continuar, Hordas, Som, Tela cheia e Sair (por tela)
+- [x] Pausa no solo e no treino; aviso no multiplayer
+- [x] Botão flutuante de tela cheia fora das telas de jogo
+- [x] "Sair da conta" vermelho, com ícone, separado no menu principal, com confirmação
