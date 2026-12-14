@@ -1,6 +1,5 @@
 import { CATS, type RoomSummary } from "./MatchService";
 import type { RoomPlayer } from "./RoomChannel";
-import { GO_LABEL } from "../match/countdown";
 
 export type RoomAction = "start" | "cancel" | "markStarted" | "goToMatch";
 
@@ -31,8 +30,4 @@ export function nextRoomAction(room: RoomSummary, players: RoomPlayer[], myUid: 
   return room.startsAt !== undefined && now >= room.startsAt ? "markStarted" : null;
 }
 
-/** Texto da contagem: "3", "2", "1" e "Já!" no fim. */
-export function countdownLabel(startsAt: number, now: number): string {
-  const left = startsAt - now;
-  return left <= 0 ? GO_LABEL : String(Math.ceil(left / 1000));
-}
+export { countdownLabel } from "../match/countdown";
