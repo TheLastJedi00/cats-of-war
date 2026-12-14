@@ -2080,3 +2080,146 @@ body:has(#app[data-route="training"]) {
   color: var(--color-muted);
   box-shadow: inset 0 0 0 var(--px) var(--color-line);
 }
+
+/* ---------- Amigos (spec 022) ---------- */
+/* Contador do item Amigos no menu: pedidos recebidos + convites. */
+.menu__count {
+  display: inline-block;
+  margin-left: var(--space-3);
+  min-width: 1.6em;
+  padding: 2px var(--space-2);
+  vertical-align: middle;
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: none;
+  color: var(--color-deep);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 var(--px) var(--color-primary-dark);
+}
+.menu__count[hidden] {
+  display: none;
+}
+.friends {
+  min-height: 100vh;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(var(--space-6), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(var(--space-6), calc(var(--safe-r) + var(--space-4)));
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+.friends__top {
+  grid-template-columns: auto 1fr;
+}
+.friends__body {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.friends__side,
+.friends__lists {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+.friends__me,
+.friends__add {
+  display: grid;
+  gap: var(--space-2);
+}
+.friends__label,
+.friends__help,
+.friends__empty {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.friends__nick-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.friends__nick {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  color: var(--color-gold);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.friends__nick-row .btn {
+  margin-left: auto;
+  padding-inline: var(--space-2);
+  font-size: var(--text-d-xs);
+}
+.friends__title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-ink);
+  margin-bottom: var(--space-2);
+}
+.friends__n {
+  color: var(--color-muted);
+}
+.friends__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.friends__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel-2);
+}
+.friends__who {
+  display: grid;
+  min-width: 0;
+}
+.friends__name {
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friends__state {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.friends__state.is-online {
+  color: var(--color-success);
+}
+.friends__state.is-room,
+.friends__state.is-match {
+  color: var(--color-gold);
+}
+.friends__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.friends__actions .btn {
+  padding-inline: var(--space-3);
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .friends {
+    padding-top: calc(var(--safe-t) + var(--space-3));
+    gap: var(--space-4);
+  }
+  .friends__body {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+@media (max-width: 560px) {
+  .friends__body {
+    grid-template-columns: 1fr;
+  }
+}

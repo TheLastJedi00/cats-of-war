@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Firestore (specs 003 e 010). O que não está aqui fica fechado.
+// Regras do Firestore (specs 003, 010 e 022). O que não está aqui fica fechado.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -10,6 +10,42 @@ service cloud.firestore {
 
     function validUsername(username) {
       return username is string && username.matches('^[a-zA-Z0-9_]{3,16}$');
+    }
+
+    // ---------- Spec 022: amigos e convites ----------
+
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function verifiedAs(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+
+    function usernameOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.username;
+    }
+
+    function requestPath(from, to) {
+      return /databases/$(database)/documents/friendRequests/$(from + '_' + to);
+    }
+
+    function friendPath(owner, friend) {
+      return /databases/$(database)/documents/users/$(owner)/friends/$(friend);
+    }
+
+    // O id do doc é "<uid>_<uid>"; os uids do Firebase não têm "_".
+    function inId(id) {
+      return request.auth.uid in id.split('_');
+    }
+
+    // Aceitar o pedido from_to: quem recebeu (to) grava os dois lados e apaga o pedido no mesmo batch.
+    function accepting(from, to) {
+      return request.auth.uid == to
+        && exists(requestPath(from, to))
+        && !existsAfter(requestPath(from, to))
+        && existsAfter(friendPath(from, to))
+        && existsAfter(friendPath(to, from));
     }
 
     function validCharacter(c) {
@@ -50,6 +86,69 @@ service cloud.firestore {
         && validCharacter(request.resource.data.get('lastCharacter', null));
 
       allow delete: if false;
+
+      // Amigos de {uid}. O nickname do amigo é copiado (é fixo desde a spec 010).
+      match /friends/{fid} {
+        allow read: if verifiedAs(uid);
+
+        allow create: if verified()
+          && uid != fid
+          && request.resource.data.keys().hasOnly(['username', 'since'])
+          && request.resource.data.keys().hasAll(['username', 'since'])
+          && request.resource.data.since == request.time
+          && request.resource.data.username == usernameOf(fid)
+          && (accepting(fid, uid) || accepting(uid, fid));
+
+        // Remover a amizade apaga os dois lados: cada um pode apagar o próprio e o espelho.
+        allow delete: if verified() && (request.auth.uid == uid || request.auth.uid == fid);
+        allow update: if false;
+      }
+    }
+
+    // Pedido de amizade "<from>_<to>". Sem update: aceitar apaga o pedido.
+    match /friendRequests/{id} {
+      allow get: if verified() && inId(id);
+      allow list: if verified()
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+
+      allow create: if verifiedAs(request.resource.data.from)
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'toName', 'createdAt'])
+        && request.resource.data.keys().hasAll(['from', 'fromName', 'to', 'toName', 'createdAt'])
+        && request.resource.data.to is string
+        && request.resource.data.from != request.resource.data.to
+        && id == request.resource.data.from + '_' + request.resource.data.to
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.fromName == usernameOf(request.resource.data.from)
+        && request.resource.data.toName == usernameOf(request.resource.data.to)
+        && !exists(friendPath(request.resource.data.from, request.resource.data.to))
+        && !exists(requestPath(request.resource.data.to, request.resource.data.from));
+
+      allow delete: if verified()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow update: if false;
+    }
+
+    // Convite para a sala "<to>_<from>", só entre amigos. Um novo do mesmo amigo substitui o anterior.
+    match /invites/{id} {
+      allow get: if verified() && inId(id);
+      allow list: if verified() && resource.data.to == request.auth.uid;
+
+      allow create, update: if verifiedAs(request.resource.data.from)
+        && (resource == null || resource.data.from == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'roomId', 'code', 'createdAt'])
+        && request.resource.data.keys().hasAll(['from', 'fromName', 'to', 'roomId', 'code', 'createdAt'])
+        && request.resource.data.to is string
+        && id == request.resource.data.to + '_' + request.resource.data.from
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.fromName == usernameOf(request.resource.data.from)
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 40
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-HJ-NP-Z]{4}$')
+        && exists(friendPath(request.resource.data.to, request.resource.data.from));
+
+      allow delete: if verified()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
 
     match /{document=**} {
