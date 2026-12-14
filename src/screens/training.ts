@@ -86,7 +86,7 @@ export const trainingScreen: Screen = async (root) => {
     messList,
     newRound,
   );
-  // Spec 018: Som, Tela cheia e Sair no menu ☰; o treino pausa com ele aberto. Esc abre o menu.
+  // Spec 018: Música, Efeitos (spec 021), Tela cheia e Sair no menu ☰; o treino pausa com ele aberto. Esc abre o menu.
   const menu = GameMenu({
     exitLabel: "Sair do treino",
     onExit: exit,

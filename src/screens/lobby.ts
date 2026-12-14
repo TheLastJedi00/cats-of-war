@@ -79,7 +79,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   const hint = h("p", { class: "lobby__hint" }, hintFor("lobby", isTouchScreen()));
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
-  // Spec 018: Som, Tela cheia e Sair no menu ☰ (a praça não pausa). Esc abre o menu.
+  // Spec 018: Música, Efeitos (spec 021), Tela cheia e Sair no menu ☰ (a praça não pausa). Esc abre o menu.
   const menu = GameMenu({ exitLabel: joined ? "Sair da sala" : "Sair do lobby", onExit: exit });
   const hud = h(
     "div",
