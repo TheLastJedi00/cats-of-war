@@ -1,5 +1,5 @@
 import type { NightPhase } from "../match/night";
-import { isMuted as sfxMuted, onMuteChange as sfxOnMuteChange } from "./sfx";
+import { isMusicMuted, onMusicMuteChange } from "./musicMute";
 
 /** A música de batalha (spec 013) toca só na noite, enquanto a partida não acabou. */
 export function musicWanted(phase: NightPhase, ended: boolean): boolean {
@@ -29,6 +29,7 @@ export interface LoopMusicOptions {
   /** Ao voltar a ser querida (setWanted false → true), recomeça do início da faixa. Mudo e segundo plano não contam. */
   restartOnPlay?: boolean;
   createAudio?: () => AudioElementLike | null;
+  /** Padrão: o mudo da música (spec 021), não o dos efeitos. */
   isMuted?: () => boolean;
   onMuteChange?: (cb: (muted: boolean) => void) => () => void;
   /** Onde ouvir o visibilitychange (padrão: document). */
@@ -77,7 +78,7 @@ export class LoopMusic {
     this.fadeInMs = opts.fadeInMs ?? 600;
     this.fadeOutMs = opts.fadeOutMs ?? 2000;
     this.restartOnPlay = opts.restartOnPlay ?? false;
-    this.isMuted = opts.isMuted ?? sfxMuted;
+    this.isMuted = opts.isMuted ?? isMusicMuted;
     this.doc = opts.doc === undefined ? (typeof document !== "undefined" ? document : null) : opts.doc;
     this.gestureTarget = opts.gestureTarget === undefined ? (typeof window !== "undefined" ? window : null) : opts.gestureTarget;
 
@@ -87,7 +88,7 @@ export class LoopMusic {
     this.el.preload = "auto";
     this.el.src = opts.src;
 
-    this.offs.push((opts.onMuteChange ?? sfxOnMuteChange)(() => this.apply()));
+    this.offs.push((opts.onMuteChange ?? onMusicMuteChange)(() => this.apply()));
     if (this.doc) {
       const onVisibility = () => this.apply();
       this.doc.addEventListener("visibilitychange", onVisibility);
