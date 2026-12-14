@@ -64,7 +64,9 @@ Abre sobre o menu, como o modal Jogar (spec 015): `Overlay` com título **Opçõ
 | Login | `SoundToggle` abaixo do formulário (spec 020) | **Sai** (validado): a música se desliga em Opções, depois de entrar |
 | Menu principal | Item Som (spec 020) | Sai: vai para Opções |
 
-O `SoundToggle` vira dois: `MusicToggle` e `SfxToggle` (mesmo visual de botão secundário, `aria-pressed` e `title`), usados no ☰ e no modal Opções.
+O `SoundToggle` vira dois: `MusicToggle` e `SfxToggle` (mesmo visual de botão secundário, `aria-pressed` e `title`), usados no ☰. No ☰ o rótulo é o curto **"Efeitos: On/Off"**: "Efeitos sonoros: On" quebrava em duas linhas no painel. Em Opções os itens seguem o estilo do modal Jogar (título e dica), com as mesmas funções `toggleMusic`/`toggleSfx`.
+
+**Modais empilhados:** a confirmação do Sair da conta abre por cima das Opções. O `Overlay` passa a reagir a Esc e Tab só no modal de cima (antes, um Esc fechava os dois), e o foco inicial pula botões escondidos (o Instalar, quando não dá para instalar).
 
 ## Estrutura
 
@@ -84,8 +86,8 @@ src/screens/menu.ts # Jogar, Dex, Tela cheia, Opções
 
 - **Vitest**:
   - `musicMute`: salva e lê a chave; migração (sem chave da música e `muted=1` → música desligada; `muted=0` → ligada); avisa ouvintes;
-  - `LoopMusic`: desligar a música pausa com fade; desligar efeitos **não** mexe na música; os testes das specs 013 e 020 passam com o mudo novo;
-  - `SoundToggle`: rótulos "Música: On/Off" e "Efeitos sonoros: On/Off"; toggle da música não toca som com efeitos desligados; efeitos tocam o "desligar" poupado;
+  - `LoopMusic`: desligar a música pausa na hora (como o mudo de hoje); desligar efeitos **não** mexe na música; os testes das specs 013 e 020 passam com o mudo novo;
+  - `SoundToggle`: rótulos "Música: On/Off", "Efeitos sonoros: On/Off" e o curto "Efeitos: On/Off" (☰); toggle da música não toca som com efeitos desligados; efeitos tocam o "desligar" poupado;
   - `OptionsMenu`: Instalar some quando não dá para instalar; ordem dos itens; Voltar/Esc fecham e devolvem o foco ao Opções; setas passam pelos itens;
   - `GameMenu`: tem Música e Efeitos no lugar do Som.
 - **No Chrome** (sonda no `HTMLMediaElement`, como na spec 020):
@@ -104,7 +106,7 @@ src/screens/menu.ts # Jogar, Dex, Tela cheia, Opções
 
 ## Entregáveis
 
-- [ ] Menu principal com Jogar, Dex, Tela cheia e Opções
-- [ ] Modal Opções com Instalar app (Experimental), Música, Efeitos sonoros e Sair da conta
-- [ ] Música e efeitos com mudo separado, salvos e com migração do Som de hoje
-- [ ] ☰ com Música e Efeitos; login sem botão de som
+- [x] Menu principal com Jogar, Dex, Tela cheia e Opções
+- [x] Modal Opções com Instalar app (Experimental), Música, Efeitos sonoros e Sair da conta
+- [x] Música e efeitos com mudo separado, salvos e com migração do Som de hoje
+- [x] ☰ com Música e Efeitos; login sem botão de som
