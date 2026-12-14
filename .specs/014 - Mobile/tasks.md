@@ -12,18 +12,18 @@ Uma branch `feat/014-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 1. Base — `feat/014-base`
 
-- [ ] 1.1 `viewport-fit=cover` e `interactive-widget=resizes-content` no `index.html`
-- [ ] 1.2 Condições de tela baixa e de toque no CSS (tokens e media queries) e áreas seguras nos contêineres das telas
-- [ ] 1.3 Campos com fonte de 16 px e alvos de toque de 44 px
-- [ ] 1.4 Campo em foco rolado para a vista com o teclado virtual aberto
+- [x] 1.1 `viewport-fit=cover` e `interactive-widget=resizes-content` no `index.html`
+- [x] 1.2 Condições de tela baixa e de toque no CSS (tokens e media queries) e áreas seguras nos contêineres das telas
+- [x] 1.3 Campos com fonte de 16 px e alvos de toque de 44 px
+- [x] 1.4 Campo em foco rolado para a vista com o teclado virtual aberto
 
 ## 2. Joystick — `feat/014-joystick`
 
-- [ ] 2.1 Testes de `src/game/joystick.ts` (zona morta, raio máximo, 8 direções, dedo além do raio)
-- [ ] 2.2 `src/game/joystick.ts`
-- [ ] 2.3 `src/ui/Joystick.ts`: aparece no toque da metade esquerda, só em `pointer: coarse`, marca fraca no canto, um dedo por vez, ignora toques em botões e painéis
-- [ ] 2.4 Teclado + joystick no `velocityFor` (teste) no lobby, no treino e na partida
-- [ ] 2.5 Dicas trocadas em tela de toque
+- [x] 2.1 Testes de `src/game/joystick.ts` (zona morta, raio máximo, 8 direções, dedo além do raio)
+- [x] 2.2 `src/game/joystick.ts`
+- [x] 2.3 `src/ui/Joystick.ts`: aparece no toque da metade esquerda, só em `pointer: coarse`, marca fraca no canto, um dedo por vez, ignora toques em botões e painéis
+- [x] 2.4 Teclado + joystick no `velocityFor` (teste) no lobby, no treino e na partida
+- [x] 2.5 Dicas trocadas em tela de toque
 
 ## 3. Telas de entrada — `feat/014-telas`
 
