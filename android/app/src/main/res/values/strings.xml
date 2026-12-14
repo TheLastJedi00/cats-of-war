@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cats of War</string>
+    <string name="title_activity_main">Cats of War</string>
+    <string name="package_name">com.catsofwar.game</string>
+    <string name="custom_url_scheme">com.catsofwar.game</string>
+</resources>
