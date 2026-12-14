@@ -21,7 +21,22 @@ describe("recarga simples", () => {
     expect(cd.view("miado-trovao", 6)).toMatchObject({ ready: false, left: 6, total: 10 });
   });
 
-  it("zera a recarga (Unhada que derruba o alvo)", () => {
+  it("encurta a recarga para no máximo 2 s (Unhada que derruba um mob)", () => {
+    const cd = nezuko();
+    cd.spend("unhada-na-sombra", 0);
+    cd.cap("unhada-na-sombra", 0, 2);
+    expect(cd.ready("unhada-na-sombra", 1.9)).toBe(false);
+    expect(cd.ready("unhada-na-sombra", 2)).toBe(true);
+  });
+
+  it("não alonga uma recarga que já acaba antes", () => {
+    const cd = nezuko();
+    cd.spend("unhada-na-sombra", 0);
+    cd.cap("unhada-na-sombra", 3.5, 2);
+    expect(cd.ready("unhada-na-sombra", 4)).toBe(true);
+  });
+
+  it("zera a recarga (Unhada que derruba um gato)", () => {
     const cd = nezuko();
     cd.spend("unhada-na-sombra", 0);
     cd.reset("unhada-na-sombra");
@@ -47,8 +62,8 @@ describe("segurar para carregar", () => {
   it("a recarga começa quando dispara", () => {
     const cd = chico();
     cd.spend("barrigada", 3);
-    expect(cd.ready("barrigada", 8.9)).toBe(false);
-    expect(cd.ready("barrigada", 9)).toBe(true);
+    expect(cd.ready("barrigada", 6.9)).toBe(false);
+    expect(cd.ready("barrigada", 7)).toBe(true);
   });
 });
 

@@ -59,6 +59,8 @@ const POSTS = HOUSE.trainingPosts.map(tilePoint);
 export const MAX_ROACHES = 3;
 /** Empurrão recebido: dura esse tanto, em s. */
 const KNOCK_S = 0.12;
+/** Unhada na Sombra que derruba um mob: a recarga fica em no máximo 2 s (só gato derrubado zera). */
+const UNHADA_MOB_CD = 2;
 const SLOT_KEYS: Record<string, Slot> = { J: "padrao", K: "golpe1", L: "golpe2", I: "especial" };
 
 interface Dash {
@@ -587,8 +589,14 @@ export class TrainingScene extends Phaser.Scene {
         slash(this, target.x, target.y - 16 - z);
         this.physical(p.x, p.y, 32);
         this.hitPost(target, move.damageBase as number, { critFromCamo: true }, () => {
-          f.cd.reset(move.id);
-          this.log("Alvo derrubado: recarga da Unhada zerada.");
+          // Derrubar um gato zera a recarga; um mob só a encurta, senão vira spam nas baratas.
+          if (target.isCat) {
+            f.cd.reset(move.id);
+            this.log("Gato derrubado: recarga da Unhada zerada.");
+          } else {
+            f.cd.cap(move.id, now, UNHADA_MOB_CD);
+            this.log(`Alvo derrubado: recarga da Unhada em ${UNHADA_MOB_CD} s.`);
+          }
         });
         this.log(`<b>Unhada na Sombra</b> ${fromCamo ? "saindo da Camuflagem: crítico ×2" : "fora da Camuflagem"}.`);
         return;

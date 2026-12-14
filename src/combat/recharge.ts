@@ -132,6 +132,12 @@ export class Cooldowns {
     if (u !== undefined) this.until.set(id, u - secs);
   }
 
+  /** Deixa no máximo `secs` de recarga a partir de agora (Unhada que derruba um mob). */
+  cap(id: string, now: number, secs: number): void {
+    const u = this.until.get(id);
+    if (u !== undefined && u > now + secs) this.until.set(id, now + secs);
+  }
+
   reset(id: string): void {
     this.until.delete(id);
     const c = this.charges.get(id);

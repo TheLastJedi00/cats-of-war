@@ -104,7 +104,7 @@
         {
           "type": "Ativa",
           "name": "Barrigada",
-          "cooldown": 6,
+          "cooldown": 4,
           "description": "Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."
         },
         {
@@ -170,7 +170,7 @@
         {
           "type": "Ativa",
           "name": "Unhada na Sombra",
-          "cooldown": 7,
+          "cooldown": 4,
           "description": "Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."
         },
         {

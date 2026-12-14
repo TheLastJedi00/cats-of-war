@@ -49,7 +49,7 @@
     {
       "id": "barrigada", "physical": true, "cat": "chico", "slot": "golpe1", "name": "Barrigada", "ability": "Barrigada",
       "shape": "line", "range": [64, 128], "width": 24, "damageBase": [60, 100],
-      "recharge": { "type": "segurar", "seconds": 6, "holdMs": 800 },
+      "recharge": { "type": "segurar", "seconds": 4, "holdMs": 800 },
       "effects": ["Avança em linha", "Empurra quem estiver no caminho", "Atordoa 0,8 s"],
       "description": "Segure para carregar até 0,8 s: a distância vai de 64 a 128 px e o dano de 60 a 100. Soltar dispara a barrigada em linha reta.",
       "why": "A habilidade Barrigada, com a carga mostrando o peso do Tank: quanto mais ele toma impulso, mais longe vai."
@@ -80,10 +80,10 @@
     },
     {
       "id": "unhada-na-sombra", "physical": true, "cat": "nezuko", "slot": "golpe2", "name": "Unhada na Sombra", "ability": "Unhada na Sombra",
-      "shape": "target_blink", "range": 128, "damageBase": 70,
-      "recharge": { "type": "recarga", "seconds": 7 },
-      "effects": ["À distância: até 128 px", "Aparece atrás do alvo", "Sempre crítico saindo da Camuflagem", "Recarga zera se derrotar o alvo"],
-      "description": "Escolhe o inimigo mais próximo em até 128 px, aparece atrás dele e golpeia. Saindo da Camuflagem é sempre crítico, com o bônus da Pelúcia Silenciosa (×2).",
+      "shape": "target_blink", "range": 128, "damageBase": 50,
+      "recharge": { "type": "recarga", "seconds": 4 },
+      "effects": ["À distância: até 128 px", "Aparece atrás do alvo", "Sempre crítico saindo da Camuflagem", "Derrubar um gato zera a recarga; derrubar um mob a deixa em 2 s"],
+      "description": "Escolhe o inimigo mais próximo em até 128 px, aparece atrás dele e golpeia. Saindo da Camuflagem é sempre crítico, com o bônus da Pelúcia Silenciosa (×2). Derrubar um gato zera a recarga; derrubar um mob a deixa em 2 s.",
       "why": "Golpe de assassina à distância: some, aparece nas costas e acaba a luta."
     },
     {

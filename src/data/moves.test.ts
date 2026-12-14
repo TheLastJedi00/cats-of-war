@@ -53,3 +53,17 @@ describe("especiais de 10 s (spec 015)", () => {
     }
   });
 });
+
+describe("golpe rápido de cada gato", () => {
+  it("Barrigada, Unhada e Arranque voltam em 4 s", () => {
+    expect(moveIn("chico", "golpe1").recharge.seconds).toBe(4);
+    expect(moveIn("nezuko", "golpe2").recharge.seconds).toBe(4);
+    expect(moveIn("neskau", "golpe1").recharge.seconds).toBe(4);
+  });
+
+  it("a Unhada fora da Camuflagem não mata uma barata com um golpe só", () => {
+    // 50 × (Garra 75 / 60) × (1 − 20/120) ≈ 52, contra 60 de HP.
+    const unhada = moveIn("nezuko", "golpe2").damageBase as number;
+    expect(unhada * (75 / 60) * (1 - 20 / 120)).toBeLessThan(60);
+  });
+});

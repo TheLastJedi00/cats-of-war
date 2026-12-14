@@ -16,6 +16,8 @@ export interface Target {
   readonly top: number;
   /** Altura na sala (0 chão, 1 móvel baixo, 2 móvel alto). Sem isso, chão. */
   readonly level?: 0 | 1 | 2;
+  /** É um gato (outro jogador). Derrubar um gato zera a recarga da Unhada; um mob, não. */
+  readonly isCat?: boolean;
   /** Texto do registro quando cai. */
   readonly defeatText: string;
   /** Imagens residuais acertam no máximo a cada 0,5 s. */
