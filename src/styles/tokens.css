@@ -15,6 +15,9 @@
   --color-gold: #ffd166;
   --color-success: #5fd38d;
   --color-danger: #f26368;
+  /* Ação destrutiva (spec 018): vermelho de verdade, longe do rosa do primário. */
+  --color-alert: #d63a3f;
+  --color-alert-dark: #8e1e24;
 
   /* Classes */
   --class-tank: #4a90e2;

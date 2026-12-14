@@ -53,6 +53,11 @@
   --btn-ink: var(--color-ink);
   --btn-edge: var(--color-line);
 }
+.btn--danger {
+  --btn-bg: var(--color-alert);
+  --btn-ink: var(--color-ink);
+  --btn-edge: var(--color-alert-dark);
+}
 .btn--ghost {
   --btn-bg: transparent;
   --btn-ink: var(--color-muted);
@@ -547,4 +552,40 @@ body:has(.fs-fab:not([hidden])) .play__mode {
   .fs-fab {
     animation: none;
   }
+}
+
+/* ---------- Ícones pixel (spec 018) ----------
+   Desenhados com gradientes, como o da tela cheia: cada gradiente é um retângulo de pixels de 2 px. */
+.icon {
+  display: inline-block;
+  flex: none;
+  background-repeat: no-repeat;
+}
+/* Menu: três barras. */
+.icon--menu {
+  width: 20px;
+  height: 16px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 20px 4px,
+    linear-gradient(currentColor, currentColor) 0 6px / 20px 4px,
+    linear-gradient(currentColor, currentColor) 0 12px / 20px 4px;
+  background-repeat: no-repeat;
+}
+/* Sair da conta: porta aberta com uma seta saindo. */
+.icon--logout {
+  width: 20px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 2px 18px,
+    linear-gradient(currentColor, currentColor) 0 0 / 10px 2px,
+    linear-gradient(currentColor, currentColor) 0 16px / 10px 2px,
+    linear-gradient(currentColor, currentColor) 8px 0 / 2px 5px,
+    linear-gradient(currentColor, currentColor) 8px 13px / 2px 5px,
+    linear-gradient(currentColor, currentColor) 5px 8px / 13px 2px,
+    linear-gradient(currentColor, currentColor) 14px 4px / 2px 2px,
+    linear-gradient(currentColor, currentColor) 16px 6px / 2px 2px,
+    linear-gradient(currentColor, currentColor) 18px 8px / 2px 2px,
+    linear-gradient(currentColor, currentColor) 16px 10px / 2px 2px,
+    linear-gradient(currentColor, currentColor) 14px 12px / 2px 2px;
+  background-repeat: no-repeat;
 }

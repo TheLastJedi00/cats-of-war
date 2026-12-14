@@ -1,6 +1,7 @@
 import { h } from "./dom";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+/** `danger` (spec 018): ação destrutiva, como Sair da conta. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 export interface ButtonProps {
   label: string;
