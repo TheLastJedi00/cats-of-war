@@ -20,6 +20,7 @@ vi.mock("../audio/sfx", () => {
 vi.mock("./uiSound", async (orig) => ({
   ...(await orig<typeof import("./uiSound")>()),
   playUiSound: (id: string) => (log.push(id), voice),
+  playToggleSound: (on: boolean) => (log.push(on ? "ui_toggle_on" : "ui_toggle_off"), voice),
 }));
 
 const { SoundToggle } = await import("./SoundToggle");

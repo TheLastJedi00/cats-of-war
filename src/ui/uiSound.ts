@@ -1,3 +1,4 @@
+import type { SfxVoice } from "../audio/sfx";
 import { playSfx } from "../audio/sounds";
 
 /**
@@ -19,8 +20,13 @@ const ARROWS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const BY_KIND: Record<Exclude<UiSfx, "off">, UiSoundId> = { confirm: "ui_confirm", back: "ui_back", danger: "ui_danger" };
 
 /** Toca um som da interface com o volume e o cooldown dela. */
-export function playUiSound(id: UiSoundId): void {
-  playSfx(id, { gain: UI_SFX_GAIN, cooldownMs: UI_SFX_COOLDOWN_MS });
+export function playUiSound(id: UiSoundId): SfxVoice | null {
+  return playSfx(id, { gain: UI_SFX_GAIN, cooldownMs: UI_SFX_COOLDOWN_MS });
+}
+
+/** Som de ligar ou desligar (Som, Tela cheia): quem chama marca o botão com `sfx: "off"`. */
+export function playToggleSound(on: boolean): SfxVoice | null {
+  return playUiSound(on ? "ui_toggle_on" : "ui_toggle_off");
 }
 
 /** O botão que um alvo de clique ou foco representa, se ele tiver som. */

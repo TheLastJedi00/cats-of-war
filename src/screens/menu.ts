@@ -4,10 +4,11 @@ import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
-import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreen } from "../ui/fullscreen";
+import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "../ui/fullscreen";
 import { LogoutButton } from "../ui/LogoutButton";
 import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
+import { playToggleSound } from "../ui/uiSound";
 import { Logo } from "./layout";
 
 interface Item {
@@ -28,7 +29,7 @@ export const menuScreen: Screen = (root) => {
     // Spec 012: só aparece quando dá para instalar (pedido nativo ou passo a passo do iOS).
     { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
     // Spec 014: só no navegador de toque que deixa (Chrome no Android), fora do app instalado.
-    { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreen() },
+    { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreenWithSound(playToggleSound) },
   ];
 
   const INSTALL = items.findIndex((it) => it.label === "Instalar app");
@@ -138,6 +139,8 @@ export const menuScreen: Screen = (root) => {
   list.addEventListener("keydown", onArrows);
   logout.addEventListener("keydown", onArrows);
   buttons[FULL].hidden = !fullscreenOffered();
+  // Tela cheia toca ligar/desligar ela mesma (spec 019).
+  buttons[FULL].dataset.sfx = "off";
   const syncFull = () => (buttons[FULL].textContent = fullscreenLabel(isFullscreen()));
   syncFull();
   document.addEventListener("fullscreenchange", syncFull);

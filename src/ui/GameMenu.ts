@@ -1,8 +1,9 @@
 import { Button } from "./Button";
 import { h } from "./dom";
-import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreen } from "./fullscreen";
+import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "./fullscreen";
 import { Overlay, type OverlayHandle } from "./Overlay";
 import { SoundToggle } from "./SoundToggle";
+import { playToggleSound } from "./uiSound";
 
 export interface GameMenuOptions {
   /** Texto da saída da tela: "Sair da partida", "Sair do treino"… */
@@ -47,7 +48,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
     const sound = SoundToggle();
     sound.el.classList.add("btn--block");
 
-    const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, onClick: () => void toggleFullscreen() });
+    const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });
     const fullLabel = full.querySelector(".btn__label")!;
     const syncFull = () => (fullLabel.textContent = fullscreenLabel(isFullscreen()));
     document.addEventListener("fullscreenchange", syncFull);
