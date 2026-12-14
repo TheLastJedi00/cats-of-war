@@ -58,6 +58,15 @@ describe("refresh()", () => {
     expect(service.lastSignOutReason()).toBeNull();
   });
 
+  it("depois de falhar por rede, a próxima volta ao app tenta de novo", async () => {
+    const service = await loggedIn("retenta");
+    const spy = vi.spyOn(client!.auth.currentUser!, "getIdToken").mockRejectedValueOnce({ code: "auth/network-request-failed" });
+    await service.refresh();
+    await service.refresh();
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(service.status()).toBe("verified");
+  });
+
   it("confere no máximo 1× a cada 5 min", async () => {
     const service = await loggedIn("intervalo");
     const spy = vi.spyOn(client!.auth.currentUser!, "getIdToken");

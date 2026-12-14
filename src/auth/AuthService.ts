@@ -9,6 +9,9 @@ export interface AuthUser {
 
 export type AuthStatus = "anon" | "unverified" | "verified";
 
+/** Por que a sessão acabou sem o jogador clicar em Sair. */
+export type SignOutReason = "expired";
+
 export type AuthErrorCode =
   | "invalid_credentials"
   | "email_invalid"
@@ -39,5 +42,12 @@ export interface AuthService {
   resendConfirmation(email: string): Promise<AuthResult>;
   /** Busca de novo o estado da conta (ex.: depois de confirmar o e-mail em outra aba). */
   reload(): Promise<AuthStatus>;
+  /**
+   * Confere se a sessão ainda vale, renovando o token (no máximo 1× a cada 5 min).
+   * Sessão revogada/desativada: sai e marca `expired`. Sem rede: continua logado.
+   */
+  refresh(): Promise<AuthStatus>;
+  /** Motivo da última saída que o jogador não pediu (limpo ao entrar ou ao Sair). */
+  lastSignOutReason(): SignOutReason | null;
   onChange(cb: () => void): () => void;
 }

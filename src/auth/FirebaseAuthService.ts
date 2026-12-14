@@ -11,13 +11,16 @@ import {
   type User,
 } from "firebase/auth";
 import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
-import type { AuthResult, AuthService, AuthStatus, AuthUser } from "./AuthService";
+import type { AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
 import { authError } from "./errors";
+import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
 import { validateUsername } from "./validation";
 
 export interface FirebaseAuthOptions {
   /** Para onde o link do e-mail de verificação volta depois de confirmar. */
   continueUrl: () => string;
+  /** Relógio (testes). */
+  now?: () => number;
 }
 
 /**
@@ -27,6 +30,8 @@ export interface FirebaseAuthOptions {
 export class FirebaseAuthService implements AuthService {
   readonly provider = "firebase";
   private listeners = new Set<() => void>();
+  private lastRefresh = -Infinity;
+  private signOutReason: SignOutReason | null = null;
 
   constructor(
     private readonly auth: Auth,
@@ -113,6 +118,7 @@ export class FirebaseAuthService implements AuthService {
   async signIn(email: string, password: string): Promise<AuthResult> {
     try {
       const { user } = await signInWithEmailAndPassword(this.auth, email, password);
+      this.signOutReason = null;
       return user.emailVerified ? { ok: true } : authError({ code: "email_not_confirmed" });
     } catch (e) {
       return authError(e);
@@ -120,6 +126,7 @@ export class FirebaseAuthService implements AuthService {
   }
 
   async signOut(): Promise<void> {
+    this.signOutReason = null;
     await signOut(this.auth);
     this.emit();
   }
@@ -149,6 +156,31 @@ export class FirebaseAuthService implements AuthService {
     }
     this.emit();
     return this.status();
+  }
+
+  async refresh(): Promise<AuthStatus> {
+    const user = this.auth.currentUser;
+    const now = (this.options.now ?? Date.now)();
+    if (!user || now - this.lastRefresh < REFRESH_INTERVAL_MS) return this.status();
+    this.lastRefresh = now;
+    try {
+      // Forçado: só a troca do refresh token pelo servidor nota revogação e conta desativada.
+      await user.getIdToken(true);
+    } catch (e) {
+      if (isSessionError(e)) {
+        this.signOutReason = "expired";
+        await signOut(this.auth).catch(() => {});
+        this.emit();
+      } else {
+        // Rede ou outro erro: mantém a sessão; a próxima volta ao app tenta de novo.
+        this.lastRefresh = -Infinity;
+      }
+    }
+    return this.status();
+  }
+
+  lastSignOutReason(): SignOutReason | null {
+    return this.signOutReason;
   }
 
   onChange(cb: () => void): () => void {
