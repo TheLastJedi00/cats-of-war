@@ -111,10 +111,11 @@ export function runGradle(tasks) {
   const pathKey = Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "PATH";
   env[pathKey] = join(javaHome, "bin") + delimiter + (env[pathKey] ?? "");
 
-  const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
+  // Caminho completo e entre aspas: a pasta do projeto tem espaço no nome.
+  const gradlew = join(ANDROID_DIR, process.platform === "win32" ? "gradlew.bat" : "gradlew");
   console.log(`\n▶ Gradle ${tasks.join(" ")}\n  SDK: ${sdk}\n  JDK: ${javaHome}\n`);
   return new Promise((done, reject) => {
-    const child = spawn(gradlew, tasks, { cwd: ANDROID_DIR, env, stdio: "inherit", shell: true });
+    const child = spawn([`"${gradlew}"`, ...tasks].join(" "), { cwd: ANDROID_DIR, env, stdio: "inherit", shell: true });
     child.on("error", reject);
     child.on("exit", (code) => (code === 0 ? done() : reject(new Error(`O Gradle terminou com erro (código ${code}).`))));
   });

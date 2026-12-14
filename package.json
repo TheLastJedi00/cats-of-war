@@ -12,7 +12,8 @@
     "test:rules": "node scripts/test-rules.mjs",
     "rules:build": "node scripts/build-database-rules.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "og": "node scripts/og-image.mjs"
+    "og": "node scripts/og-image.mjs",
+    "apk": "node scripts/build-apk.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.0",
