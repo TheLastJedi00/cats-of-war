@@ -78,7 +78,3 @@ export function SfxToggle(): ToggleHandle {
     toggle: toggleSfx,
   });
 }
-
-// Até a fase 3 da spec 021: o item Som do menu principal ainda usa estes.
-export const soundLabel = (muted: boolean) => (muted ? "Som: Off" : "Som: On");
-export const toggleSound = toggleSfx;
