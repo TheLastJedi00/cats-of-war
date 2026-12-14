@@ -8,6 +8,7 @@ import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
 import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { Panel } from "../ui/Panel";
@@ -73,7 +74,7 @@ export const lobbyScreen: Screen = async (root, route) => {
 
   // ---------- HUD ----------
   const exit = () => navigate("/menu");
-  const hint = h("p", { class: "lobby__hint" }, "WASD ou setas andam, Espaço salta. Esc volta ao menu.");
+  const hint = h("p", { class: "lobby__hint" }, hintFor("lobby", isTouchScreen()));
   const myUid = auth?.user()?.id;
   const roomPanel = joined && myUid ? RoomPanel(joined, myUid) : null;
   const sound = SoundToggle();

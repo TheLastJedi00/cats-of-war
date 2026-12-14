@@ -7,6 +7,7 @@ import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { hintFor, isTouchScreen } from "../ui/hints";
 import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
@@ -79,7 +80,7 @@ export const trainingScreen: Screen = async (root) => {
     panel,
     h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
   );
-  const hint = h("p", { class: "lobby__hint training__hint" }, "WASD anda · J K L I golpes · Espaço salta · Esc sai");
+  const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("training", isTouchScreen()));
   main.append(hud, logEl, hint);
 
   const logLines: string[] = [];
