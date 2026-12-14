@@ -51,7 +51,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
 
   function open(): void {
     if (overlay) return;
-    const toggles = [MusicToggle(), SfxToggle()];
+    const toggles = [MusicToggle(), SfxToggle({ short: true })];
     toggles.forEach((t) => t.el.classList.add("btn--block"));
 
     const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });
