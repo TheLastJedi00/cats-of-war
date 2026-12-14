@@ -6,6 +6,7 @@ import { FirebaseAuthService } from "./FirebaseAuthService";
 export const auth: AuthService | null = firebase
   ? new FirebaseAuthService(firebase.auth, firebase.firestore, {
       continueUrl: () => `${location.origin}/#/auth/callback`,
+      marker: firebase.perTab ? sessionStorage : localStorage,
     })
   : null;
 

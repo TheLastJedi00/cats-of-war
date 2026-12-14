@@ -11,14 +11,25 @@ import {
   type User,
 } from "firebase/auth";
 import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
-import type { AuthResult, AuthService, AuthStatus, AuthUser } from "./AuthService";
+import type { AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
 import { authError } from "./errors";
+import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
 import { validateUsername } from "./validation";
 
 export interface FirebaseAuthOptions {
   /** Para onde o link do e-mail de verificação volta depois de confirmar. */
   continueUrl: () => string;
+  /** Relógio (testes). */
+  now?: () => number;
+  /**
+   * Onde guardar a marca "tinha sessão", no mesmo escopo da sessão do Firebase
+   * (localStorage; sessionStorage no dev com sessão por aba). Sem ela, não há aviso de expirada.
+   */
+  marker?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
 }
+
+/** Marca de que havia sessão: se ela sumir sem o jogador Sair, a sessão expirou. */
+const SESSION_MARK = "cow:session";
 
 /**
  * Adaptador Firebase Auth. O Firebase abre sessão mesmo sem o e-mail confirmado:
@@ -27,6 +38,8 @@ export interface FirebaseAuthOptions {
 export class FirebaseAuthService implements AuthService {
   readonly provider = "firebase";
   private listeners = new Set<() => void>();
+  private lastRefresh = -Infinity;
+  private signOutReason: SignOutReason | null = null;
 
   constructor(
     private readonly auth: Auth,
@@ -35,8 +48,10 @@ export class FirebaseAuthService implements AuthService {
   ) {}
 
   async init(): Promise<void> {
+    // Ouve antes de esperar: se a abertura seguir sem esperar (limite de 8 s),
+    // a sessão que chegar depois ainda reaplica as guardas.
+    onAuthStateChanged(this.auth, (user) => this.onState(user));
     await this.auth.authStateReady();
-    onAuthStateChanged(this.auth, () => this.emit());
   }
 
   user(): AuthUser | null {
@@ -96,6 +111,7 @@ export class FirebaseAuthService implements AuthService {
       try {
         await this.reserveUsername(user.uid, username);
       } catch (e) {
+        this.unmark();
         await deleteUser(user).catch(() => {});
         throw e;
       }
@@ -111,6 +127,7 @@ export class FirebaseAuthService implements AuthService {
   async signIn(email: string, password: string): Promise<AuthResult> {
     try {
       const { user } = await signInWithEmailAndPassword(this.auth, email, password);
+      this.signOutReason = null;
       return user.emailVerified ? { ok: true } : authError({ code: "email_not_confirmed" });
     } catch (e) {
       return authError(e);
@@ -118,6 +135,8 @@ export class FirebaseAuthService implements AuthService {
   }
 
   async signOut(): Promise<void> {
+    this.signOutReason = null;
+    this.unmark();
     await signOut(this.auth);
     this.emit();
   }
@@ -149,6 +168,32 @@ export class FirebaseAuthService implements AuthService {
     return this.status();
   }
 
+  async refresh(): Promise<AuthStatus> {
+    const user = this.auth.currentUser;
+    const now = (this.options.now ?? Date.now)();
+    if (!user || now - this.lastRefresh < REFRESH_INTERVAL_MS) return this.status();
+    this.lastRefresh = now;
+    try {
+      // Forçado: só a troca do refresh token pelo servidor nota revogação e conta desativada.
+      await user.getIdToken(true);
+    } catch (e) {
+      if (isSessionError(e)) {
+        this.signOutReason = "expired";
+        this.unmark();
+        await signOut(this.auth).catch(() => {});
+        this.emit();
+      } else {
+        // Rede ou outro erro: mantém a sessão; a próxima volta ao app tenta de novo.
+        this.lastRefresh = -Infinity;
+      }
+    }
+    return this.status();
+  }
+
+  lastSignOutReason(): SignOutReason | null {
+    return this.signOutReason;
+  }
+
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -156,6 +201,24 @@ export class FirebaseAuthService implements AuthService {
 
   private sendVerification(user: User): Promise<void> {
     return sendEmailVerification(user, { url: this.options.continueUrl() });
+  }
+
+  /**
+   * A sessão sumiu sem Sair (o Firebase descartou um token revogado/conta desativada,
+   * na abertura ou durante o jogo): marca expirada. Sair em outra aba apaga a marca antes.
+   */
+  private onState(user: User | null): void {
+    const marker = this.options.marker;
+    if (user) marker?.setItem(SESSION_MARK, "1");
+    else if (marker?.getItem(SESSION_MARK)) {
+      this.unmark();
+      this.signOutReason = "expired";
+    }
+    this.emit();
+  }
+
+  private unmark(): void {
+    this.options.marker?.removeItem(SESSION_MARK);
   }
 
   private emit(): void {

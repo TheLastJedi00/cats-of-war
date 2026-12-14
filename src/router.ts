@@ -36,7 +36,8 @@ export class Router {
   constructor(
     private root: HTMLElement,
     private routes: Record<string, Screen>,
-    private fallback: string,
+    /** Destino de `/` e de rotas desconhecidas; função quando depende do estado (ex.: login). */
+    private fallback: string | (() => string),
     private guard: Guard = () => null,
   ) {}
 
@@ -45,10 +46,14 @@ export class Router {
     void this.render();
   }
 
+  private home(): string {
+    return typeof this.fallback === "function" ? this.fallback() : this.fallback;
+  }
+
   async render(): Promise<void> {
     const route = parseHash(location.hash);
     const known = route.path in this.routes;
-    const redirect = known ? this.guard(route.path) : this.fallback;
+    const redirect = known ? this.guard(route.path) : this.home();
     if (redirect && redirect !== route.path) {
       location.replace(buildHash(redirect));
       return;

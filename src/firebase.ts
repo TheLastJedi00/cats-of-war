@@ -17,6 +17,8 @@ export interface FirebaseServices {
   firestore: Firestore;
   database: Database;
   useEmulators: boolean;
+  /** Sessão por aba (dev): a sessão fica no sessionStorage. */
+  perTab: boolean;
 }
 
 function createFirebase(): FirebaseServices | null {
@@ -37,7 +39,7 @@ function createFirebase(): FirebaseServices | null {
     connectDatabaseEmulator(database, EMULATOR_HOST, EMULATOR_PORTS.database);
   }
 
-  return { app, auth, firestore, database, useEmulators: config.useEmulators };
+  return { app, auth, firestore, database, useEmulators: config.useEmulators, perTab: config.perTab };
 }
 
 /** Serviços do Firebase, ou null se o app não estiver configurado. */
