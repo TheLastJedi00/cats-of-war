@@ -2051,3 +2051,12 @@ body:has(#app[data-route="training"]) {
     animation: none;
   }
 }
+/* /play do multiplayer (spec 022): só as ações, centralizadas. */
+.play--multi .play__body {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+.play--multi .play__action--multi {
+  justify-self: center;
+  grid-template-columns: 1fr;
+}
