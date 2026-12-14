@@ -86,13 +86,13 @@ describe("GameMenu (spec 018)", () => {
     menu.destroy();
   });
 
-  it("mostra Continuar, Música, Efeitos sonoros e, por último, a saída da tela (spec 021)", () => {
+  it("mostra Continuar, Música, Efeitos e, por último, a saída da tela (spec 021)", () => {
     const { menu } = setup();
     menu.open();
     const l = labels();
     expect(l[0]).toBe("Continuar");
     expect(l[1]).toBe("Música: On");
-    expect(l[2]).toBe("Efeitos sonoros: On");
+    expect(l[2]).toBe("Efeitos: On");
     expect(l.some((t) => t?.startsWith("Som:"))).toBe(false);
     expect(l.at(-1)).toBe("Sair do treino");
     expect(l).not.toContain("Hordas");
@@ -112,7 +112,7 @@ describe("GameMenu (spec 018)", () => {
   it("trocar a música ou os efeitos não fecha o menu", () => {
     const { menu } = setup();
     menu.open();
-    for (const name of ["Música:", "Efeitos sonoros:"]) {
+    for (const name of ["Música:", "Efeitos:"]) {
       const b = [...panel()!.querySelectorAll("button")].find((x) => x.textContent?.startsWith(name))!;
       b.click();
       expect(menu.isOpen()).toBe(true);

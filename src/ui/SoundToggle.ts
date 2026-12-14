@@ -7,8 +7,9 @@ export function musicLabel(muted: boolean): string {
   return muted ? "Música: Off" : "Música: On";
 }
 
-export function sfxLabel(muted: boolean): string {
-  return muted ? "Efeitos sonoros: Off" : "Efeitos sonoros: On";
+/** `short`: "Efeitos: On", para o ☰, onde o painel é estreito. */
+export function sfxLabel(muted: boolean, short = false): string {
+  return `${short ? "Efeitos" : "Efeitos sonoros"}: ${muted ? "Off" : "On"}`;
 }
 
 /**
@@ -57,7 +58,7 @@ function toggleButton(o: {
   return { el, destroy: o.onChange(sync) };
 }
 
-/** Botão Música: On/Off (spec 021), para o ☰ e as Opções. */
+/** Botão Música: On/Off (spec 021), para o ☰. */
 export function MusicToggle(): ToggleHandle {
   return toggleButton({
     label: musicLabel,
@@ -68,10 +69,10 @@ export function MusicToggle(): ToggleHandle {
   });
 }
 
-/** Botão Efeitos sonoros: On/Off (spec 021), para o ☰ e as Opções. */
-export function SfxToggle(): ToggleHandle {
+/** Botão Efeitos sonoros: On/Off (spec 021); `short` mostra "Efeitos: On/Off" (☰). */
+export function SfxToggle(o: { short?: boolean } = {}): ToggleHandle {
   return toggleButton({
-    label: sfxLabel,
+    label: (m) => sfxLabel(m, o.short),
     title: (m) => (m ? "Ativar os efeitos sonoros" : "Silenciar os efeitos sonoros"),
     isMuted,
     onChange: onMuteChange,

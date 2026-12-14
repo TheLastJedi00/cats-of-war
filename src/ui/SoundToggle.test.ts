@@ -47,6 +47,8 @@ describe("Efeitos sonoros (specs 019 e 021)", () => {
   it("rótulo", () => {
     expect(sfxLabel(false)).toBe("Efeitos sonoros: On");
     expect(sfxLabel(true)).toBe("Efeitos sonoros: Off");
+    expect(sfxLabel(false, true)).toBe("Efeitos: On");
+    expect(sfxLabel(true, true)).toBe("Efeitos: Off");
   });
 
   it("desligar toca o som antes do mudo e poupa ele; ligar toca depois de tirar o mudo", () => {
