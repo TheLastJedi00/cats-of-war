@@ -47,7 +47,7 @@ describe("especiais de 10 s (spec 015)", () => {
 
   it("os textos dos três especiais dizem 10 s", () => {
     for (const cat of ["chico", "nezuko", "neskau"] as const) {
-      const text = moveIn(cat, "especial").effects.join(" ");
+      const text = (moveIn(cat, "especial").effects ?? []).join(" ");
       expect(text).toMatch(/10 s/);
       expect(text).not.toMatch(/\b[345] s\b/);
     }

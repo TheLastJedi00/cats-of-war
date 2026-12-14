@@ -538,7 +538,7 @@ export class TrainingScene extends Phaser.Scene {
       case "muralha-de-pelos":
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.log("<b>Muralha de Pelos</b>: 4 s imune a empurrão, devolve 30% do dano. Teste com <b>Tomar golpe</b>.");
+        this.log("<b>Muralha de Pelos</b>: 10 s imune a empurrão, devolve 30% do dano. Teste com <b>Tomar golpe</b>.");
         return;
       case "sumico":
         f.confirm(move, now);
@@ -575,10 +575,10 @@ export class TrainingScene extends Phaser.Scene {
         const c = target ? { x: target.x, y: target.y } : pointAhead(p, p.face, move.range as number);
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.clouds.push({ ...c, r: move.radius!, until: now + 3, next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
+        this.clouds.push({ ...c, r: move.radius!, until: now + (move.ticks ?? 3), next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
         // A nuvem que surge é golpe físico em todas as alturas.
         for (const level of [0, 1, 2] as const) this.onProps(this.map.props.physicalHit(c.x, c.y, move.radius!, level, p.x, now));
-        this.log("<b>Tempestade de Pelos</b>: cega e fere quem está na nuvem por 3 s.");
+        this.log("<b>Tempestade de Pelos</b>: cega e fere quem está na nuvem por 10 s.");
         return;
       }
       case "arranque": {
@@ -616,7 +616,7 @@ export class TrainingScene extends Phaser.Scene {
       case "tres-da-manha":
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.log("<b>Três da Manhã</b>: 5 s hiperativa, recargas 50% mais rápidas.");
+        this.log("<b>Três da Manhã</b>: 10 s hiperativa, recargas 50% mais rápidas.");
         return;
     }
   }
