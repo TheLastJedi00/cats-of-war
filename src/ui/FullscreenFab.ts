@@ -12,6 +12,8 @@ import { readOrientation } from "./RotateOverlay";
 export function mountFullscreenFab(): () => void {
   const el = Button({ label: "Tela cheia", onClick: () => void toggleFullscreen() });
   el.classList.add("fs-fab");
+  // No celular estreito só o ícone aparece; o nome fica para o leitor de tela.
+  el.setAttribute("aria-label", "Tela cheia");
   el.prepend(h("span", { class: "fs-fab__icon", "aria-hidden": "true" }));
   el.hidden = true;
   document.body.append(el);

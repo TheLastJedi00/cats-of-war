@@ -475,27 +475,33 @@
 }
 
 /* ---------- Botão Tela cheia em destaque (spec 016) ---------- */
-/* No alto, ao centro: longe do joystick (baixo à esquerda) e dos golpes (baixo à direita).
-   Acima do HUD e abaixo dos modais (.overlay, z-index 50). */
+/* Vermelho e piscando em todas as telas. Acima do HUD e abaixo dos modais (.overlay, z-index 50).
+   Por padrão é um quadrado só com o ícone no canto superior direito (Jogar, Dex, login…). */
 .fs-fab {
   position: fixed;
   top: max(var(--space-2), env(safe-area-inset-top));
-  left: 0;
-  right: 0;
+  right: max(var(--space-2), env(safe-area-inset-right));
   z-index: 40;
-  /* Centrado sem transform: o :active do .btn usa transform para "afundar". */
-  width: max-content;
-  margin-inline: auto;
+  min-width: 48px;
+  padding-inline: var(--space-3);
   gap: var(--space-2);
   animation: fs-fab-pulse 1.6s steps(2, jump-none) infinite;
 }
 .fs-fab[hidden] {
   display: none;
 }
+.fs-fab .btn__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* Ícone de tela cheia em pixel: quatro cantos. */
 .fs-fab__icon {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   flex: none;
   background:
     linear-gradient(currentColor, currentColor) 0 0 / 6px 2px,
@@ -507,6 +513,30 @@
     linear-gradient(currentColor, currentColor) 100% 100% / 6px 2px,
     linear-gradient(currentColor, currentColor) 100% 100% / 2px 6px;
   background-repeat: no-repeat;
+}
+/* Telas de jogo (praça, treino, partida): o canto é dos botões do HUD; fica logo abaixo deles. */
+body:has(.lobby__hud) .fs-fab {
+  top: calc(max(var(--space-2), env(safe-area-inset-top)) + 56px);
+}
+/* Menu: espaço de sobra no alto, ao centro; aparece com o nome. Centrado sem transform,
+   porque o :active do .btn usa transform para "afundar". */
+body:has(.menu) .fs-fab {
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+body:has(.menu) .fs-fab .btn__label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+/* Jogar: o nome do modo (Solo, Multiplayer, Treino) abre espaço para o botão. */
+body:has(.fs-fab:not([hidden])) .play__mode {
+  margin-right: 56px;
 }
 @keyframes fs-fab-pulse {
   50% {
