@@ -153,7 +153,7 @@ describe("partida: posição com HP e limpeza", () => {
     await seedHost("alice");
     await assertFails(dbAs(env, "alice").ref(M).remove());
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.database().ref().update({ "rooms/r1/slots/nezuko": null, "roomPlayers/r1/bob": null });
+      await ctx.database().ref().update({ "rooms/r1/slots/nezuko": null, "rooms/r1/seats/1": null, "roomPlayers/r1/bob": null });
     });
     await assertSucceeds(dbAs(env, "alice").ref().update({ "rooms/r1": null, "codes/KTZQ": null, "roomPlayers/r1/alice": null, [M]: null }));
   });
