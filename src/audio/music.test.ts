@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BattleMusic, musicWanted, type AudioElementLike } from "./music";
+import { BattleMusic, LoopMusic, musicWanted, type AudioElementLike } from "./music";
 
 /** Elemento de áudio falso: guarda volume, play/pause e quantas vezes tocou. */
 function fakeAudio(opts: { refuse?: number } = {}) {
@@ -215,5 +215,124 @@ describe("BattleMusic", () => {
       music.update("night", false);
       music.destroy();
     }).not.toThrow();
+  });
+});
+
+describe("LoopMusic", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function loop(opts: { restartOnPlay?: boolean; muted?: boolean } = {}) {
+    const el = fakeAudio();
+    let muted = opts.muted ?? false;
+    const muteListeners = new Set<(m: boolean) => void>();
+    const music = new LoopMusic({
+      src: "/menu.m4a",
+      volume: 0.25,
+      fadeInMs: 600,
+      fadeOutMs: 1000,
+      restartOnPlay: opts.restartOnPlay,
+      createAudio: () => el as AudioElementLike,
+      isMuted: () => muted,
+      onMuteChange: (cb) => {
+        muteListeners.add(cb);
+        return () => muteListeners.delete(cb);
+      },
+      doc: null,
+      gestureTarget: null,
+    });
+    const setMuted = (m: boolean) => {
+      muted = m;
+      for (const cb of muteListeners) cb(m);
+    };
+    return { el, music, setMuted };
+  }
+
+  it("setWanted(true) entra com fade in até o volume da faixa", async () => {
+    const { el, music } = loop();
+    music.setWanted(true);
+    await flush();
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBe(0);
+    await vi.advanceTimersByTimeAsync(650);
+    expect(el.volume).toBeCloseTo(0.25);
+  });
+
+  it("setWanted repetido não chama play de novo", async () => {
+    const { el, music } = loop();
+    music.setWanted(true);
+    music.setWanted(true);
+    await flush();
+    music.setWanted(true);
+    expect(el.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("setWanted(false) sai com fade out e pausa", async () => {
+    const { el, music } = loop();
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    music.setWanted(false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBeLessThan(0.25);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(el.paused).toBe(true);
+  });
+
+  it("sem restartOnPlay, voltar a querer continua de onde parou", async () => {
+    const { el, music } = loop();
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    el.currentTime = 30;
+    music.setWanted(false);
+    await vi.advanceTimersByTimeAsync(1100);
+    music.setWanted(true);
+    await flush();
+    expect(el.currentTime).toBe(30);
+  });
+
+  it("com restartOnPlay, voltar a querer recomeça do início com fade in", async () => {
+    const { el, music } = loop({ restartOnPlay: true });
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    el.currentTime = 30;
+    music.setWanted(false);
+    await vi.advanceTimersByTimeAsync(1100);
+    music.setWanted(true);
+    await flush();
+    expect(el.currentTime).toBe(0);
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBe(0);
+    await vi.advanceTimersByTimeAsync(650);
+    expect(el.volume).toBeCloseTo(0.25);
+  });
+
+  it("com restartOnPlay, voltar no meio do fade out também recomeça", async () => {
+    const { el, music } = loop({ restartOnPlay: true });
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    el.currentTime = 30;
+    music.setWanted(false);
+    await vi.advanceTimersByTimeAsync(300);
+    music.setWanted(true);
+    await flush();
+    expect(el.currentTime).toBe(0);
+    expect(el.volume).toBe(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBeCloseTo(0.25);
+  });
+
+  it("com restartOnPlay, mudo e volta do mudo continuam de onde parou", async () => {
+    const { el, music, setMuted } = loop({ restartOnPlay: true });
+    music.setWanted(true);
+    await vi.advanceTimersByTimeAsync(650);
+    el.currentTime = 30;
+    setMuted(true);
+    expect(el.paused).toBe(true);
+    setMuted(false);
+    await flush();
+    expect(el.paused).toBe(false);
+    expect(el.currentTime).toBe(30);
   });
 });
