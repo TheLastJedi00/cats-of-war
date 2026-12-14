@@ -32,6 +32,21 @@ export function shouldInviteFullscreen(i: InviteInput): boolean {
   return i.offered && !i.fullscreen && !i.portrait && !i.answered;
 }
 
+/** Botão Tela cheia em destaque, em todas as telas (spec 016). */
+export interface FabInput {
+  /** O botão Tela cheia aparece neste aparelho (`canOfferFullscreen`). */
+  offered: boolean;
+  fullscreen: boolean;
+  /** O aviso de girar está na tela (ele vem antes de tudo). */
+  rotateOpen: boolean;
+  /** O convite da spec 015 está aberto (já faz o mesmo papel). */
+  inviteOpen: boolean;
+}
+
+export function shouldShowFullscreenFab(i: FabInput): boolean {
+  return i.offered && !i.fullscreen && !i.rotateOpen && !i.inviteOpen;
+}
+
 export function fullscreenLabel(on: boolean): string {
   return on ? "Sair da tela cheia" : "Tela cheia";
 }
