@@ -15,6 +15,7 @@
     "og": "node scripts/og-image.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@firebase/rules-unit-testing": "6.0.0",
     "jsdom": "^31.2.0",
     "sharp": "^0.35.6",
@@ -23,6 +24,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "firebase": "13.5.0",
     "phaser": "^4.3.0"
   }
