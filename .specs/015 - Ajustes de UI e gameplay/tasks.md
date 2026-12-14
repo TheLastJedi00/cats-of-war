@@ -28,13 +28,13 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 4. Menu — `feat/015-menu`
 
-- [ ] 4.1 Menu em uma coluna: Jogar, Dex, Instalar app, Tela cheia e Sair
-- [ ] 4.2 Modal Jogar com Solo, Multiplayer e Treino (Esc e Cancelar fecham, foco no primeiro item)
-- [ ] 4.3 Caber sem rolar em 915×360, 740×360 e 667×375
+- [x] 4.1 Menu em uma coluna: Jogar, Dex, Instalar app, Tela cheia e Sair
+- [x] 4.2 Modal Jogar com Solo, Multiplayer e Treino (Esc e Cancelar fecham, foco no primeiro item)
+- [x] 4.3 Caber sem rolar em 915×360, 740×360 e 667×375
 
 ## 5. Release e testes — `release/015-ajustes`
 
-- [ ] 5.1 Merge das branches `feat/015-*` em `release/015-ajustes`
+- [x] 5.1 Merge das branches `feat/015-*` em `release/015-ajustes`
 - [ ] 5.2 `npm test` e `npm run build` sem erros
 - [ ] 5.3 No Chrome: tela cheia ida e volta, os tempos no treino com cada gato, o zumbido, o menu e o modal
 - [ ] 5.4 Marcar os entregáveis no `context.md` e abrir o PR
