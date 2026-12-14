@@ -5,11 +5,12 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CharacterCard } from "../ui/CharacterCard";
 import { CopyButton } from "../ui/CopyButton";
+import { InviteFriendsButton } from "../ui/InviteFriends";
 import { h } from "../ui/dom";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 
 /** Painel da sala: código para chamar amigos e as 3 vagas (uma por gato). */
-export function RoomPanel(joined: Pick<JoinedRoom, "code">, myUid: string) {
+export function RoomPanel(joined: Pick<JoinedRoom, "code" | "roomId">, myUid: string) {
   const copy = CopyButton({ text: () => joined.code, fallback: "Selecione o código", ariaLabel: "Copiar código da sala" });
   copy.classList.add("room__copy");
 
@@ -35,9 +36,14 @@ export function RoomPanel(joined: Pick<JoinedRoom, "code">, myUid: string) {
   );
   /** Spec 022: quem está na sala ainda escolhendo o gato, embaixo das 3 vagas. */
   const picking = h("ul", { class: "room__picking", "aria-label": "Escolhendo o gato" });
-  el.append(picking);
+  let seats = 0;
+  const invite = InviteFriendsButton(() => ({ roomId: joined.roomId, code: joined.code, full: seats >= 3 }));
+  invite.el.classList.add("room__invite");
+  el.append(picking, invite.el);
 
   function update(room: RoomSummary | null, players: RoomPlayer[], members: RoomMember[] = []): void {
+    seats = room?.seats.length ?? 0;
+    invite.refresh();
     picking.replaceChildren(
       ...members
         .filter((m) => m.character === null)
@@ -59,7 +65,7 @@ export function RoomPanel(joined: Pick<JoinedRoom, "code">, myUid: string) {
     }
   }
 
-  return { el, update };
+  return { el, update, destroy: invite.destroy };
 }
 
 export interface CatPickerOptions {

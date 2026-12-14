@@ -2223,3 +2223,47 @@ body:has(#app[data-route="training"]) {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Convites (spec 022) ---------- */
+.invite-toast {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--safe-t) + var(--space-4));
+  right: calc(var(--safe-r) + var(--space-4));
+  width: min(calc(100vw - 2 * var(--space-4)), 360px);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  --frame: var(--color-gold);
+  animation: invite-in 0.2s steps(3);
+}
+.invite-toast[hidden] {
+  display: none;
+}
+.invite-toast__text {
+  font-size: var(--text-md);
+}
+.invite-toast__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.invite-toast__actions .btn {
+  flex: 1;
+}
+@keyframes invite-in {
+  from { transform: translateY(-12px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-toast { animation: none; }
+}
+.invite-friends__panel {
+  width: min(100%, 480px);
+}
+.invite-friends__list {
+  width: 100%;
+  max-height: min(50vh, 320px);
+  overflow-y: auto;
+}
+.room__invite {
+  padding-inline: var(--space-3);
+}
