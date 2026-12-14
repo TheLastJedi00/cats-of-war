@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { InstallPrompt, installState, isIos } from "./install";
+import { InstallPrompt, installState, isIos, isStandalone } from "./install";
 
 const base = { standalone: false, capacitor: false, hasPrompt: false, ios: false, installed: false };
 
@@ -54,5 +54,23 @@ describe("instalar como app (spec 012)", () => {
     const p = new InstallPrompt(new EventTarget(), () => ({ standalone: false, capacitor: false, ios: true }));
     expect(p.state).toBe("ios-guide");
     await expect(p.prompt()).resolves.toBeNull();
+  });
+});
+
+describe("app instalado x tela cheia do navegador (spec 015)", () => {
+  const base = { standaloneMode: false, fullscreenMode: false, iosStandalone: false, pageFullscreen: false };
+
+  it("o app instalado abre em tela cheia pelo manifesto: conta como instalado", () => {
+    expect(isStandalone({ ...base, fullscreenMode: true })).toBe(true);
+    expect(isStandalone({ ...base, standaloneMode: true })).toBe(true);
+    expect(isStandalone({ ...base, iosStandalone: true })).toBe(true);
+  });
+
+  it("a tela cheia ligada pelo botão no navegador não conta como app instalado", () => {
+    expect(isStandalone({ ...base, fullscreenMode: true, pageFullscreen: true })).toBe(false);
+  });
+
+  it("no navegador comum não é app instalado", () => {
+    expect(isStandalone(base)).toBe(false);
   });
 });

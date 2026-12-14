@@ -7,7 +7,7 @@
     "keys": { "move": "WASD / setas", "padrao": "J", "golpe1": "K", "golpe2": "L", "especial": "I", "salto": "Espaço" }
   },
   "recharge": {
-    "ataque": "Sem recarga: o intervalo entre patadas vem da Agilidade.",
+    "ataque": "Sem recarga: uma patada a cada 0,5 s.",
     "recarga": "Recarga simples: usa e espera.",
     "segurar": "Segurar para carregar: quanto mais tempo segurando, mais forte. Soltar dispara.",
     "cargas": "Cargas: guarda mais de um uso; cada carga volta sozinha.",
@@ -22,7 +22,7 @@
   "jump": {
     "name": "Salto",
     "description": "Pula na direção em que está andando. No ar, golpes de área no chão e empurrões não acertam; golpes com alvo ainda acertam. Sobe uma altura por salto: do chão para a cadeira, o sofá ou a sapateira, e de lá para a mesa ou a toca. No ar não ataca: o golpe apertado sai no pouso.",
-    "formula": "Recarga = 5 − Agilidade × 0,03 s",
+    "formula": "Recarga de 1 s, igual para todos",
     "frames": "5 quadros (agachar, impulso, subindo, descendo, pouso), de lado; esquerda = espelho",
     "cats": {
       "chico": { "height": 10, "airMs": 420, "distance": 40, "note": "Pulo baixo e pesado: levanta uma nuvem de poeira no pouso." },
@@ -37,7 +37,7 @@
     "shape": "melee",
     "range": 28,
     "damageBase": 30,
-    "recharge": { "type": "ataque", "formula": "Intervalo = 1,0 − Agilidade × 0,004 s" },
+    "recharge": { "type": "ataque", "formula": "Intervalo de 0,5 s (o tempo da animação), igual para todos" },
     "description": "Golpe básico de todos os gatos. A cada 3 patadas, a terceira sai potencializada (+50% de dano) com um efeito da classe.",
     "boosted": {
       "chico": "Patada Pesada: empurra o alvo 24 px.",
@@ -66,7 +66,7 @@
       "id": "muralha-de-pelos", "cat": "chico", "slot": "especial", "name": "Muralha de Pelos", "ability": "Muralha de Pelos",
       "shape": "self", "radius": 0, "damageBase": 0,
       "recharge": { "type": "energia" },
-      "effects": ["4 s", "Imune a empurrão", "Devolve 30% do dano recebido"],
+      "effects": ["10 s", "Imune a empurrão", "Devolve 30% do dano recebido"],
       "description": "Arrepia o pelo por 4 s: fica imune a empurrões e devolve 30% de todo dano recebido a quem bateu.",
       "why": "Especial do Tank: transforma a pancada que ele aguenta em dano. A Energia enche apanhando."
     },
@@ -88,9 +88,9 @@
     },
     {
       "id": "tempestade-de-pelos", "physical": true, "cat": "nezuko", "slot": "especial", "name": "Tempestade de Pelos", "ability": "Tempestade de Pelos",
-      "shape": "circle_target", "range": 140, "radius": 72, "damageBase": 20, "ticks": 3,
+      "shape": "circle_target", "range": 140, "radius": 72, "damageBase": 6, "ticks": 10,
       "recharge": { "type": "energia" },
-      "effects": ["Área à distância: até 140 px", "Raio de 72 px por 3 s", "Cega quem está dentro", "20 de dano por segundo", "Nezuko invisível dentro da nuvem"],
+      "effects": ["Área à distância: até 140 px", "Raio de 72 px por 10 s", "Cega quem está dentro", "6 de dano por segundo (60 no total)", "Nezuko invisível dentro da nuvem"],
       "description": "Arremessa uma nuvem de pelos em até 140 px. Por 3 s, quem está dentro fica cego e toma 20 de dano por segundo; Nezuko fica invisível enquanto estiver na nuvem.",
       "why": "Área de controle que cria sombra para a Stealth caçar. A Energia enche com críticos e tempo camuflada."
     },
@@ -114,7 +114,7 @@
       "id": "tres-da-manha", "physical": true, "cat": "neskau", "slot": "especial", "name": "Três da Manhã", "ability": "Três da Manhã",
       "shape": "self", "radius": 0, "damageBase": 8,
       "recharge": { "type": "energia" },
-      "effects": ["5 s", "Embalo no máximo", "Recargas 50% mais rápidas", "Imagens residuais causam 8 de dano a quem atravessam"],
+      "effects": ["10 s", "Embalo no máximo", "Recargas 50% mais rápidas", "Imagens residuais causam 8 de dano a quem atravessam"],
       "description": "Modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais que fere quem passar por ele.",
       "why": "O especial da Speedster é correr mais. A Energia enche correndo."
     }

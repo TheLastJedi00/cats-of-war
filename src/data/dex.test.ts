@@ -47,7 +47,7 @@ describe("dex", () => {
   it("descreve o dano base", () => {
     expect(damageLabel(BASIC)).toBe("30");
     expect(damageLabel(moveIn("chico", "golpe1"))).toBe("60 a 100");
-    expect(damageLabel(moveIn("nezuko", "especial"))).toBe("20 × 3");
+    expect(damageLabel(moveIn("nezuko", "especial"))).toBe("6 × 10");
     expect(damageLabel(moveIn("neskau", "golpe2"))).toBe("14 × 5");
     expect(damageLabel(moveIn("chico", "especial"))).toBeNull();
   });

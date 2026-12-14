@@ -1,5 +1,8 @@
 import Phaser from "phaser";
 import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
+import { SpecialSound, specialForOpening } from "../audio/specialSound";
+import { MURALHA_S, TRES_S } from "../combat/CatFighter";
+import { moveIn } from "../data/moves";
 import { getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
 import { CAT_SPAWNS, furniture, ROACH_ENTRIES, TILE, type Point } from "../data/house";
@@ -159,7 +162,10 @@ export class MatchScene extends TrainingScene {
       this.arrows.set(id, this.label("", "#ffd166").setScrollFactor(0).setDepth(10004));
     }
     this.connect();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.offs.splice(0).forEach((off) => off()));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.offs.splice(0).forEach((off) => off());
+      for (const s of this.allySpecials.values()) s.cancel();
+    });
     this.log(`<b>${this.player.char.name}</b> na sala. Anoitecendo: as baratas começam a entrar às 00:00.`);
     this.data_.onReady?.();
   }
@@ -171,6 +177,22 @@ export class MatchScene extends TrainingScene {
   protected crush(r: Target, now: number): void {
     // Só quem derrubou o chinelo conta as baratas esmagadas (os outros só veem cair).
     if (this.myChinelo && r instanceof NetRoach) r.crush(999, now);
+  }
+
+  /** Zumbido e fim do especial de cada aliado, mais baixos (spec 015). A rede manda só a abertura. */
+  private readonly allySpecials = new Map<string, SpecialSound>();
+
+  private onAllySpecial(uid: string, id: NetSfxId): void {
+    const move = specialForOpening(id);
+    if (!move) return;
+    const seconds = move === "muralha-de-pelos" ? MURALHA_S : move === "tres-da-manha" ? TRES_S : (moveIn("nezuko", "especial").ticks ?? 3);
+    let s = this.allySpecials.get(uid);
+    if (!s) {
+      // O zumbido fica com a prioridade baixa da partitura; o fim, como os outros golpes dos aliados.
+      s = new SpecialSound((sid) => playSfx(sid, sid.endsWith("_loop") ? { gain: REMOTE_SFX_GAIN } : { gain: REMOTE_SFX_GAIN, priority: 4 }));
+      this.allySpecials.set(uid, s);
+    }
+    s.start(move, this.now(), seconds);
   }
 
   protected override onAttackSfx(id: NetSfxId, transpose = 0): void {
@@ -259,7 +281,10 @@ export class MatchScene extends TrainingScene {
       m.onBites((b) => this.onBite(b)),
       m.onMess((e) => this.onNetMess(e)),
       // Golpes dos aliados: mais baixos e um pouco menos prioritários que os do próprio gato.
-      m.onSfx((e) => playSfx(e.s, { gain: REMOTE_SFX_GAIN, priority: 4 })),
+      m.onSfx((e) => {
+        playSfx(e.s, { gain: REMOTE_SFX_GAIN, priority: 4 });
+        this.onAllySpecial(e.uid, e.s);
+      }),
       m.onEnded((e) => {
         if (!e || this.ended) return;
         this.ended = true;
@@ -403,6 +428,7 @@ export class MatchScene extends TrainingScene {
   update(time: number, delta: number): void {
     super.update(time, delta);
     const now = this.now();
+    for (const s of this.allySpecials.values()) s.update(now);
     const dt = delta / 1000;
     const p = this.player;
     const f = p.fighter;

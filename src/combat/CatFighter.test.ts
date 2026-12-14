@@ -144,7 +144,8 @@ describe("terceira patada", () => {
     const c = make("chico");
     const patada = moveIn("chico", "padrao");
     expect(c.confirm(patada, 0).boosted).toBe(false);
-    expect(c.use("padrao", 0.5).kind).toBe("not_ready");
+    expect(c.use("padrao", 0.4).kind).toBe("not_ready");
+    expect(c.use("padrao", 0.5).kind).toBe("fire");
     expect(c.confirm(patada, 1).boosted).toBe(false);
     expect(c.confirm(patada, 2).boosted).toBe(true);
   });
@@ -179,23 +180,33 @@ describe("segurar e salto", () => {
     expect(c.jumping).toBe(false);
   });
 
-  it("salto respeita a recarga da Agilidade", () => {
+  it("salto respeita a recarga de 1 s (spec 015)", () => {
     const c = make("chico");
     c.startJump({ x: 0, y: 0 }, 0);
     for (let i = 0; i < 60; i++) c.stepJump(1 / 60);
-    expect(c.startJump({ x: 0, y: 0 }, 3.9)).toBe(false);
-    expect(c.startJump({ x: 0, y: 0 }, 3.95)).toBe(true);
+    expect(c.startJump({ x: 0, y: 0 }, 0.95)).toBe(false);
+    expect(c.startJump({ x: 0, y: 0 }, 1)).toBe(true);
   });
 });
 
 describe("Muralha de Pelos e Três da Manhã", () => {
-  it("Muralha: 4 s imune a empurrão e devolve 30% do dano", () => {
+  it("Muralha: 10 s imune a empurrão e devolve 30% do dano (spec 015)", () => {
     const c = make("chico");
     c.cd.energy.add(100);
     c.confirm(moveIn("chico", "especial"), 0);
-    expect(c.knockbackImmune(3.9)).toBe(true);
+    expect(c.knockbackImmune(9.9)).toBe(true);
     expect(c.takeHit(60, 1).reflect).toBe(18);
-    expect(c.takeHit(60, 4.1).reflect).toBe(0);
+    expect(c.takeHit(60, 9.5).reflect).toBe(18);
+    expect(c.knockbackImmune(10.1)).toBe(false);
+    expect(c.takeHit(60, 10.1).reflect).toBe(0);
+  });
+
+  it("Três da Manhã: hiperativa por 10 s (spec 015)", () => {
+    const k = make("neskau");
+    k.cd.energy.add(100);
+    k.confirm(moveIn("neskau", "especial"), 0);
+    expect(k.hyper(9.9)).toBe(true);
+    expect(k.hyper(10.1)).toBe(false);
   });
 
   it("Três da Manhã: Embalo no máximo e recargas 50% mais rápidas", () => {

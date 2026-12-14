@@ -21,9 +21,8 @@ export const menuScreen: Screen = (root) => {
   const cat = selectedCharacter();
 
   const items: Item[] = [
-    { label: "Solo", hint: "Ande pelo lobby sozinho e teste os controles.", action: () => navigate("/play", { mode: "solo" }) },
-    { label: "Treino", hint: "Teste os golpes e o salto nos arranhadores.", action: () => navigate("/play", { mode: "training" }) },
-    { label: "Multiplayer", hint: "Busque uma partida com outros gatos.", action: () => navigate("/play", { mode: "multi" }) },
+    // Spec 015: um item só, que abre Solo, Multiplayer e Treino num modal.
+    { label: "Jogar", hint: "Solo, Multiplayer ou Treino.", action: () => openPlay() },
     { label: "Dex", hint: "Fichas dos gatos e dos mobs hostis.", action: () => navigate("/dex") },
     // Spec 012: só aparece quando dá para instalar (pedido nativo ou passo a passo do iOS).
     { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
@@ -40,6 +39,43 @@ export const menuScreen: Screen = (root) => {
   ];
 
   const INSTALL = items.findIndex((it) => it.label === "Instalar app");
+
+  /** Modal Jogar (spec 015): os modos que antes eram itens do menu. */
+  function openPlay(): void {
+    const modes = [
+      { label: "Solo", hint: "Ande pelo lobby sozinho ou encare uma noite solo.", mode: "solo" },
+      { label: "Multiplayer", hint: "Busque uma partida ou entre com o código de uma sala.", mode: "multi" },
+      { label: "Treino", hint: "Teste os golpes e o salto nos arranhadores.", mode: "training" },
+    ] as const;
+    const close = () => {
+      overlay.close();
+      buttons[0]?.focus();
+    };
+    const go = (mode: string) => {
+      overlay.close();
+      navigate("/play", { mode });
+    };
+    const overlay = Overlay(
+      "Jogar",
+      [
+        h("h2", { class: "search__title" }, "Jogar"),
+        h(
+          "div",
+          { class: "play-pick" },
+          ...modes.map((m) => {
+            const b = h("button", { type: "button", class: "play-pick__item" }, h("b", {}, m.label), h("span", {}, m.hint));
+            b.addEventListener("click", () => go(m.mode));
+            return b;
+          }),
+        ),
+        Button({ label: "Cancelar", variant: "ghost", block: true, onClick: close }),
+      ],
+      close,
+    );
+    overlay.panel.classList.add("play-pick__panel");
+    cleanups.push(() => overlay.el.remove());
+  }
+  const cleanups: (() => void)[] = [];
   async function installApp(): Promise<void> {
     if (!install) return;
     if (install.state === "prompt") {
@@ -123,6 +159,7 @@ export const menuScreen: Screen = (root) => {
   queueMicrotask(() => buttons[0].focus());
   return () => {
     offInstall?.();
+    cleanups.forEach((c) => c());
     document.removeEventListener("fullscreenchange", syncFull);
     sprite.destroy();
   };

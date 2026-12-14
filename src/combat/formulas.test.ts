@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCharacter } from "../data/characters";
 import {
-  attackInterval,
+  PATADA_INTERVAL_S,
   CRIT_MUL,
   critMultiplier,
   damageDealt,
@@ -9,7 +9,7 @@ import {
   embaloSpeedMul,
   EMBALO_MAX,
   fighterStats,
-  jumpCooldown,
+  JUMP_COOLDOWN_S,
   lerpRange,
 } from "./formulas";
 
@@ -28,17 +28,15 @@ describe("fighterStats (spec 001)", () => {
   });
 });
 
-describe("intervalo da Patada e recarga do salto (Agilidade)", () => {
-  it("intervalo = 1,0 − Agilidade × 0,004 s", () => {
-    expect(attackInterval(35)).toBeCloseTo(0.86);
-    expect(attackInterval(60)).toBeCloseTo(0.76);
-    expect(attackInterval(95)).toBeCloseTo(0.62);
-  });
-
-  it("recarga do salto = 5 − Agilidade × 0,03 s", () => {
-    expect(jumpCooldown(35)).toBeCloseTo(3.95);
-    expect(jumpCooldown(60)).toBeCloseTo(3.2);
-    expect(jumpCooldown(95)).toBeCloseTo(2.15);
+describe("intervalo da Patada e recarga do salto (spec 015: fixos, iguais para todos)", () => {
+  it("Patada a cada 0,5 s (o tempo da animação) e salto a cada 1 s, seja qual for a Agilidade", () => {
+    for (const id of ["chico", "nezuko", "neskau"]) {
+      const f = fighterStats(getCharacter(id).stats);
+      expect(f.attackInterval).toBe(PATADA_INTERVAL_S);
+      expect(f.jumpCooldown).toBe(JUMP_COOLDOWN_S);
+    }
+    expect(PATADA_INTERVAL_S).toBe(0.5);
+    expect(JUMP_COOLDOWN_S).toBe(1);
   });
 });
 

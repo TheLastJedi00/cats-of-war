@@ -36,13 +36,38 @@ interface BeforeInstallPromptEvent extends Event {
 
 type Env = Pick<InstallEnv, "standalone" | "capacitor" | "ios">;
 
+export interface StandaloneInput {
+  /** `display-mode: standalone`. */
+  standaloneMode: boolean;
+  /** `display-mode: fullscreen`: vale para o app instalado (o manifesto pede tela cheia) e para a tela cheia do navegador. */
+  fullscreenMode: boolean;
+  /** `navigator.standalone` do Safari (app na Tela de Início). */
+  iosStandalone: boolean;
+  /** A página pediu tela cheia (`document.fullscreenElement`). */
+  pageFullscreen: boolean;
+}
+
+/**
+ * Roda como app instalado? A tela cheia ligada pelo botão Tela cheia também liga
+ * `display-mode: fullscreen`, então ela só conta quando não foi a página que pediu
+ * (spec 015: o botão sumia do menu depois de ligar a tela cheia no treino).
+ */
+export function isStandalone(e: StandaloneInput): boolean {
+  return e.standaloneMode || e.iosStandalone || (e.fullscreenMode && !e.pageFullscreen);
+}
+
 /** Ambiente do navegador atual. */
 export function browserEnv(): Env {
   const mm = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
   const nav = navigator as Navigator & { standalone?: boolean };
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return {
-    standalone: mm("(display-mode: standalone)") || mm("(display-mode: fullscreen)") || nav.standalone === true,
+    standalone: isStandalone({
+      standaloneMode: mm("(display-mode: standalone)"),
+      fullscreenMode: mm("(display-mode: fullscreen)"),
+      iosStandalone: nav.standalone === true,
+      pageFullscreen: typeof document !== "undefined" && document.fullscreenElement != null,
+    }),
     capacitor: cap?.isNativePlatform?.() === true,
     ios: isIos(nav.userAgent, nav.maxTouchPoints ?? 0),
   };

@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { basicAttackSoundId, HOLD_SOUNDS, mobAttackSoundId, moveSoundId, playSfx, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import type { SfxVoice } from "../audio/sfx";
-import type { HitOptions } from "../combat/CatFighter";
+import { SpecialSound } from "../audio/specialSound";
+import { MURALHA_S, TRES_S, type HitOptions } from "../combat/CatFighter";
 import { lerpRange } from "../combat/formulas";
 import type { CooldownView } from "../combat/recharge";
 import { behind, inCircle, inCone, nearestInRange, pointAhead, type Point } from "../combat/shapes";
@@ -169,7 +170,10 @@ export class TrainingScene extends Phaser.Scene {
       this.jump();
     });
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cam.off());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.cam.off();
+      this.specialSfx.cancel();
+    });
     this.ready();
   }
 
@@ -407,6 +411,7 @@ export class TrainingScene extends Phaser.Scene {
 
     this.drawHoldBar(now);
     this.updateHoldSfx();
+    this.specialSfx.update(this.now());
     this.updatePosts(now, dt);
     this.updateRoaches(now, dt);
     this.updateClouds(now);
@@ -451,6 +456,8 @@ export class TrainingScene extends Phaser.Scene {
 
   /** Som da carga de um golpe de segurar (Barrigada); para quando a carga acaba. */
   private holdSfx: SfxVoice | null = null;
+  /** Zumbido e fim do especial do próprio gato (spec 015). */
+  private readonly specialSfx = new SpecialSound();
   /** Último Arranque, s (o seguido sobe 2 semitons). */
   private lastArranque = -Infinity;
 
@@ -538,7 +545,8 @@ export class TrainingScene extends Phaser.Scene {
       case "muralha-de-pelos":
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.log("<b>Muralha de Pelos</b>: 4 s imune a empurrão, devolve 30% do dano. Teste com <b>Tomar golpe</b>.");
+        this.specialSfx.start(move.id, now, MURALHA_S);
+        this.log("<b>Muralha de Pelos</b>: 10 s imune a empurrão, devolve 30% do dano. Teste com <b>Tomar golpe</b>.");
         return;
       case "sumico":
         f.confirm(move, now);
@@ -575,10 +583,11 @@ export class TrainingScene extends Phaser.Scene {
         const c = target ? { x: target.x, y: target.y } : pointAhead(p, p.face, move.range as number);
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.clouds.push({ ...c, r: move.radius!, until: now + 3, next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
+        this.specialSfx.start(move.id, now, move.ticks ?? 3);
+        this.clouds.push({ ...c, r: move.radius!, until: now + (move.ticks ?? 3), next: now, ticks: 0, move, g: cloud(this, c.x, c.y - 6, move.radius!) });
         // A nuvem que surge é golpe físico em todas as alturas.
         for (const level of [0, 1, 2] as const) this.onProps(this.map.props.physicalHit(c.x, c.y, move.radius!, level, p.x, now));
-        this.log("<b>Tempestade de Pelos</b>: cega e fere quem está na nuvem por 3 s.");
+        this.log("<b>Tempestade de Pelos</b>: cega e fere quem está na nuvem por 10 s.");
         return;
       }
       case "arranque": {
@@ -616,7 +625,8 @@ export class TrainingScene extends Phaser.Scene {
       case "tres-da-manha":
         f.confirm(move, now);
         this.onAttackSfx(moveSoundId(move.id));
-        this.log("<b>Três da Manhã</b>: 5 s hiperativa, recargas 50% mais rápidas.");
+        this.specialSfx.start(move.id, now, TRES_S);
+        this.log("<b>Três da Manhã</b>: 10 s hiperativa, recargas 50% mais rápidas.");
         return;
     }
   }
