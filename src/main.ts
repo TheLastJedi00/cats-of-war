@@ -87,6 +87,13 @@ async function start(): Promise<void> {
     if (guard(parseHash(location.hash).path)) void router.render();
   });
   router.start();
+
+  // Confere a sessão ao abrir e sempre que o jogador volta ao app (no máximo a cada 5 min):
+  // revogada/desativada → login com aviso; sem rede → segue logado.
+  void auth?.refresh();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void auth?.refresh();
+  });
 }
 
 void start();
