@@ -38,3 +38,11 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 5.2 `npm test` e `npm run build` sem erros
 - [x] 5.3 No Chrome: tela cheia ida e volta, os tempos no treino com cada gato, o zumbido, o menu e o modal
 - [x] 5.4 Marcar os entregáveis no `context.md` e abrir o PR
+
+## 6. Convite para tela cheia — `feat/015-convite-tela-cheia`
+
+Melhoria pedida depois do merge do PR #16: branch a partir da `main` e PR contra a `main`.
+
+- [ ] 6.1 Testes: quando o convite aparece (celular deitado, tela cheia disponível, ainda sem resposta)
+- [ ] 6.2 Modal com Aceitar e Recusar, montado depois do aviso de girar
+- [ ] 6.3 No Chrome (celular emulado): em pé só o aviso de girar; deitado o convite; Aceitar e Recusar
