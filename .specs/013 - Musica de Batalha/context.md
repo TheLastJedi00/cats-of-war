@@ -61,6 +61,6 @@ src/audio/
 
 ## Entregáveis
 
-- [ ] Música tocando só na batalha, em loop, com fade in e fade out
-- [ ] Botão de som controlando efeitos e música
-- [ ] Pausa em segundo plano
+- [x] Música tocando só na batalha, em loop, com fade in e fade out
+- [x] Botão de som controlando efeitos e música
+- [x] Pausa em segundo plano
