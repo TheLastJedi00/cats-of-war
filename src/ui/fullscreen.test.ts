@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOfferFullscreen, fullscreenLabel, shouldInviteFullscreen } from "./fullscreen";
+import { canOfferFullscreen, fullscreenLabel, shouldInviteFullscreen, shouldShowFullscreenFab } from "./fullscreen";
 
 const base = { api: true, coarse: true, standalone: false, capacitor: false };
 
@@ -45,5 +45,28 @@ describe("convite para tela cheia ao abrir o jogo (spec 015)", () => {
   it("não aparece com a tela cheia já ligada nem depois de respondido", () => {
     expect(shouldInviteFullscreen({ ...ready, fullscreen: true })).toBe(false);
     expect(shouldInviteFullscreen({ ...ready, answered: true })).toBe(false);
+  });
+});
+
+describe("botão Tela cheia em destaque (spec 016)", () => {
+  const fab = { offered: true, fullscreen: false, rotateOpen: false, inviteOpen: false };
+
+  it("aparece em qualquer tela quando a tela cheia é oferecida e está desligada", () => {
+    expect(shouldShowFullscreenFab(fab)).toBe(true);
+  });
+
+  it("some com a tela cheia ligada", () => {
+    expect(shouldShowFullscreenFab({ ...fab, fullscreen: true })).toBe(false);
+  });
+
+  it("some onde a tela cheia não é oferecida (computador, iPhone, app instalado, APK)", () => {
+    for (const env of [{ ...base, coarse: false }, { ...base, api: false }, { ...base, standalone: true }, { ...base, capacitor: true }]) {
+      expect(shouldShowFullscreenFab({ ...fab, offered: canOfferFullscreen(env) })).toBe(false);
+    }
+  });
+
+  it("fica escondido enquanto o aviso de girar ou o convite estão abertos", () => {
+    expect(shouldShowFullscreenFab({ ...fab, rotateOpen: true })).toBe(false);
+    expect(shouldShowFullscreenFab({ ...fab, inviteOpen: true })).toBe(false);
   });
 });
