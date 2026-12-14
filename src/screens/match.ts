@@ -6,6 +6,7 @@ import type { FighterId } from "../data/moves";
 import type { MatchScene } from "../game/MatchScene";
 import { selectedCharacter } from "../game/selection";
 import { isCat, match, openMatch, openRoom, serverTime, type CatId, type MatchChannel, type RoomChannel, type RoomSummary } from "../net";
+import { pausableClock } from "../match/pause";
 import { LocalMatchChannel } from "../net/LocalMatchChannel";
 import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
@@ -16,7 +17,7 @@ import { hintFor, isTouchScreen } from "../ui/hints";
 import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
-import { SoundToggle } from "../ui/SoundToggle";
+import { GameMenu } from "../ui/GameMenu";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
 
@@ -44,8 +45,10 @@ export const matchScreen: Screen = async (root, route) => {
   // ---------- Rede ----------
   let room: RoomChannel | null = null;
   let channel: MatchChannel;
-  let startsAt = Date.now();
-  let clock = () => Date.now();
+  // Noite solo (spec 018): o relógio para com o menu ☰ aberto. No multiplayer é o do servidor.
+  const soloClock = pausableClock();
+  let startsAt = soloClock.now();
+  let clock = () => soloClock.now();
   let characterId: string = selectedCharacter().id;
   let summary: RoomSummary | null = null;
   const offs: (() => void)[] = [];
@@ -100,24 +103,25 @@ export const matchScreen: Screen = async (root, route) => {
     if (!solo && match && roomId && isCat(characterId)) await match.leave({ roomId, code: summary?.code ?? "", character: characterId }).catch(() => {});
     navigate("/menu");
   };
-  const sound = SoundToggle();
-  // Tela baixa (spec 014): as hordas ficam atrás de um botão; no computador o botão não aparece.
-  const hordesBtn = Button({ label: "Hordas", variant: "secondary", onClick: () => setHordes(hordesBtn.getAttribute("aria-expanded") !== "true") });
-  hordesBtn.classList.add("night__hordes-toggle");
-  hordesBtn.setAttribute("aria-expanded", "false");
-  hordesBtn.setAttribute("aria-controls", "night-hordes");
-  const setHordes = (open: boolean) => {
-    hordesBtn.setAttribute("aria-expanded", String(open));
-    night.setHordesOpen(open);
-  };
+  // Spec 018: Hordas, Som, Tela cheia e Sair ficam no menu ☰; o topo só tem o ícone.
+  const menu = GameMenu({
+    exitLabel: solo ? "Sair da noite" : "Sair da partida",
+    onExit: () => void exit(),
+    hordes: () => night.setHordesOpen(true),
+    note: solo ? undefined : "A partida continua enquanto o menu está aberto.",
+    // Só o solo pausa: não dá para parar os outros jogadores.
+    onOpen: () => setPaused(true),
+    onClose: () => setPaused(false),
+  });
+  function setPaused(on: boolean): void {
+    if (!solo) return;
+    if (on) soloClock.pause();
+    else soloClock.resume();
+    scene?.setPaused(on);
+  }
   // Música de batalha (spec 013): já baixa durante o Anoitecendo e toca só na noite.
   const music = new BattleMusic({ src: battleMusicUrl });
-  const hud = h(
-    "div",
-    { class: "lobby__hud" },
-    panel,
-    h("div", { class: "lobby__hud-actions" }, hordesBtn, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
-  );
+  const hud = h("div", { class: "lobby__hud" }, panel, h("div", { class: "lobby__hud-actions" }, menu.button));
   main.append(hud, ...night.els, logEl, hint);
 
   const logLines: string[] = [];
@@ -130,6 +134,9 @@ export const matchScreen: Screen = async (root, route) => {
 
   const showResult = () => {
     if (!scene || result) return;
+    // A tela de resultado já tem a saída: o ☰ sai de cena.
+    menu.close();
+    menu.button.hidden = true;
     result = ResultView(scene.result(), () => void exit());
     main.append(result.el);
   };
@@ -139,7 +146,7 @@ export const matchScreen: Screen = async (root, route) => {
   const [{ default: Phaser }, { MatchScene }] = await Promise.all([import("phaser"), import("../game/MatchScene")]);
   let raf = 0;
   const cleanup = () => {
-    sound.destroy();
+    menu.destroy();
     joy.destroy();
     music.destroy();
     clearTimeout(hintTimer);

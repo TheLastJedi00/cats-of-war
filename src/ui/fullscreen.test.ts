@@ -70,3 +70,12 @@ describe("botão Tela cheia em destaque (spec 016)", () => {
     expect(shouldShowFullscreenFab({ ...fab, inviteOpen: true })).toBe(false);
   });
 });
+
+describe("botão Tela cheia nas telas de jogo (spec 018)", () => {
+  it("não flutua por cima do jogo: nas telas com HUD a tela cheia fica no menu ☰", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const css = readFileSync(resolve(__dirname, "../styles/components.css"), "utf8");
+    expect(css).toMatch(/body:has\(\.lobby__hud\) \.fs-fab \{\s*display: none;/);
+  });
+});

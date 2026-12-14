@@ -519,9 +519,9 @@
     linear-gradient(currentColor, currentColor) 100% 100% / 2px 6px;
   background-repeat: no-repeat;
 }
-/* Telas de jogo (praça, treino, partida): o canto é dos botões do HUD; fica logo abaixo deles. */
+/* Telas de jogo (praça, treino, partida): a tela cheia fica no menu ☰ (spec 018), nada flutua por cima do jogo. */
 body:has(.lobby__hud) .fs-fab {
-  top: calc(max(var(--space-2), env(safe-area-inset-top)) + 56px);
+  display: none;
 }
 /* Menu: espaço de sobra no alto, ao centro; aparece com o nome. Centrado sem transform,
    porque o :active do .btn usa transform para "afundar". */
@@ -588,4 +588,62 @@ body:has(.fs-fab:not([hidden])) .play__mode {
     linear-gradient(currentColor, currentColor) 16px 10px / 2px 2px,
     linear-gradient(currentColor, currentColor) 14px 12px / 2px 2px;
   background-repeat: no-repeat;
+}
+
+/* ---------- Menu ☰ das telas de jogo (spec 018) ---------- */
+/* Só o ícone no HUD; o nome fica para o leitor de tela. */
+.hud-menu {
+  width: 48px;
+  padding: 0;
+}
+.hud-menu[hidden] {
+  display: none;
+}
+.hud-menu .btn__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.game-menu {
+  width: min(100%, 360px);
+}
+.game-menu__items {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+}
+.game-menu__items > [hidden] {
+  display: none;
+}
+/* A saída fica separada das outras opções. */
+.game-menu__exit {
+  margin-top: var(--space-3);
+}
+.game-menu__note {
+  font-size: var(--text-md);
+  color: var(--color-gold);
+}
+/* Celular deitado: as opções em duas colunas para caber na altura. */
+@media (max-height: 500px) {
+  .game-menu {
+    width: min(100%, 520px);
+    padding: var(--space-4) var(--space-5);
+    gap: var(--space-3);
+  }
+  .game-menu .search__title {
+    font-size: var(--text-d-xs);
+  }
+  .game-menu__items {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .game-menu__items > :first-child {
+    grid-column: 1 / -1;
+  }
+  .game-menu__exit {
+    margin-top: var(--space-1);
+  }
 }
