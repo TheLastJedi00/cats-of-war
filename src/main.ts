@@ -6,6 +6,7 @@ import "./styles/screens.css";
 import "./styles/dex.css";
 import { BOOT_TIMEOUT_MS, bootScreen, waitAtMost } from "./app/boot";
 import { bindInstall } from "./app/install";
+import { requestPersistentStorage } from "./app/storage";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
 import { authGuard, homeFor } from "./auth/guard";
@@ -84,8 +85,11 @@ async function start(): Promise<void> {
 
   // Se a sessão mudar por fora (expirou, saiu em outra aba), reaplica as guardas.
   auth?.onChange(() => {
+    if (status() === "verified") void requestPersistentStorage();
     if (guard(parseHash(location.hash).path)) void router.render();
   });
+  // Logado: pede para o navegador não apagar a sessão (no login, pelo onChange acima).
+  if (status() === "verified") void requestPersistentStorage();
   router.start();
 
   // Confere a sessão ao abrir e sempre que o jogador volta ao app (no máximo a cada 5 min):
