@@ -16,6 +16,7 @@ import { generateCode, normalizeCode } from "./codes";
 import {
   CATS,
   MatchError,
+  ROOM_SEATS,
   isCat,
   type CatId,
   type JoinedRoom,
@@ -43,6 +44,10 @@ export function toRoomSummary(id: string, v: Record<string, unknown> | null): Ro
   if (!v) return null;
   const slots: Partial<Record<CatId, string>> = {};
   for (const [cat, uid] of Object.entries((v.slots as Record<string, string>) ?? {})) if (isCat(cat)) slots[cat] = uid;
+  // O RTDB devolve vagas numéricas como array (com buracos) ou objeto.
+  const rawSeats = (v.seats ?? {}) as Record<string, unknown> | unknown[];
+  const seatMap: Record<string, string> = {};
+  for (const [i, uid] of Object.entries(rawSeats)) if (typeof uid === "string") seatMap[i] = uid;
   return {
     id,
     code: String(v.code ?? ""),
@@ -51,7 +56,24 @@ export function toRoomSummary(id: string, v: Record<string, unknown> | null): Ro
     createdAt: Number(v.createdAt ?? 0),
     startsAt: typeof v.startsAt === "number" ? v.startsAt : undefined,
     slots,
-  };
+    seats: Object.values(seatMap),
+    seatMap,
+  } as RoomSummary;
+}
+
+type RoomWithSeats = RoomSummary & { seatMap?: Record<string, string> };
+
+/** Primeira vaga livre (0, 1 ou 2), ou null com a sala cheia. */
+export function freeSeat(room: RoomSummary): string | null {
+  const map = (room as RoomWithSeats).seatMap ?? {};
+  for (let i = 0; i < ROOM_SEATS; i++) if (!map[String(i)]) return String(i);
+  return null;
+}
+
+/** A vaga do jogador `uid` na sala, ou null. */
+export function seatOf(room: RoomSummary, uid: string): string | null {
+  const map = (room as RoomWithSeats).seatMap ?? {};
+  return Object.keys(map).find((k) => map[k] === uid) ?? null;
 }
 
 export const freeCats = (room: RoomSummary): CatId[] => CATS.filter((c) => !room.slots[c]);
@@ -89,26 +111,26 @@ export class RtdbMatchService implements MatchService {
 
   // ---------- entrar ----------
 
-  async quickMatch(character: CatId): Promise<JoinedRoom> {
+  async quickMatch(): Promise<JoinedRoom> {
     try {
       await this.leaveCurrent();
-      const joined = (await this.joinOldestOpen(character)) ?? (await this.create(character, "public"));
+      const joined = (await this.joinOldestOpen()) ?? (await this.create("public"));
       return await this.consolidate(joined);
     } catch (e) {
       throw wrap(e);
     }
   }
 
-  async createRoom(character: CatId): Promise<JoinedRoom> {
+  async createRoom(): Promise<JoinedRoom> {
     try {
       await this.leaveCurrent();
-      return await this.create(character, "private");
+      return await this.create("private");
     } catch (e) {
       throw wrap(e);
     }
   }
 
-  async joinByCode(input: string, character: CatId): Promise<JoinedRoom> {
+  async joinByCode(input: string): Promise<JoinedRoom> {
     const code = normalizeCode(input);
     if (!code) throw new MatchError("invalid_code");
     try {
@@ -118,19 +140,10 @@ export class RtdbMatchService implements MatchService {
 
       const current = await this.currentRoom();
       if (current?.roomId === room.id) return current;
-      this.assertJoinable(room, character);
+      this.assertJoinable(room);
 
       await this.leaveCurrent();
-      try {
-        return await this.join(room, character);
-      } catch (e) {
-        if (!isPermissionDenied(e)) throw e;
-        // Alguém entrou no meio: relê a sala para dizer o motivo certo.
-        const fresh = await this.room(room.id);
-        if (!fresh) throw new MatchError("room_not_found");
-        this.assertJoinable(fresh, character);
-        throw new MatchError("unknown");
-      }
+      return await this.enter(room.id);
     } catch (e) {
       throw wrap(e);
     }
@@ -141,15 +154,14 @@ export class RtdbMatchService implements MatchService {
     const roomId = (await get(ref(this.db, `userRoom/${uid}`))).val() as string | null;
     if (!roomId) return null;
     const room = await this.room(roomId);
-    const character = room ? CATS.find((c) => room.slots[c] === uid) : undefined;
-    if (!room || !character) {
+    if (!room || !room.seats.includes(uid)) {
       await update(ref(this.db), { [`userRoom/${uid}`]: null }).catch(() => {});
       return null;
     }
-    return { roomId, code: room.code, character };
+    return { roomId, code: room.code, character: CATS.find((c) => room.slots[c] === uid) ?? null };
   }
 
-  async rejoin(roomId: string, character: CatId): Promise<JoinedRoom> {
+  async rejoin(roomId: string, character: CatId | null): Promise<JoinedRoom> {
     try {
       const current = await this.currentRoom();
       if (current?.roomId === roomId) {
@@ -158,12 +170,18 @@ export class RtdbMatchService implements MatchService {
       }
       const room = await this.room(roomId);
       if (!room) throw new MatchError("room_not_found");
-      // Se o gato de antes foi pego, entra com um livre.
-      const free = freeCats(room);
-      const cat = free.includes(character) ? character : free[0];
-      this.assertJoinable(room, cat ?? character);
+      this.assertJoinable(room);
       await this.leaveCurrent();
-      return await this.join(room, cat);
+      const joined = await this.enter(roomId);
+      // Volta com o gato de antes se ainda estiver livre; senão, vai escolher de novo.
+      if (character && !room.slots[character]) {
+        try {
+          return await this.pickCharacter(joined, character);
+        } catch (e) {
+          if (!(e instanceof MatchError && e.code === "character_taken")) throw e;
+        }
+      }
+      return joined;
     } catch (e) {
       throw wrap(e);
     }
@@ -171,27 +189,29 @@ export class RtdbMatchService implements MatchService {
 
   // ---------- dentro da sala ----------
 
-  async changeCharacter(current: JoinedRoom, to: CatId): Promise<JoinedRoom> {
+  async pickCharacter(current: JoinedRoom, to: CatId): Promise<JoinedRoom> {
     if (to === current.character) return current;
     const uid = this.uid();
     const base = `rooms/${current.roomId}`;
     try {
       await update(ref(this.db), {
         [`${base}/slots/${to}`]: uid,
-        [`${base}/slots/${current.character}`]: null,
+        ...(current.character ? { [`${base}/slots/${current.character}`]: null } : {}),
         [`roomPlayers/${current.roomId}/${uid}/character`]: to,
         [`roomPlayers/${current.roomId}/${uid}/ready`]: false,
       });
     } catch (e) {
       if (isPermissionDenied(e)) {
         const room = await this.room(current.roomId);
-        throw new MatchError("character_taken", room ? freeCats(room) : []);
+        if (!room) throw new MatchError("room_not_found");
+        if (room.status !== "open") throw new MatchError("room_started");
+        throw new MatchError("character_taken", freeCats(room));
       }
       throw wrap(e);
     }
-    await onDisconnect(ref(this.db, `${base}/slots/${current.character}`)).cancel();
+    if (current.character) await onDisconnect(ref(this.db, `${base}/slots/${current.character}`)).cancel();
     const next = { ...current, character: to };
-    await this.armDisconnect(next);
+    await onDisconnect(ref(this.db, `${base}/slots/${to}`)).remove();
     return next;
   }
 
@@ -255,11 +275,9 @@ export class RtdbMatchService implements MatchService {
     return toRoomSummary(roomId, (await get(ref(this.db, `rooms/${roomId}`))).val());
   }
 
-  private assertJoinable(room: RoomSummary, character: CatId): void {
+  private assertJoinable(room: RoomSummary): void {
     if (room.status !== "open") throw new MatchError("room_started");
-    const free = freeCats(room);
-    if (free.length === 0) throw new MatchError("room_full");
-    if (!free.includes(character)) throw new MatchError("character_taken", free);
+    if (freeSeat(room) === null) throw new MatchError("room_full");
   }
 
   private statusChanges(room: RoomSummary, status: RoomStatus): Record<string, unknown> {
@@ -280,33 +298,54 @@ export class RtdbMatchService implements MatchService {
     return rooms.sort(olderFirst);
   }
 
-  /** Tenta as salas públicas abertas da mais antiga para a mais nova. */
-  private async joinOldestOpen(character: CatId, olderThan?: RoomSummary): Promise<JoinedRoom | null> {
+  /** Tenta as salas públicas abertas com vaga, da mais antiga para a mais nova. */
+  private async joinOldestOpen(olderThan?: RoomSummary): Promise<JoinedRoom | null> {
     for (const room of await this.openPublicRooms()) {
       if (olderThan && olderFirst(room, olderThan) >= 0) break;
-      if (room.slots[character]) continue;
+      if (freeSeat(room) === null || room.seats.includes(this.uid())) continue;
       try {
-        return await this.join(room, character);
+        return await this.enter(room.id);
       } catch (e) {
-        if (!isPermissionDenied(e)) throw e; // outro jogador pegou a vaga: tenta a próxima
+        if (!(e instanceof MatchError)) throw e; // sala encheu ou começou no meio: tenta a próxima
       }
     }
     return null;
   }
 
-  private async join(room: RoomSummary, character: CatId): Promise<JoinedRoom> {
+  /**
+   * Entra na sala sem gato, pegando a primeira vaga livre. Se outro pegou a mesma vaga
+   * no mesmo instante (as regras recusam), relê a sala e tenta a próxima.
+   */
+  private async enter(roomId: string): Promise<JoinedRoom> {
     const uid = this.uid();
-    await update(ref(this.db), {
-      [`rooms/${room.id}/slots/${character}`]: uid,
-      [`roomPlayers/${room.id}/${uid}`]: { username: this.username(), character, ready: false, joinedAt: serverTimestamp() },
-      [`userRoom/${uid}`]: room.id,
-    });
-    const joined = { roomId: room.id, code: room.code, character };
-    await this.armDisconnect(joined);
-    return joined;
+    for (let attempt = 0; attempt < ROOM_SEATS; attempt++) {
+      const room = await this.room(roomId);
+      if (!room) throw new MatchError("room_not_found");
+      const mine = seatOf(room, uid);
+      if (mine !== null) return { roomId, code: room.code, character: CATS.find((c) => room.slots[c] === uid) ?? null };
+      this.assertJoinable(room);
+      const seat = freeSeat(room)!;
+      try {
+        await update(ref(this.db), {
+          [`rooms/${roomId}/seats/${seat}`]: uid,
+          [`roomPlayers/${roomId}/${uid}`]: { username: this.username(), ready: false, joinedAt: serverTimestamp() },
+          [`userRoom/${uid}`]: roomId,
+        });
+      } catch (e) {
+        if (!isPermissionDenied(e)) throw e;
+        continue;
+      }
+      const joined = { roomId, code: room.code, character: null };
+      await this.armDisconnect(joined, seat);
+      return joined;
+    }
+    const fresh = await this.room(roomId);
+    if (!fresh) throw new MatchError("room_not_found");
+    this.assertJoinable(fresh);
+    throw new MatchError("unknown");
   }
 
-  private async create(character: CatId, visibility: RoomVisibility): Promise<JoinedRoom> {
+  private async create(visibility: RoomVisibility): Promise<JoinedRoom> {
     const uid = this.uid();
     const roomId = push(ref(this.db, "rooms")).key!;
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
@@ -319,14 +358,14 @@ export class RtdbMatchService implements MatchService {
             status: "open",
             lobby: `${visibility}:open`,
             createdAt: serverTimestamp(),
-            slots: { [character]: uid },
+            seats: { 0: uid },
           },
           [`codes/${code}`]: roomId,
-          [`roomPlayers/${roomId}/${uid}`]: { username: this.username(), character, ready: false, joinedAt: serverTimestamp() },
+          [`roomPlayers/${roomId}/${uid}`]: { username: this.username(), ready: false, joinedAt: serverTimestamp() },
           [`userRoom/${uid}`]: roomId,
         });
-        const joined = { roomId, code, character };
-        await this.armDisconnect(joined);
+        const joined = { roomId, code, character: null };
+        await this.armDisconnect(joined, "0");
         return joined;
       } catch (e) {
         if (!isPermissionDenied(e)) throw e; // código em uso: sorteia outro
@@ -337,7 +376,7 @@ export class RtdbMatchService implements MatchService {
 
   /**
    * Duas buscas ao mesmo tempo podem criar duas salas. Enquanto estiver sozinho,
-   * o jogador se muda para uma sala pública mais antiga com o gato livre:
+   * o jogador se muda para uma sala pública mais antiga com vaga:
    * todo mundo converge para a mais antiga.
    */
   private async consolidate(joined: JoinedRoom): Promise<JoinedRoom> {
@@ -346,10 +385,9 @@ export class RtdbMatchService implements MatchService {
       await new Promise((r) => setTimeout(r, this.delay(pass)));
       const mine = await this.room(current.roomId);
       if (!mine || mine.visibility !== "public" || mine.status !== "open") return current;
-      const others = CATS.filter((c) => mine.slots[c] && mine.slots[c] !== this.uid());
-      if (others.length > 0) return current; // já tem companhia: fica
+      if (mine.seats.some((u) => u !== this.uid())) return current; // já tem companhia: fica
 
-      const moved = await this.joinOldestOpen(current.character, mine);
+      const moved = await this.joinOldestOpen(mine);
       if (moved) {
         await this.deleteRoomIfAlone(current);
         current = moved;
@@ -366,20 +404,26 @@ export class RtdbMatchService implements MatchService {
   private async leaveRoom(current: JoinedRoom): Promise<void> {
     if (await this.deleteRoomIfAlone(current)) return;
     const uid = this.uid();
+    const room = await this.room(current.roomId);
+    const seat = room ? seatOf(room, uid) : null;
+    const character = room ? (CATS.find((c) => room.slots[c] === uid) ?? null) : current.character;
+    // userRoom só sai se ainda apontar para esta sala (pode já ser a sala nova, ao trocar de sala).
+    const userRoom = (await get(ref(this.db, `userRoom/${uid}`))).val();
     await update(ref(this.db), {
-      [`rooms/${current.roomId}/slots/${current.character}`]: null,
+      ...(seat !== null ? { [`rooms/${current.roomId}/seats/${seat}`]: null } : {}),
+      ...(character ? { [`rooms/${current.roomId}/slots/${character}`]: null } : {}),
       [`roomPlayers/${current.roomId}/${uid}`]: null,
       [`roomPos/${current.roomId}/${uid}`]: null,
-      [`userRoom/${uid}`]: null,
+      ...(userRoom === current.roomId ? { [`userRoom/${uid}`]: null } : {}),
     });
-    await this.disarmDisconnect(current, true);
+    await this.disarmDisconnect({ ...current, character }, seat, userRoom === current.roomId);
   }
 
   /** Último a sair apaga a sala e o código. Devolve true se apagou. */
   private async deleteRoomIfAlone(current: JoinedRoom): Promise<boolean> {
     const uid = this.uid();
     const room = await this.room(current.roomId);
-    if (room && CATS.some((c) => room.slots[c] && room.slots[c] !== uid)) return false;
+    if (room && (room.seats.some((u) => u !== uid) || CATS.some((c) => room.slots[c] && room.slots[c] !== uid))) return false;
     const userRoom = (await get(ref(this.db, `userRoom/${uid}`))).val();
     await update(ref(this.db), {
       [`rooms/${current.roomId}`]: null,
@@ -390,28 +434,29 @@ export class RtdbMatchService implements MatchService {
       [`roomPos/${current.roomId}/${uid}`]: null,
       ...(userRoom === current.roomId ? { [`userRoom/${uid}`]: null } : {}),
     });
-    await this.disarmDisconnect(current, userRoom === current.roomId);
+    const seat = room ? seatOf(room, uid) : null;
+    await this.disarmDisconnect(current, seat, userRoom === current.roomId);
     return true;
   }
 
-  /** Se a conexão cair, o servidor libera a vaga sozinho. */
-  private async armDisconnect(j: JoinedRoom): Promise<void> {
+  /** Se a conexão cair, o servidor libera a vaga e o gato sozinho. Sem `seat`, procura a vaga na sala. */
+  private async armDisconnect(j: JoinedRoom, seat?: string | null): Promise<void> {
     const uid = this.uid();
-    await Promise.all(
-      this.disconnectPaths(j, uid).map((p) => onDisconnect(ref(this.db, p)).remove()),
-    );
+    const s = seat !== undefined ? seat : await this.room(j.roomId).then((r) => (r ? seatOf(r, uid) : null));
+    await Promise.all(this.disconnectPaths(j, uid, s).map((p) => onDisconnect(ref(this.db, p)).remove()));
   }
 
   /** Cancela a limpeza automática da sala `j`. userRoom só é cancelado ao sair de vez (não ao mudar de sala). */
-  private async disarmDisconnect(j: JoinedRoom, includeUserRoom = false): Promise<void> {
+  private async disarmDisconnect(j: JoinedRoom, seat: string | null, includeUserRoom = false): Promise<void> {
     const uid = this.uid();
-    const paths = this.disconnectPaths(j, uid).filter((p) => includeUserRoom || !p.startsWith("userRoom/"));
+    const paths = this.disconnectPaths(j, uid, seat).filter((p) => includeUserRoom || !p.startsWith("userRoom/"));
     await Promise.all(paths.map((p) => onDisconnect(ref(this.db, p)).cancel()));
   }
 
-  private disconnectPaths(j: JoinedRoom, uid: string): string[] {
+  private disconnectPaths(j: JoinedRoom, uid: string, seat: string | null): string[] {
     return [
-      `rooms/${j.roomId}/slots/${j.character}`,
+      ...(seat !== null ? [`rooms/${j.roomId}/seats/${seat}`] : []),
+      ...(j.character ? [`rooms/${j.roomId}/slots/${j.character}`] : []),
       `roomPlayers/${j.roomId}/${uid}`,
       `roomPos/${j.roomId}/${uid}`,
       `userRoom/${uid}`,
