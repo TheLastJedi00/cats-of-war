@@ -1,4 +1,5 @@
 import { install } from "../app/install";
+import { isMuted, onMuteChange } from "../audio/sfx";
 import { auth } from "../auth";
 import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
@@ -6,6 +7,7 @@ import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "../ui/fullscreen";
 import { LogoutButton } from "../ui/LogoutButton";
+import { soundLabel, toggleSound } from "../ui/SoundToggle";
 import { Overlay } from "../ui/Overlay";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { playToggleSound } from "../ui/uiSound";
@@ -30,10 +32,13 @@ export const menuScreen: Screen = (root) => {
     { label: "Instalar app", hint: "Atalho na tela inicial, abre em tela cheia.", action: () => installApp() },
     // Spec 014: só no navegador de toque que deixa (Chrome no Android), fora do app instalado.
     { label: fullscreenLabel(false), hint: "Esconde a barra do navegador e dá mais espaço ao jogo.", action: () => toggleFullscreenWithSound(playToggleSound) },
+    // Spec 020: a música toca desde o login, então dá para silenciar antes da praça.
+    { label: soundLabel(isMuted()), hint: "Liga ou desliga efeitos e música.", action: () => toggleSound() },
   ];
 
   const INSTALL = items.findIndex((it) => it.label === "Instalar app");
   const FULL = items.findIndex((it) => it.label === fullscreenLabel(false));
+  const SOUND = items.length - 1;
 
   /** Modal Jogar (spec 015): os modos que antes eram itens do menu. */
   function openPlay(): void {
@@ -144,6 +149,14 @@ export const menuScreen: Screen = (root) => {
   const syncFull = () => (buttons[FULL].textContent = fullscreenLabel(isFullscreen()));
   syncFull();
   document.addEventListener("fullscreenchange", syncFull);
+  // Som toca ligar/desligar ele mesmo (spec 019) e o rótulo segue o mudo, mude onde mudar.
+  buttons[SOUND].dataset.sfx = "off";
+  const syncSound = (muted: boolean) => {
+    buttons[SOUND].textContent = soundLabel(muted);
+    buttons[SOUND].setAttribute("aria-pressed", String(!muted));
+  };
+  syncSound(isMuted());
+  const offSound = onMuteChange(syncSound);
   const showInstall = () => (buttons[INSTALL].hidden = (install?.state ?? "hidden") === "hidden");
   showInstall();
   const offInstall = install?.onChange(showInstall);
@@ -170,6 +183,7 @@ export const menuScreen: Screen = (root) => {
   queueMicrotask(() => buttons[0].focus());
   return () => {
     offInstall?.();
+    offSound();
     cleanups.forEach((c) => c());
     document.removeEventListener("fullscreenchange", syncFull);
     sprite.destroy();

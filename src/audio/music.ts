@@ -6,7 +6,7 @@ export function musicWanted(phase: NightPhase, ended: boolean): boolean {
   return phase === "night" && !ended;
 }
 
-/** O que a BattleMusic usa de um <audio>. */
+/** O que a LoopMusic usa de um <audio>. */
 export interface AudioElementLike {
   src: string;
   loop: boolean;
@@ -20,12 +20,14 @@ export interface AudioElementLike {
   load(): void;
 }
 
-export interface BattleMusicOptions {
+export interface LoopMusicOptions {
   src: string;
-  /** Volume da faixa durante a batalha (0–1). */
+  /** Volume da faixa enquanto toca (0–1). */
   volume?: number;
   fadeInMs?: number;
   fadeOutMs?: number;
+  /** Ao voltar a ser querida (setWanted false → true), recomeça do início da faixa. Mudo e segundo plano não contam. */
+  restartOnPlay?: boolean;
   createAudio?: () => AudioElementLike | null;
   isMuted?: () => boolean;
   onMuteChange?: (cb: (muted: boolean) => void) => () => void;
@@ -48,16 +50,17 @@ function defaultAudio(): AudioElementLike | null {
 }
 
 /**
- * Música de batalha (spec 013): um <audio> em loop que entra com fade in quando a noite
- * começa e sai com fade out no amanhecer ou no fim da partida. Respeita o mudo da spec 011,
- * pausa com a aba/app em segundo plano e, se o navegador recusar o play, tenta de novo no
- * próximo toque ou tecla.
+ * Música em loop (specs 013 e 020): um <audio> que entra com fade in quando passa a ser
+ * querida (setWanted(true)) e sai com fade out quando deixa de ser. Respeita o mudo da
+ * spec 011, pausa com a aba/app em segundo plano e, se o navegador recusar o play, tenta de
+ * novo no próximo toque ou tecla.
  */
-export class BattleMusic {
+export class LoopMusic {
   private readonly el: AudioElementLike | null;
   private readonly volume: number;
   private readonly fadeInMs: number;
   private readonly fadeOutMs: number;
+  private readonly restartOnPlay: boolean;
   private readonly isMuted: () => boolean;
   private readonly doc: (EventTarget & { hidden: boolean }) | null;
   private readonly gestureTarget: EventTarget | null;
@@ -67,11 +70,13 @@ export class BattleMusic {
   private destroyed = false;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private waitingGesture = false;
+  private restartPending = false;
 
-  constructor(opts: BattleMusicOptions) {
+  constructor(opts: LoopMusicOptions) {
     this.volume = opts.volume ?? 0.35;
     this.fadeInMs = opts.fadeInMs ?? 600;
     this.fadeOutMs = opts.fadeOutMs ?? 2000;
+    this.restartOnPlay = opts.restartOnPlay ?? false;
     this.isMuted = opts.isMuted ?? sfxMuted;
     this.doc = opts.doc === undefined ? (typeof document !== "undefined" ? document : null) : opts.doc;
     this.gestureTarget = opts.gestureTarget === undefined ? (typeof window !== "undefined" ? window : null) : opts.gestureTarget;
@@ -90,11 +95,11 @@ export class BattleMusic {
     }
   }
 
-  /** Chamar a cada quadro com a fase da partida; só age quando algo muda. */
-  update(phase: NightPhase, ended: boolean): void {
-    const wanted = musicWanted(phase, ended);
+  /** Liga ou desliga a música; só age quando muda. */
+  setWanted(wanted: boolean): void {
     if (wanted === this.wanted) return;
     this.wanted = wanted;
+    if (wanted && this.restartOnPlay) this.restartPending = true;
     this.apply();
   }
 
@@ -119,7 +124,12 @@ export class BattleMusic {
     if (shouldPlay) {
       if (this.playing) return;
       this.playing = true;
-      if (el.paused) el.volume = 0;
+      if (this.restartPending) {
+        this.restartPending = false;
+        this.stopFade();
+        el.currentTime = 0;
+        el.volume = 0;
+      } else if (el.paused) el.volume = 0;
       this.tryPlay();
       this.fadeTo(this.volume, this.fadeInMs);
       return;
@@ -196,3 +206,23 @@ export class BattleMusic {
     this.fadeTimer = null;
   }
 }
+
+/** Música de batalha (spec 013): toca só na noite da partida, e sai com fade out de 2 s. */
+export class BattleMusic {
+  private readonly music: LoopMusic;
+
+  constructor(opts: BattleMusicOptions) {
+    this.music = new LoopMusic(opts);
+  }
+
+  /** Chamar a cada quadro com a fase da partida; só age quando algo muda. */
+  update(phase: NightPhase, ended: boolean): void {
+    this.music.setWanted(musicWanted(phase, ended));
+  }
+
+  destroy(): void {
+    this.music.destroy();
+  }
+}
+
+export type BattleMusicOptions = LoopMusicOptions;
