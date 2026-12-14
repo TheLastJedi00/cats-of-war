@@ -6,7 +6,7 @@ export function RotatePhone(): HTMLElement {
   return h("div", { class: "rotate__phone", "aria-hidden": "true" }, h("i", { class: "rotate__screen" }), h("i", { class: "rotate__arrow" }));
 }
 
-function readOrientation() {
+export function readOrientation() {
   const w = window as Window & { orientation?: number };
   return {
     coarse: matchMedia("(pointer: coarse)").matches,
