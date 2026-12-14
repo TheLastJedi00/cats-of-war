@@ -12,6 +12,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CatStatus } from "../ui/CatStatus";
 import { h } from "../ui/dom";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { SoundToggle } from "../ui/SoundToggle";
@@ -31,7 +32,8 @@ export const matchScreen: Screen = async (root, route) => {
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Anoitecendo"), h("p", {}, "Apagando as luzes da sala"));
-  const main = h("main", { class: "lobby training night" }, stage, loading);
+  const joy = Joystick();
+  const main = h("main", { class: "lobby training night" }, stage, joy.el, loading);
   root.append(main);
 
   const fail = (text: string) => {
@@ -128,6 +130,7 @@ export const matchScreen: Screen = async (root, route) => {
   let raf = 0;
   const cleanup = () => {
     sound.destroy();
+    joy.destroy();
     music.destroy();
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);

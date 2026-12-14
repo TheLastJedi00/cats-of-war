@@ -7,6 +7,7 @@ import { navigate, type Screen } from "../router";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
+import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
@@ -19,7 +20,8 @@ export const trainingScreen: Screen = async (root) => {
 
   const stage = h("div", { class: "lobby__stage" });
   const loading = h("div", { class: "lobby__loading" }, Loader("Carregando o campo de treino"), h("p", {}, "Montando os arranhadores"));
-  const main = h("main", { class: "lobby training" }, stage, loading);
+  const joy = Joystick();
+  const main = h("main", { class: "lobby training" }, stage, joy.el, loading);
   root.append(main);
 
   // ---------- HUD ----------
@@ -98,6 +100,7 @@ export const trainingScreen: Screen = async (root) => {
   const [{ default: Phaser }, { TrainingScene }] = await Promise.all([import("phaser"), import("../game/TrainingScene")]);
   const cleanup = () => {
     sound.destroy();
+    joy.destroy();
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
