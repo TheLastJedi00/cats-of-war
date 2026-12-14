@@ -71,6 +71,13 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("atk_tres_da_manha")).toBeGreaterThanOrEqual(1.4);
   });
 
+  it("contagem (spec 016): bip cabe no segundo de cada número, Já! e cancelar não são curtos demais", () => {
+    expect(soundDuration("countdown_bip")).toBeGreaterThanOrEqual(0.3);
+    expect(soundDuration("countdown_bip")).toBeLessThanOrEqual(0.8);
+    expect(soundDuration("countdown_ja")).toBeGreaterThanOrEqual(0.8);
+    expect(soundDuration("countdown_cancel")).toBeGreaterThanOrEqual(0.4);
+  });
+
   it("todas as partituras são válidas para o chip (notas conhecidas, volume 0–15, quadros inteiros)", async () => {
     const { renderChannel, CHANNELS } = await import("./chip");
     const { RECIPES_FOR_TEST } = await import("./sounds");
