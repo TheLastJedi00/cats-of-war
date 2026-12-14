@@ -1434,6 +1434,73 @@ body:has(#app[data-route="training"]) {
   height: 32px;
 }
 
+/* Celular deitado (spec 014): placar e botão à esquerda, gatos à direita, sem rolar. */
+@media (max-height: 500px) {
+  .result {
+    padding: calc(var(--safe-t) + var(--space-2)) calc(var(--safe-r) + var(--space-3)) calc(var(--safe-b) + var(--space-2)) calc(var(--safe-l) + var(--space-3));
+  }
+  .result__card {
+    width: min(100%, 820px);
+    padding: var(--space-3) var(--space-5);
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    grid-template-areas:
+      "dawn  cats"
+      "stars cats"
+      "title cats"
+      "score cats"
+      "back  cats";
+    column-gap: var(--space-6);
+    row-gap: var(--space-2);
+    align-items: center;
+  }
+  .result__dawn {
+    grid-area: dawn;
+  }
+  .result__stars {
+    grid-area: stars;
+    font-size: 36px;
+  }
+  .result__title {
+    grid-area: title;
+  }
+  .result__score {
+    grid-area: score;
+    width: 100%;
+  }
+  .result__cats {
+    grid-area: cats;
+    align-self: center;
+  }
+  .result__card > .btn {
+    grid-area: back;
+    white-space: nowrap;
+    padding-inline: var(--space-3);
+  }
+  .result__score {
+    font-size: var(--text-sm);
+  }
+  .result__cats th,
+  .result__cats td {
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 500px) and (max-width: 760px) {
+  .result__card {
+    grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding-inline: var(--space-3);
+  }
+  .result__who .badge {
+    display: none;
+  }
+  .result__card > .btn {
+    white-space: normal;
+  }
+  .result__who {
+    gap: var(--space-1);
+  }
+}
+
 /* ---------- Banco de sons (dev, spec 011) ---------- */
 .sounds {
   max-width: 980px;
