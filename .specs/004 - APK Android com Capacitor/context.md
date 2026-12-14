@@ -3,7 +3,7 @@
 ## Objetivo
 
 1. **Empacotar o jogo como app Android** com Capacitor e gerar APKs que você instala à mão no celular.
-2. **Deixar o jogo jogável no celular:** joystick virtual, tela deitada, áreas seguras (notch) e botão Voltar do Android.
+2. **Integrar com o Android:** tela deitada, barra de status escondida e botão Voltar do Android. Joystick, telas no celular e áreas seguras foram para a [spec 014](../014%20-%20Mobile/context.md).
 3. **Testar celular + PC juntos:** um APK de desenvolvimento joga contra os emuladores do PC pela rede Wi-Fi, com as contas `gato1/2/3`.
 
 ```
@@ -28,7 +28,6 @@ O teste no aparelho fica com você: instalar o APK à mão e, depois, uma sessã
 | Ícones lado a lado | IDs diferentes: `com.catsofwar.game` e `com.catsofwar.game.dev` | Os dois APKs instalados ao mesmo tempo no celular |
 | Orientação | **Deitada** (`sensorLandscape`) | O lobby e o futuro combate são horizontais |
 | Tela cheia | Barra de status escondida (`@capacitor/status-bar`) + `viewport-fit=cover` com `env(safe-area-inset-*)` | Aproveitar a tela sem esconder nada atrás do notch |
-| Controle de toque | **Joystick virtual** em DOM sobre o canvas, só em telas de toque (`pointer: coarse`) | Funciona igual no APK e no navegador do celular; a lógica fica testável fora do Phaser |
 | Botão Voltar | `@capacitor/app` → mesma ação do Esc / botão Voltar de cada tela; no menu, fecha o app | Comportamento esperado no Android |
 | Link de verificação de e-mail | No app nativo, sem `continueUrl`: o link abre a página padrão do Firebase e, ao voltar ao app, o `reload` na volta à tela leva ao menu | `https://localhost` do app não abre no navegador do celular |
 | Ícone e splash | `@capacitor/assets` a partir do sprite do Chico, ampliado sem suavizar | Identidade pixel art desde a primeira build |
@@ -71,27 +70,9 @@ O teste no aparelho fica com você: instalar o APK à mão e, depois, uma sessã
   - o Android 17 (API 37) exige a permissão `ACCESS_LOCAL_NETWORK` para acessar a rede local. O APK dev pede essa permissão; o de release não.
 - A sessão por aba não vale no APK: o login fica salvo no aparelho (IndexedDB).
 
-## Controles de toque
+## Android
 
-### Joystick virtual
-
-- Aparece no canto inferior esquerdo, só em telas de toque. O primeiro toque na metade esquerda da tela posiciona a base do joystick onde o dedo encostou.
-- **Lógica pura** em `src/game/joystick.ts`, com testes:
-  - recebe a posição do toque e a base;
-  - devolve um vetor de −1 a 1 em x e y, com zona morta de 12% e raio máximo de 56 px;
-  - o vetor alimenta o mesmo `velocityFor` do teclado.
-- Teclado e joystick funcionam juntos: no navegador com tela de toque, os dois servem.
-- Andar devagar empurrando pouco o joystick fica **fora** desta spec: a velocidade é sempre a da Agilidade e o joystick só dá a direção (8 direções, como no teclado).
-
-### Telas no celular deitado
-
-- Altura útil de referência: **360 px** (celulares comuns deitados).
-- **Login, menu e escolha de personagem:** sem rolagem cortando botões, alvos de toque com pelo menos 44 px e o teclado virtual sem cobrir o campo em foco.
-- **Lobby:**
-  - painel da sala compacto (só o código e as 3 vagas em uma linha cada);
-  - `Trocar gato` e `Pronto` no canto inferior direito, longe do joystick;
-  - a dica "Use WASD…" vira "Arraste no canto esquerdo para andar" em tela de toque.
-- **Áreas seguras:** HUD e botões respeitam `env(safe-area-inset-*)`.
+Joystick virtual, telas no celular deitado e áreas seguras estão na [spec 014](../014%20-%20Mobile/context.md).
 
 ### Botão Voltar do Android
 
@@ -111,13 +92,8 @@ O teste no aparelho fica com você: instalar o APK à mão e, depois, uma sessã
 ## Testes
 
 - **Vitest:**
-  - `joystick.ts` (zona morta, raio máximo, 8 direções);
   - `resolveFirebaseConfig` no modo `device` (host do emulador, sem sessão por aba);
   - mapa do botão Voltar por tela (função pura).
-- **Chrome com emulação de celular** (deitado, 844×390, toque):
-  - todas as telas cabem sem cortar;
-  - o joystick move o gato;
-  - os outros jogadores veem o movimento.
 - **Build:**
   - `npm run apk` e `npm run apk:dev` terminam sem erro;
   - o manifesto do APK confere: ID, orientação, permissões e a liberação de HTTP só no dev, checados com `apkanalyzer`.
@@ -139,9 +115,7 @@ scripts/
 ├─ build-apk.mjs                 # vite build → cap sync → gradle → dist-apk/
 └─ make-app-assets.mjs           # gera os PNG de ícone/splash a partir do sprite
 src/
-├─ native.ts                     # isNative, status bar, botão Voltar
-├─ game/joystick.ts (+ test)
-└─ ui/Joystick.ts                # DOM do joystick
+└─ native.ts                     # isNative, status bar, botão Voltar
 .env.device.example
 dist-apk/                        # saída (fora do git)
 ```
@@ -152,7 +126,6 @@ dist-apk/                        # saída (fora do git)
 - Play Store: AAB, chave de release, ficha da loja
 - Vibração, sons e notificações
 - Atualização do app sem nova build (live update)
-- Joystick com velocidade proporcional
 - Login social
 - Modo retrato
 
@@ -160,7 +133,6 @@ dist-apk/                        # saída (fora do git)
 
 - [ ] Projeto Capacitor com `android/` e build pela linha de comando
 - [ ] `cats-of-war.apk` (Firebase real) e `cats-of-war-dev.apk` (emuladores via Wi-Fi), instaláveis lado a lado
-- [ ] Joystick virtual e telas ajustadas para celular deitado com áreas seguras
 - [ ] Botão Voltar do Android em todas as telas
 - [ ] Ícone e splash pixel art
 - [ ] Guia no README: instalar o APK, rodar emuladores para o celular e depurar por USB

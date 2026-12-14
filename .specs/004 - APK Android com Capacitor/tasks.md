@@ -21,18 +21,14 @@ Uma branch `feat/004-<fase>` por fase e um commit por task. No fim, merge em `re
 - [ ] 2.5 `npm run apk:dev` → `dist-apk/cats-of-war-dev.apk`
 - [ ] 2.6 Link de verificação de e-mail sem `continueUrl` no app nativo
 
-## 3. Controles de toque — `feat/004-toque`
+## 3. Controles de toque
 
-- [ ] 3.1 Testes de `joystick.ts` (zona morta, raio máximo, 8 direções)
-- [ ] 3.2 `joystick.ts` e `ui/Joystick.ts` (aparece no toque da metade esquerda, só em `pointer: coarse`)
-- [ ] 3.3 `LobbyScene` soma teclado e joystick no mesmo `velocityFor`
-- [ ] 3.4 Dica do lobby trocada em tela de toque
+Movida para a [spec 014](../014%20-%20Mobile/tasks.md) (fase 2, joystick), que vale também no navegador do celular.
 
-## 4. Telas no celular — `feat/004-mobile`
+## 4. Nativo — `feat/004-nativo`
 
-- [ ] 4.1 Áreas seguras (`env(safe-area-inset-*)`) no HUD, botões e telas
-- [ ] 4.2 Login, menu e escolha de personagem cabendo em 360 px de altura, alvos de 44 px
-- [ ] 4.3 Lobby compacto: painel da sala menor e ações no canto inferior direito
+As tasks 4.1 a 4.3 (áreas seguras e telas no celular) foram para a [spec 014](../014%20-%20Mobile/tasks.md). Ficam aqui só as do app nativo.
+
 - [ ] 4.4 `src/native.ts`: barra de status escondida no app (`@capacitor/status-bar`)
 - [ ] 4.5 Testes do mapa do botão Voltar por tela
 - [ ] 4.6 Botão Voltar do Android (`@capacitor/app`) ligado em todas as telas
@@ -46,7 +42,7 @@ Uma branch `feat/004-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [ ] 6.1 Merge das branches `feat/004-*` em `release/004-apk-android`
 - [ ] 6.2 `npm test`, `npm run test:rules` e `npm run build` sem erros
-- [ ] 6.3 Chrome com emulação de celular deitado: telas, joystick e 3 jogadores (1 por toque, 2 por teclado)
+- [ ] 6.3 APK no emulador do Android Studio ou no aparelho: abre deitado, tela cheia e botão Voltar (telas e joystick são da spec 014)
 - [ ] 6.4 `npm run apk` e `npm run apk:dev` sem erros; manifesto conferido com `apkanalyzer`
 - [ ] 6.5 README: instalar o APK, emuladores para o celular (IP, firewall) e depuração por USB (`chrome://inspect`, `adb logcat`)
 - [ ] 6.6 Marcar os entregáveis no `context.md` e abrir o PR
