@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOfferFullscreen, fullscreenLabel } from "./fullscreen";
+import { canOfferFullscreen, fullscreenLabel, shouldInviteFullscreen } from "./fullscreen";
 
 const base = { api: true, coarse: true, standalone: false, capacitor: false };
 
@@ -24,5 +24,26 @@ describe("botão Tela cheia (spec 014)", () => {
   it("o texto do botão diz o que o toque faz", () => {
     expect(fullscreenLabel(false)).toBe("Tela cheia");
     expect(fullscreenLabel(true)).toBe("Sair da tela cheia");
+  });
+});
+
+describe("convite para tela cheia ao abrir o jogo (spec 015)", () => {
+  const ready = { offered: true, fullscreen: false, portrait: false, answered: false };
+
+  it("aparece no celular deitado com a tela cheia disponível e ainda sem resposta", () => {
+    expect(shouldInviteFullscreen(ready)).toBe(true);
+  });
+
+  it("espera o aviso de girar: com o aparelho em pé não aparece", () => {
+    expect(shouldInviteFullscreen({ ...ready, portrait: true })).toBe(false);
+  });
+
+  it("não aparece onde o botão Tela cheia não aparece (computador, iPhone, app instalado, APK)", () => {
+    expect(shouldInviteFullscreen({ ...ready, offered: false })).toBe(false);
+  });
+
+  it("não aparece com a tela cheia já ligada nem depois de respondido", () => {
+    expect(shouldInviteFullscreen({ ...ready, fullscreen: true })).toBe(false);
+    expect(shouldInviteFullscreen({ ...ready, answered: true })).toBe(false);
   });
 });
