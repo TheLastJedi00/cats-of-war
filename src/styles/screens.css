@@ -220,11 +220,6 @@
   color: var(--color-ink);
   padding-left: 40px;
 }
-/* Sair da conta (spec 018): separado da lista, alinhado aos itens (depois da pata). */
-.menu__logout {
-  margin-top: var(--space-4);
-  padding-left: 40px;
-}
 .menu__cat {
   position: fixed;
   right: max(10vw, var(--space-8));
@@ -281,16 +276,6 @@
     padding-left: 0;
     align-self: start;
   }
-  .menu__col > .menu__logout {
-    grid-column: 2;
-    grid-row: 4;
-    margin-top: var(--space-2);
-  }
-  .menu__logout .btn {
-    min-height: 44px;
-    padding-block: var(--space-2);
-    font-size: var(--text-d-xs);
-  }
   .menu__cat {
     display: none;
   }
@@ -345,6 +330,11 @@
   .play-pick__panel .btn {
     min-height: 44px;
   }
+}
+
+/* Modal Opções (spec 021): itens do Jogar; Sair da conta separado, antes do Voltar. */
+.options__logout {
+  margin-top: var(--space-2);
 }
 
 /* ---------- Escolha de personagem ---------- */

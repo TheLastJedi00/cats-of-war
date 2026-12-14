@@ -31,3 +31,19 @@ describe("Overlay com som (spec 019)", () => {
     o.close();
   });
 });
+
+describe("Overlay empilhado (spec 021)", () => {
+  it("Esc fecha só o modal de cima, com um voltar só", () => {
+    const below = vi.fn();
+    const above = vi.fn();
+    const a = Overlay("Opções", [], below);
+    const b = Overlay("Sair da conta", [], () => (above(), b.close()));
+    press("Escape");
+    expect(above).toHaveBeenCalledTimes(1);
+    expect(below).not.toHaveBeenCalled();
+    expect(played).toEqual(["ui_back"]);
+    press("Escape");
+    expect(below).toHaveBeenCalledTimes(1);
+    a.close();
+  });
+});
