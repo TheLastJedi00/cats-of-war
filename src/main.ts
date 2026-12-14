@@ -7,6 +7,7 @@ import "./styles/dex.css";
 import { BOOT_TIMEOUT_MS, bootScreen, waitAtMost } from "./app/boot";
 import { bindInstall } from "./app/install";
 import { requestPersistentStorage } from "./app/storage";
+import { bindMenuMusic } from "./audio/menuMusic";
 import { bindAudioUnlock } from "./audio/sfx";
 import { auth } from "./auth";
 import { authGuard, homeFor } from "./auth/guard";
@@ -31,6 +32,8 @@ import { mountSkyline } from "./ui/skyline";
 
 mountSkyline();
 bindAudioUnlock();
+// Música do menu do login até a praça; some na partida e no treino (spec 020).
+bindMenuMusic();
 // Todo botão de menu toca um som, e as setas tocam o cursor (spec 019).
 bindUiSounds();
 // O beforeinstallprompt chega cedo: guarda antes de qualquer tela (spec 012).

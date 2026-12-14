@@ -23,7 +23,7 @@ vi.mock("./uiSound", async (orig) => ({
   playToggleSound: (on: boolean) => (log.push(on ? "ui_toggle_on" : "ui_toggle_off"), voice),
 }));
 
-const { SoundToggle } = await import("./SoundToggle");
+const { SoundToggle, soundLabel, toggleSound } = await import("./SoundToggle");
 const { uiSoundFor } = await import("./uiSound");
 
 afterEach(() => {
@@ -48,5 +48,20 @@ describe("SoundToggle com som (spec 019)", () => {
     expect(t.el.dataset.sfx).toBe("off");
     expect(uiSoundFor(t.el)).toBeNull();
     t.destroy();
+  });
+});
+
+describe("Som no menu principal e no login (spec 020)", () => {
+  it("o rótulo segue o mudo", () => {
+    expect(soundLabel(false)).toBe("Som: On");
+    expect(soundLabel(true)).toBe("Som: Off");
+  });
+
+  it("toggleSound troca o mudo na mesma ordem do botão, um som por vez", () => {
+    toggleSound();
+    expect(log).toEqual(["ui_toggle_off", "mudo:true+poupa"]);
+    log.length = 0;
+    toggleSound();
+    expect(log).toEqual(["mudo:false", "ui_toggle_on"]);
   });
 });
