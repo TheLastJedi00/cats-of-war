@@ -35,12 +35,12 @@ Uma branch `feat/014-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 4. Jogo — `feat/014-jogo`
 
-- [ ] 4.1 Lobby: painel da sala compacto e ações no canto inferior direito
-- [ ] 4.2 Treino: painel em gaveta (botão Painel) e registro no rodapé
-- [ ] 4.3 Partida: faixa fina no topo, hordas num botão, aviso e registro compactos
-- [ ] 4.4 Botões de golpe com 56 px no toque, longe do joystick e das áreas seguras
-- [ ] 4.5 Testes do botão Tela cheia (aparece só com a API e fora do app instalado)
-- [ ] 4.6 Botão Tela cheia no menu e no HUD do jogo
+- [x] 4.1 Lobby: painel da sala compacto e ações no canto inferior direito
+- [x] 4.2 Treino: painel em gaveta (botão Painel) e registro no rodapé
+- [x] 4.3 Partida: faixa fina no topo, hordas num botão, aviso e registro compactos
+- [x] 4.4 Botões de golpe com 56 px no toque, longe do joystick e das áreas seguras
+- [x] 4.5 Testes do botão Tela cheia (aparece só com a API e fora do app instalado)
+- [x] 4.6 Botão Tela cheia no menu e no HUD do jogo
 
 ## 5. Release e testes — `release/014-mobile`
 
