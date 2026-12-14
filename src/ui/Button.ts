@@ -1,4 +1,5 @@
 import { h } from "./dom";
+import type { UiSfx } from "./uiSound";
 
 /** `danger` (spec 018): ação destrutiva, como Sair da conta. */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -10,6 +11,8 @@ export interface ButtonProps {
   onClick?: (e: MouseEvent) => void;
   disabled?: boolean;
   block?: boolean;
+  /** Som ao apertar (spec 019): confirmar por padrão; `off` para quem toca o próprio som. */
+  sfx?: UiSfx;
 }
 
 export interface ButtonEl extends HTMLButtonElement {
@@ -24,6 +27,7 @@ export function Button(p: ButtonProps): ButtonEl {
       class: `btn btn--${p.variant ?? "primary"}${p.block ? " btn--block" : ""}`,
       type: p.type ?? "button",
       disabled: p.disabled,
+      "data-sfx": p.sfx,
     },
     text,
   ) as ButtonEl;
