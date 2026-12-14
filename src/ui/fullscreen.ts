@@ -17,6 +17,21 @@ export function canOfferFullscreen(e: FullscreenEnv): boolean {
   return e.api && e.coarse && !e.standalone && !e.capacitor;
 }
 
+/** Convite para tela cheia ao abrir o jogo (spec 015). */
+export interface InviteInput {
+  /** O botão Tela cheia aparece neste aparelho (`canOfferFullscreen`). */
+  offered: boolean;
+  fullscreen: boolean;
+  /** Aparelho em pé: o aviso de girar vem antes. */
+  portrait: boolean;
+  /** O jogador já aceitou ou recusou nesta abertura. */
+  answered: boolean;
+}
+
+export function shouldInviteFullscreen(i: InviteInput): boolean {
+  return i.offered && !i.fullscreen && !i.portrait && !i.answered;
+}
+
 export function fullscreenLabel(on: boolean): string {
   return on ? "Sair da tela cheia" : "Tela cheia";
 }

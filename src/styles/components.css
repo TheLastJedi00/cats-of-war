@@ -434,6 +434,25 @@
   padding: var(--space-6);
 }
 
+/* ---------- Convite para tela cheia (spec 015) ---------- */
+.fs-invite__text {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+  max-width: 30ch;
+}
+.fs-invite__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  width: 100%;
+}
+@media (max-height: 420px) {
+  .fs-invite__panel {
+    padding: var(--space-5) var(--space-6);
+    gap: var(--space-4);
+  }
+}
+
 /* Alvos de toque (spec 014): pelo menos 44 px em telas de toque. */
 @media (pointer: coarse) {
   .tabs__tab {
