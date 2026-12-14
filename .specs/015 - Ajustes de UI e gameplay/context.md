@@ -76,4 +76,4 @@ Depende das specs 005 (golpes), 011 (sons), 012 (app) e 014 (celular).
 - [x] Salto em 1 s e Patada em 0,5 s
 - [x] Especiais de 10 s, com zumbido e som de fim nos três
 - [x] Menu em uma coluna com Jogar abrindo Solo, Multiplayer e Treino
-- [ ] Convite para tela cheia ao abrir o jogo no celular
+- [x] Convite para tela cheia ao abrir o jogo no celular (com testes; falta conferir num celular)

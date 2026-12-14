@@ -43,6 +43,6 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 
 Melhoria pedida depois do merge do PR #16: branch a partir da `main` e PR contra a `main`.
 
-- [ ] 6.1 Testes: quando o convite aparece (celular deitado, tela cheia disponível, ainda sem resposta)
-- [ ] 6.2 Modal com Aceitar e Recusar, montado depois do aviso de girar
-- [ ] 6.3 No Chrome (celular emulado): em pé só o aviso de girar; deitado o convite; Aceitar e Recusar
+- [x] 6.1 Testes: quando o convite aparece (celular deitado, tela cheia disponível, ainda sem resposta)
+- [x] 6.2 Modal com Aceitar e Recusar, montado depois do aviso de girar
+- [x] 6.3 No Chrome (celular emulado): em pé só o aviso de girar; deitado o convite; Aceitar e Recusar
