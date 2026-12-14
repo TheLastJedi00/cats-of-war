@@ -237,6 +237,51 @@
   }
 }
 
+/* Celular deitado (spec 014): logo e saudação à esquerda, opções em grade de 2 colunas à direita. */
+@media (max-height: 500px) {
+  .menu {
+    min-height: 100dvh;
+    padding-top: calc(var(--safe-t) + var(--space-2));
+    padding-bottom: calc(var(--safe-b) + var(--space-2));
+  }
+  .menu__col {
+    width: min(100%, 860px);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-2);
+  }
+  .menu__col > * {
+    grid-column: 1;
+  }
+  .menu__col > .menu__list {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    grid-template-columns: repeat(2, auto);
+    column-gap: var(--space-6);
+    row-gap: 0;
+  }
+  .menu__col .logo--lg {
+    font-size: var(--text-d-lg);
+    align-self: end;
+  }
+  .menu__hello {
+    font-size: var(--text-md);
+  }
+  .menu__item {
+    font-size: var(--text-d-sm);
+    min-height: 48px;
+  }
+  .menu__hint {
+    padding-left: 0;
+    align-self: start;
+  }
+  .menu__cat {
+    display: none;
+  }
+}
+
 /* ---------- Escolha de personagem ---------- */
 .play {
   min-height: 100vh;
