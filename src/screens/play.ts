@@ -80,11 +80,8 @@ export const playScreen: Screen = (root, route) => {
 
   const actions =
     mode === "solo"
-      ? [
-          Button({ label: "Iniciar", onClick: () => navigate("/lobby", { mode: "solo" }) }),
-          // Spec 009: a mesma partida, sem rede.
-          Button({ label: "Noite solo", variant: "secondary", onClick: () => navigate("/match", { solo: "1" }) }),
-        ]
+      ? // Spec 016: a praça solo tem o Pronto; a contagem leva à noite solo.
+        [Button({ label: "Iniciar", onClick: () => navigate("/lobby", { mode: "solo" }) })]
       : mode === "training"
         ? [Button({ label: "Treinar", onClick: () => navigate("/training") })]
         : [
