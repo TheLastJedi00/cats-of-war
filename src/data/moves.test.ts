@@ -35,3 +35,21 @@ describe("moves.json", () => {
     }
   });
 });
+
+describe("especiais de 10 s (spec 015)", () => {
+  it("Tempestade de Pelos: 10 acertos de 6, os mesmos 60 de antes espalhados em 10 s", () => {
+    const storm = moveIn("nezuko", "especial");
+    expect(storm.id).toBe("tempestade-de-pelos");
+    expect(storm.ticks).toBe(10);
+    expect(storm.damageBase).toBe(6);
+    expect((storm.ticks ?? 0) * (storm.damageBase as number)).toBe(60);
+  });
+
+  it("os textos dos três especiais dizem 10 s", () => {
+    for (const cat of ["chico", "nezuko", "neskau"] as const) {
+      const text = moveIn(cat, "especial").effects.join(" ");
+      expect(text).toMatch(/10 s/);
+      expect(text).not.toMatch(/\b[345] s\b/);
+    }
+  });
+});

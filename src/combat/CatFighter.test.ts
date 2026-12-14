@@ -190,13 +190,23 @@ describe("segurar e salto", () => {
 });
 
 describe("Muralha de Pelos e Três da Manhã", () => {
-  it("Muralha: 4 s imune a empurrão e devolve 30% do dano", () => {
+  it("Muralha: 10 s imune a empurrão e devolve 30% do dano (spec 015)", () => {
     const c = make("chico");
     c.cd.energy.add(100);
     c.confirm(moveIn("chico", "especial"), 0);
-    expect(c.knockbackImmune(3.9)).toBe(true);
+    expect(c.knockbackImmune(9.9)).toBe(true);
     expect(c.takeHit(60, 1).reflect).toBe(18);
-    expect(c.takeHit(60, 4.1).reflect).toBe(0);
+    expect(c.takeHit(60, 9.5).reflect).toBe(18);
+    expect(c.knockbackImmune(10.1)).toBe(false);
+    expect(c.takeHit(60, 10.1).reflect).toBe(0);
+  });
+
+  it("Três da Manhã: hiperativa por 10 s (spec 015)", () => {
+    const k = make("neskau");
+    k.cd.energy.add(100);
+    k.confirm(moveIn("neskau", "especial"), 0);
+    expect(k.hyper(9.9)).toBe(true);
+    expect(k.hyper(10.1)).toBe(false);
   });
 
   it("Três da Manhã: Embalo no máximo e recargas 50% mais rápidas", () => {
