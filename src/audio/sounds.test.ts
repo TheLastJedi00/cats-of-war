@@ -78,6 +78,17 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("countdown_cancel")).toBeGreaterThanOrEqual(0.4);
   });
 
+  it("interface (spec 019): os 6 sons existem, nenhum abaixo de 0,1 s, perigo ≥ 0,4 s, curtos para repetir", () => {
+    const ui = ["ui_cursor", "ui_confirm", "ui_back", "ui_toggle_on", "ui_toggle_off", "ui_danger"] as SoundId[];
+    for (const id of ui) {
+      expect(ALL_SOUND_IDS, id).toContain(id);
+      expect(soundDuration(id), id).toBeGreaterThanOrEqual(0.1);
+      expect(soundDuration(id), id).toBeLessThanOrEqual(0.6);
+    }
+    expect(soundDuration("ui_cursor")).toBeLessThan(soundDuration("ui_confirm"));
+    expect(soundDuration("ui_danger")).toBeGreaterThanOrEqual(0.4);
+  });
+
   it("todas as partituras são válidas para o chip (notas conhecidas, volume 0–15, quadros inteiros)", async () => {
     const { renderChannel, CHANNELS } = await import("./chip");
     const { RECIPES_FOR_TEST } = await import("./sounds");

@@ -7,6 +7,8 @@ import { h } from "../ui/dom";
 const isSpecialExtra = (id: SoundId) => id.endsWith("_loop") || id.endsWith("_fim");
 /** Bip, "Já!" e cancelar da contagem antes da partida (spec 016). */
 const isCountdown = (id: SoundId) => id.startsWith("countdown_");
+/** Botões dos menus (spec 019). */
+const isUi = (id: SoundId) => id.startsWith("ui_");
 
 const GROUPS: { title: string; test: (id: SoundId) => boolean }[] = [
   { title: "Golpes dos gatos", test: (id) => id.startsWith("atk_") && !id.startsWith("atk_barata") && !isSpecialExtra(id) },
@@ -14,7 +16,8 @@ const GROUPS: { title: string; test: (id: SoundId) => boolean }[] = [
   { title: "Golpes da barata", test: (id) => id.startsWith("atk_barata") },
   { title: "Movimento", test: (id) => ["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
   { title: "Contagem (spec 016)", test: isCountdown },
-  { title: "Sala", test: (id) => !id.startsWith("atk_") && !isCountdown(id) && !["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
+  { title: "Interface (spec 019)", test: isUi },
+  { title: "Sala", test: (id) => !id.startsWith("atk_") && !isCountdown(id) && !isUi(id) && !["collision", "jump", "jump_bounce", "land", "slip"].includes(id) },
 ];
 
 /**
@@ -52,7 +55,8 @@ export const soundsScreen: Screen = (root) => {
   root.append(
     h(
       "main",
-      { class: "sounds" },
+      // Os botões daqui já tocam o próprio som: sem o som de menu por cima (spec 019).
+      { class: "sounds", "data-sfx": "off" },
       h("h1", {}, "Banco de sons (chip 8-bit)"),
       h(
         "p",

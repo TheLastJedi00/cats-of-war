@@ -12,7 +12,7 @@ interface SoundDef extends ChipSound {
 }
 
 /** Prioridades (maior corta menor quando faltam vozes). */
-const P = { move: 1, mob: 2, room: 3, attack: 5 } as const;
+const P = { move: 1, mob: 2, room: 3, ui: 4, attack: 5 } as const;
 
 /** n repetições de uma sequência de passos. */
 const rep = (n: number, steps: Step[]): Step[] => Array.from({ length: n }, () => steps).flat();
@@ -114,6 +114,43 @@ const RECIPES = {
     wave: { table: "growl", steps: [["C2", 15, 6, "F1", 8], ["F1", 8, 22, "C1", 0]] },
     pulse2: { duty: 0.125, delay: 8, arp: [0, 13, 5, 18, 2, 11], steps: [["C6", 8, 30, "C6", 2]] },
     pulse1: { duty: 0.25, delay: 30, steps: [["B6", 10, 50, "B3", 0]] },
+  },
+
+  // ---------- Interface: botões dos menus (spec 019) ----------
+  // Curtos porque repetem a cada toque, mas nunca abaixo de 0,1 s, para o som "contar".
+  // Cursor: um "tic" agudo, volume caindo em 2 degraus. ~0,12 s.
+  ui_cursor: {
+    priority: P.ui,
+    pulse1: { duty: 0.5, steps: [["B5", 10, 3], ["B5", 6, 4, "B5", 0]] },
+  },
+  // Confirmar: duas notas subindo (Mi → Si), o "plim" de seleção do Pokémon. ~0,22 s.
+  ui_confirm: {
+    priority: P.ui,
+    pulse1: { duty: 0.25, steps: [["E6", 12, 4], ["B6", 12, 3], ["B6", 8, 6, "B6", 0]] },
+    pulse2: { duty: 0.5, delay: 1, vol: 0.4, steps: [["E5", 9, 4], ["B5", 9, 3], ["B5", 6, 5, "B5", 0]] },
+  },
+  // Voltar: o contrário, duas notas descendo (Si → Mi), mais baixo. ~0,25 s.
+  ui_back: {
+    priority: P.ui,
+    pulse1: { duty: 0.5, steps: [["B5", 10, 5], ["E5", 9, 10, "E5", 0]] },
+  },
+  // Ligar: arpejo Dó–Mi–Sol subindo, com eco de um quadro no pulso 2. ~0,28 s.
+  ui_toggle_on: {
+    priority: P.ui,
+    pulse1: { duty: 0.25, steps: [["C5", 11, 4], ["E5", 11, 4], ["G5", 11, 8, "G5", 0]] },
+    pulse2: { duty: 0.25, delay: 1, vol: 0.4, steps: [["C5", 8, 4], ["E5", 8, 4], ["G5", 8, 8, "G5", 0]] },
+  },
+  // Desligar: o mesmo arpejo descendo, sumindo em degraus. ~0,28 s.
+  ui_toggle_off: {
+    priority: P.ui,
+    pulse1: { duty: 0.25, steps: [["G5", 11, 4], ["E5", 10, 4], ["C5", 9, 8, "C5", 0]] },
+    pulse2: { duty: 0.25, delay: 1, vol: 0.4, steps: [["G5", 8, 4], ["E5", 7, 4], ["C5", 6, 8, "C5", 0]] },
+  },
+  // Perigo: alerta grave "bu-bum" (Mi → Ré#), o canal de onda uma oitava abaixo. ~0,52 s.
+  ui_danger: {
+    priority: P.ui,
+    pulse1: { duty: 0.5, steps: [["E4", 13, 8], [null, 0, 3], ["D#4", 13, 6], ["D#4", 10, 14, "D#4", 0]] },
+    wave: { table: "tri", steps: [["E3", 12, 8], [null, 0, 3], ["D#3", 12, 20, "D#3", 0]] },
   },
 
   // ---------- Contagem antes da partida (spec 016) ----------
