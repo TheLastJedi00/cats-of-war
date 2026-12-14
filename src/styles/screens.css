@@ -281,6 +281,20 @@
     display: none;
   }
 }
+/* Tela baixa e estreita: com todos os itens (Instalar app e Tela cheia), a grade só cabe
+   com os itens um tamanho menor. */
+@media (max-height: 500px) and (max-width: 760px) {
+  .menu__col {
+    column-gap: var(--space-5);
+  }
+  .menu__col > .menu__list {
+    column-gap: var(--space-4);
+  }
+  .menu__item {
+    font-size: var(--text-d-xs);
+    padding-left: 32px;
+  }
+}
 
 /* ---------- Escolha de personagem ---------- */
 .play {
@@ -698,6 +712,39 @@ body:has(#app[data-route="training"]) {
   bottom: calc(var(--safe-b) + var(--space-6) + 72px);
 }
 
+/* Celular (spec 014): ações no canto inferior direito, longe do joystick. */
+@media (max-height: 500px), (pointer: coarse) {
+  .lobby__actions {
+    left: auto;
+    right: calc(var(--safe-r) + var(--space-4));
+    bottom: calc(var(--safe-b) + var(--space-4));
+    transform: none;
+  }
+}
+/* Tela baixa: sala compacta, cada vaga numa linha (a cor da classe fica na barra lateral). */
+@media (max-height: 500px) {
+  .room {
+    width: min(100%, 300px);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    gap: var(--space-2);
+  }
+  .room__slots {
+    gap: var(--space-1);
+  }
+  .room__slot {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "cat who state";
+    column-gap: var(--space-2);
+    padding: 2px var(--space-2) 2px var(--space-3);
+  }
+  .room__cat {
+    font-size: var(--text-sm);
+  }
+  .room__cat .badge {
+    display: none;
+  }
+}
+
 /* Trocar gato */
 .overlay__panel.picker {
   width: min(100%, 640px);
@@ -902,6 +949,9 @@ body:has(#app[data-route="training"]) {
 .training__panel {
   width: min(100%, 300px);
   gap: var(--space-2);
+}
+.training__drawer {
+  display: none;
 }
 .training__panel.is-muralha {
   --frame: var(--color-gold);
@@ -1161,6 +1211,14 @@ body:has(#app[data-route="training"]) {
 .mv--salto .mv__name {
   font-size: 15px;
 }
+/* Toque (spec 014): nenhum botão de golpe abaixo de 56 px. */
+@media (pointer: coarse) {
+  .mv--salto {
+    --size: 56px;
+    right: 190px;
+    bottom: 94px;
+  }
+}
 @media (max-width: 640px) {
   .training__panel {
     width: 220px;
@@ -1207,6 +1265,68 @@ body:has(#app[data-route="training"]) {
   overflow-y: auto;
 }
 
+/* Celular deitado (spec 014): painel do treino em gaveta. Fechada: só HP, Energia e a
+   passiva; aberta: tudo, rolando dentro dela se não couber. */
+@media (max-height: 500px) {
+  .training:not(.night) .training__panel {
+    width: min(100%, 240px);
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1);
+  }
+  .training:not(.night) .training__drawer {
+    display: inline-flex;
+    justify-self: start;
+    min-height: 44px;
+    margin: 0 0 var(--space-1);
+  }
+  .training:not(.night) .training__panel:not(.is-open) > :not(.training__drawer, .meter--hp, .meter--energy, .training__passive) {
+    display: none;
+  }
+  .training:not(.night) .training__panel.is-open {
+    width: min(100%, 300px);
+    max-height: calc(100dvh - var(--edge-t) - var(--edge-b));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .training .lobby__hint {
+    top: auto;
+    bottom: calc(var(--edge-b) + 96px);
+    max-width: min(46ch, calc(100% - 2 * 300px));
+    white-space: normal;
+    text-align: center;
+    font-size: var(--text-sm);
+  }
+  .training__log {
+    left: 50%;
+    bottom: var(--edge-b);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(46ch, calc(100% - 2 * 300px));
+    text-align: center;
+  }
+  /* Até 2 mensagens, cada uma com até 2 linhas. */
+  .training__log span:nth-child(n + 3) {
+    display: none;
+  }
+  .training__log span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .moves {
+    right: calc(var(--safe-r) + var(--space-3));
+    bottom: calc(var(--safe-b) + var(--space-3));
+  }
+}
+/* Tela baixa e estreita: sem espaço entre o joystick e os golpes para o registro e a dica. */
+@media (max-height: 500px) and (max-width: 760px) {
+  .training__log,
+  .training .lobby__hint {
+    display: none;
+  }
+}
 /* ---------- Partida: uma noite na sala (spec 009) ---------- */
 .night .lobby__hud {
   align-items: flex-start;
@@ -1347,6 +1467,82 @@ body:has(#app[data-route="training"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .night__warn-secs { animation: none; }
+}
+
+.night__hordes-toggle {
+  display: none;
+}
+/* Celular deitado (spec 014): uma linha no topo (HP e Energia, relógio e placar, botões),
+   hordas atrás de um botão e o aviso de horda numa faixa compacta. */
+@media (max-height: 500px) {
+  .lobby__hud-actions {
+    gap: var(--space-1);
+  }
+  .lobby__hud-actions .btn {
+    padding-inline: var(--space-2);
+    font-size: var(--text-d-xs);
+  }
+  .night .training__panel {
+    width: min(100%, 220px);
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1);
+  }
+  .night .training__panel > :not(.meter--hp, .meter--energy, .training__passive) {
+    display: none;
+  }
+  .night .meter {
+    grid-template-columns: 56px 1fr auto;
+  }
+  .night__top {
+    top: var(--edge-t);
+    bottom: auto;
+    left: calc(var(--edge-l) + 232px);
+    right: auto;
+    transform: none;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+  .night__phase,
+  .night__label {
+    font-size: 16px;
+  }
+  .night__stat > :last-child {
+    font-size: var(--text-sm);
+  }
+  .night__hordes-toggle {
+    display: inline-flex;
+  }
+  .night__panel {
+    display: none;
+    top: calc(var(--edge-t) + 56px);
+    right: var(--edge-r);
+    z-index: 5;
+  }
+  .night__panel.is-open {
+    display: grid;
+  }
+  .night__warn {
+    top: calc(var(--edge-t) + 60px);
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+  }
+  .night__warn-text {
+    font-size: var(--text-sm);
+  }
+  .night__warn-secs {
+    font-size: var(--text-d-sm);
+  }
+}
+/* Tela baixa e estreita: o placar desce para a segunda linha, e o aviso vem logo abaixo. */
+@media (max-height: 500px) and (max-width: 820px) {
+  .night__top {
+    top: calc(var(--edge-t) + 56px);
+  }
+  .night__warn {
+    top: calc(var(--edge-t) + 108px);
+  }
 }
 
 /* ---------- Resultado da noite (spec 009) ---------- */
