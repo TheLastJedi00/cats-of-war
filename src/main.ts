@@ -20,6 +20,7 @@ import { menuScreen } from "./screens/menu";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
+import { bindKeyboardFocus } from "./ui/keyboardFocus";
 import { mountRotateOverlay } from "./ui/RotateOverlay";
 import { mountSkyline } from "./ui/skyline";
 
@@ -29,6 +30,8 @@ bindAudioUnlock();
 bindInstall();
 // O jogo é deitado: no celular em pé, um aviso cobre todas as telas (spec 012).
 mountRotateOverlay();
+// Celular deitado: o campo em foco sobe acima do teclado virtual (spec 014).
+bindKeyboardFocus();
 
 const routes: Record<string, Screen> = {
   "/login": loginScreen,
