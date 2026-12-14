@@ -17,15 +17,21 @@ export interface RoomSummary {
   status: RoomStatus;
   createdAt: number;
   startsAt?: number;
-  /** Quem ocupa cada gato. */
+  /** Quem travou cada gato. */
   slots: Partial<Record<CatId, string>>;
+  /** Spec 022: quem está na sala (vagas ocupadas, com ou sem gato). No máximo 3. */
+  seats: string[];
 }
+
+/** Máximo de jogadores numa sala (uma vaga por gato). */
+export const ROOM_SEATS = 3;
 
 /** A sala em que o jogador está. */
 export interface JoinedRoom {
   roomId: string;
   code: string;
-  character: CatId;
+  /** null enquanto o jogador escolhe o gato (spec 022). */
+  character: CatId | null;
 }
 
 export type MatchErrorCode =
@@ -49,20 +55,26 @@ export class MatchError extends Error {
   }
 }
 
+/**
+ * Spec 022: entra-se na sala sem gato (pegando uma vaga) e o gato é travado depois,
+ * na seleção, com `pickCharacter`: quem grava primeiro leva.
+ */
 export interface MatchService {
-  /** Entra na sala pública mais antiga com o gato livre, ou cria uma. */
-  quickMatch(character: CatId): Promise<JoinedRoom>;
+  /** Entra na sala pública aberta mais antiga com vaga, ou cria uma. */
+  quickMatch(): Promise<JoinedRoom>;
   /** Cria uma sala privada com código. */
-  createRoom(character: CatId): Promise<JoinedRoom>;
-  joinByCode(code: string, character: CatId): Promise<JoinedRoom>;
+  createRoom(): Promise<JoinedRoom>;
+  joinByCode(code: string): Promise<JoinedRoom>;
   /** Sala atual (para voltar a ela ao recarregar), ou null. */
   currentRoom(): Promise<JoinedRoom | null>;
   /**
    * Volta para a sala `roomId` (ex.: depois de recarregar a página, que conta como queda
-   * e libera a vaga). Se ainda estiver nela, só devolve; senão entra de novo com o gato.
+   * e libera a vaga). Se ainda estiver nela, só devolve; senão entra de novo e, se o gato
+   * de antes estiver livre, trava ele (senão volta sem gato, para a seleção).
    */
-  rejoin(roomId: string, character: CatId): Promise<JoinedRoom>;
-  changeCharacter(room: JoinedRoom, to: CatId): Promise<JoinedRoom>;
+  rejoin(roomId: string, character: CatId | null): Promise<JoinedRoom>;
+  /** Trava o gato (seleção) ou troca de gato (praça). `character_taken` se alguém pegou antes. */
+  pickCharacter(room: JoinedRoom, to: CatId): Promise<JoinedRoom>;
   setReady(roomId: string, ready: boolean): Promise<void>;
   /** Começa a contagem (com pelo menos 2 jogadores e todos prontos). */
   startCountdown(roomId: string): Promise<void>;

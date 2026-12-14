@@ -20,9 +20,14 @@ import { lobbyScreen } from "./screens/lobby";
 import { matchScreen } from "./screens/match";
 import { loginScreen } from "./screens/login";
 import { menuScreen } from "./screens/menu";
+import { pickScreen } from "./screens/pick";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
 import { verifyScreen } from "./screens/verify";
+import { friendsScreen } from "./screens/friends";
+import { acceptInvite } from "./screens/acceptInvite";
+import { bindPresence, friends } from "./social";
+import { mountInviteToast } from "./ui/InviteToast";
 import { bindKeyboardFocus } from "./ui/keyboardFocus";
 import { bindUiSounds } from "./ui/uiSound";
 import { mountFullscreenFab } from "./ui/FullscreenFab";
@@ -53,12 +58,14 @@ const routes: Record<string, Screen> = {
   "/auth/callback": callbackScreen,
   "/menu": menuScreen,
   "/play": playScreen,
+  "/pick": pickScreen,
   "/lobby": lobbyScreen,
   "/training": trainingScreen,
   "/match": matchScreen,
   "/dex": dexScreen,
   "/dex/gatos": dexCatsScreen,
   "/dex/mobs": dexMobsScreen,
+  "/friends": friendsScreen,
 };
 
 if (import.meta.env.DEV) {
@@ -97,6 +104,10 @@ async function start(): Promise<void> {
   // Logado: pede para o navegador não apagar a sessão (no login, pelo onChange acima).
   if (status() === "verified") void requestPersistentStorage();
   router.start();
+  // Spec 022: amigos veem quem está online, numa sala ou em partida.
+  if (auth) bindPresence(auth);
+  // Spec 022: aviso de convite para a sala em qualquer tela logada (menos a partida).
+  if (auth && friends) bindInviteToast(auth, friends);
 
   // Confere a sessão ao abrir e sempre que o jogador volta ao app (no máximo a cada 5 min):
   // revogada/desativada → login com aviso; sem rede → segue logado.
@@ -104,6 +115,21 @@ async function start(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void auth?.refresh();
   });
+}
+
+function bindInviteToast(a: NonNullable<typeof auth>, service: NonNullable<typeof friends>): void {
+  let off: (() => void) | null = null;
+  let uid: string | null = null;
+  const sync = () => {
+    const next = a.status() === "verified" ? (a.user()?.id ?? null) : null;
+    if (next === uid) return;
+    off?.();
+    off = null;
+    uid = next;
+    if (uid) off = mountInviteToast({ service, onAccept: (inv) => void acceptInvite(inv), currentPath: () => parseHash(location.hash).path });
+  };
+  a.onChange(sync);
+  sync();
 }
 
 void start();

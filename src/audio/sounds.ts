@@ -153,6 +153,24 @@ const RECIPES = {
     wave: { table: "tri", steps: [["E3", 12, 8], [null, 0, 3], ["D#3", 12, 20, "D#3", 0]] },
   },
 
+  // ---------- Amigos e seleção (spec 022) ----------
+  // Travar o gato: arpejo rápido Dó–Sol–Dó subindo que "fecha" numa nota longa, com um
+  // clique de ruído no começo, como a Pokébola fechando. ~0,42 s.
+  ui_lock: {
+    priority: P.ui,
+    noise: { mode: "short", steps: [[90000, 8, 2], [60000, 4, 3, undefined, 0]] },
+    pulse1: { duty: 0.25, steps: [["C5", 12, 3], ["G5", 12, 3], ["C6", 13, 4], ["C6", 11, 15, "C6", 0]] },
+    pulse2: { duty: 0.5, delay: 1, vol: 0.45, steps: [["C4", 9, 3], ["G4", 9, 3], ["C5", 10, 4], ["C5", 8, 14, "C5", 0]] },
+  },
+  // Convite chegando: "dim-dom" de campainha (Si → Sol, duas vezes), como o aviso do PC
+  // do Pokémon, com o baixo na onda. ~0,6 s.
+  ui_invite: {
+    priority: P.ui,
+    pulse1: { duty: 0.125, steps: [["B5", 12, 5], ["G5", 11, 8, "G5", 4], ["B5", 11, 5], ["G5", 10, 16, "G5", 0]] },
+    pulse2: { duty: 0.25, delay: 2, vol: 0.4, steps: [["B4", 9, 5], ["G4", 8, 8, "G4", 3], ["B4", 8, 5], ["G4", 7, 14, "G4", 0]] },
+    wave: { table: "tri", steps: [["G2", 10, 13], ["G2", 9, 21, "G2", 0]] },
+  },
+
   // ---------- Contagem antes da partida (spec 016) ----------
   // Bip de "3", "2" e "1": o Lá quadrado clássico do Game Boy, com um eco uma oitava
   // abaixo e o baixo marcando o tempo. ~0,4 s, para caber no segundo de cada número.

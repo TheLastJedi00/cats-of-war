@@ -1937,3 +1937,333 @@ body:has(#app[data-route="training"]) {
 .menu__item[hidden] {
   display: none;
 }
+
+/* ---------- Seleção de gatos (spec 022) ---------- */
+/* Mesmo layout do /play: cards e jogadores à esquerda, ficha e Confirmar à direita. */
+.pick__top {
+  grid-template-columns: auto 1fr auto auto;
+}
+.pick__room {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+}
+.pick__room b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+}
+.pick__left {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.pick__cards .char-card.is-taken {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.pick__cards .char-card .picker__taken {
+  color: var(--color-ink);
+}
+.pick.is-locked .pick__cards .char-card.is-selected {
+  box-shadow: 0 0 0 calc(var(--px) * 2) var(--color-gold);
+}
+.pick__players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.pick__player {
+  --slot-c: var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: inset calc(var(--px) * 2) 0 0 var(--slot-c);
+}
+.pick__player--tank { --slot-c: var(--class-tank); }
+.pick__player--stealth { --slot-c: var(--class-stealth); }
+.pick__player--speedster { --slot-c: var(--class-speedster); }
+.pick__player.is-me .pick__who {
+  color: var(--color-gold);
+}
+.pick__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick__cat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pick__cat.is-picking {
+  color: var(--color-muted);
+  animation: pick-blink 1.2s steps(2) infinite;
+}
+@keyframes pick-blink {
+  50% { opacity: 0.45; }
+}
+.pick__confirm {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+.pick__action {
+  grid-template-columns: 1fr;
+}
+.pick__clock {
+  min-width: 2.5ch;
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  text-align: center;
+  color: var(--color-gold);
+}
+.pick__clock.is-urgent {
+  color: var(--color-danger);
+}
+@media (max-width: 640px) {
+  .pick__top {
+    grid-template-columns: auto 1fr;
+  }
+  .pick__room {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .pick__left {
+    gap: var(--space-2);
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .pick__player {
+    font-size: var(--text-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick__cat.is-picking {
+    animation: none;
+  }
+}
+/* /play do multiplayer (spec 022): só as ações, centralizadas. */
+.play--multi .play__body {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+.play--multi .play__action--multi {
+  justify-self: center;
+  grid-template-columns: 1fr;
+}
+/* Spec 022: quem ainda escolhe o gato, embaixo das vagas. */
+.room__picking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.room__picking:empty {
+  display: none;
+}
+.room__picker {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  box-shadow: inset 0 0 0 var(--px) var(--color-line);
+}
+
+/* ---------- Amigos (spec 022) ---------- */
+/* Contador do item Amigos no menu: pedidos recebidos + convites. */
+.menu__count {
+  display: inline-block;
+  margin-left: var(--space-3);
+  min-width: 1.6em;
+  padding: 2px var(--space-2);
+  vertical-align: middle;
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: none;
+  color: var(--color-deep);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 var(--px) var(--color-primary-dark);
+}
+.menu__count[hidden] {
+  display: none;
+}
+.friends {
+  min-height: 100vh;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--ledge, 80px) + var(--space-6));
+  padding-left: max(var(--space-6), calc(var(--safe-l) + var(--space-4)));
+  padding-right: max(var(--space-6), calc(var(--safe-r) + var(--space-4)));
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+.friends__top {
+  grid-template-columns: auto 1fr;
+}
+.friends__body {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.friends__side,
+.friends__lists {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+.friends__me,
+.friends__add {
+  display: grid;
+  gap: var(--space-2);
+}
+.friends__label,
+.friends__help,
+.friends__empty {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.friends__nick-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.friends__nick {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  color: var(--color-gold);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.friends__nick-row .btn {
+  margin-left: auto;
+  padding-inline: var(--space-2);
+  font-size: var(--text-d-xs);
+}
+.friends__title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-sm);
+  color: var(--color-ink);
+  margin-bottom: var(--space-2);
+}
+.friends__n {
+  color: var(--color-muted);
+}
+.friends__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.friends__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel-2);
+}
+.friends__who {
+  display: grid;
+  min-width: 0;
+}
+.friends__name {
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friends__state {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.friends__state.is-online {
+  color: var(--color-success);
+}
+.friends__state.is-room,
+.friends__state.is-match {
+  color: var(--color-gold);
+}
+.friends__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.friends__actions .btn {
+  padding-inline: var(--space-3);
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .friends {
+    padding-top: calc(var(--safe-t) + var(--space-3));
+    gap: var(--space-4);
+  }
+  .friends__body {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+@media (max-width: 560px) {
+  .friends__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Convites (spec 022) ---------- */
+.invite-toast {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--safe-t) + var(--space-4));
+  right: calc(var(--safe-r) + var(--space-4));
+  width: min(calc(100vw - 2 * var(--space-4)), 360px);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  --frame: var(--color-gold);
+  animation: invite-in 0.2s steps(3);
+}
+.invite-toast[hidden] {
+  display: none;
+}
+.invite-toast__text {
+  font-size: var(--text-md);
+}
+.invite-toast__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.invite-toast__actions .btn {
+  flex: 1;
+}
+@keyframes invite-in {
+  from { transform: translateY(-12px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-toast { animation: none; }
+}
+.invite-friends__panel {
+  width: min(100%, 480px);
+}
+.invite-friends__list {
+  width: 100%;
+  max-height: min(50vh, 320px);
+  overflow-y: auto;
+}
+.room__invite {
+  padding-inline: var(--space-3);
+}

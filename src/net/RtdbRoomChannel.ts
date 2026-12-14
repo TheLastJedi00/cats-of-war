@@ -1,7 +1,7 @@
 import { onChildAdded, onChildChanged, onChildRemoved, onValue, ref, set, type Database } from "firebase/database";
 import { ANIM_IDS, type AnimId } from "../data/characters";
 import { isCat } from "./MatchService";
-import type { PosUpdate, RoomChannel, RoomPlayer } from "./RoomChannel";
+import type { PosUpdate, RoomChannel, RoomMember, RoomPlayer } from "./RoomChannel";
 import { toRoomSummary } from "./RtdbMatchService";
 
 function toPos(v: Record<string, unknown> | null): PosUpdate | null {
@@ -34,23 +34,26 @@ export class RtdbRoomChannel implements RoomChannel {
   }
 
   onPlayers(cb: Parameters<RoomChannel["onPlayers"]>[0]): () => void {
+    return this.onMembers((members) => cb(members.filter((m): m is RoomPlayer => m.character !== null)));
+  }
+
+  onMembers(cb: Parameters<RoomChannel["onMembers"]>[0]): () => void {
     return this.track(
       onValue(
         ref(this.db, `roomPlayers/${this.roomId}`),
         (snap) => {
-          const players: RoomPlayer[] = [];
+          const members: RoomMember[] = [];
           snap.forEach((child) => {
             const v = child.val() as Record<string, unknown>;
-            if (!isCat(v.character)) return;
-            players.push({
+            members.push({
               uid: child.key!,
               username: String(v.username ?? ""),
-              character: v.character,
+              character: isCat(v.character) ? v.character : null,
               ready: v.ready === true,
               joinedAt: Number(v.joinedAt ?? 0),
             });
           });
-          cb(players.sort((a, b) => a.joinedAt - b.joinedAt));
+          cb(members.sort((a, b) => a.joinedAt - b.joinedAt));
         },
         // Sem permissão = o jogador não está mais na sala.
         () => cb([]),

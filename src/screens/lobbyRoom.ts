@@ -1,26 +1,18 @@
 import { getCharacter } from "../data/characters";
-import { CATS, type CatId, type JoinedRoom, type RoomPlayer, type RoomSummary } from "../net";
+import { CATS, type CatId, type JoinedRoom, type RoomMember, type RoomPlayer, type RoomSummary } from "../net";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { CharacterCard } from "../ui/CharacterCard";
+import { CopyButton } from "../ui/CopyButton";
+import { InviteFriendsButton } from "../ui/InviteFriends";
 import { h } from "../ui/dom";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 
 /** Painel da sala: código para chamar amigos e as 3 vagas (uma por gato). */
-export function RoomPanel(joined: JoinedRoom, myUid: string) {
-  const copyLabel = "Copiar";
-  const copy = Button({ label: copyLabel, variant: "ghost" });
+export function RoomPanel(joined: Pick<JoinedRoom, "code" | "roomId">, myUid: string) {
+  const copy = CopyButton({ text: () => joined.code, fallback: "Selecione o código", ariaLabel: "Copiar código da sala" });
   copy.classList.add("room__copy");
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(joined.code);
-      copy.querySelector(".btn__label")!.textContent = "Copiado";
-    } catch {
-      copy.querySelector(".btn__label")!.textContent = "Selecione o código";
-    }
-    window.setTimeout(() => (copy.querySelector(".btn__label")!.textContent = copyLabel), 1600);
-  });
 
   const rows = new Map<CatId, HTMLElement>();
   const list = h("ul", { class: "room__slots", "aria-label": "Vagas da sala" });
@@ -42,8 +34,21 @@ export function RoomPanel(joined: JoinedRoom, myUid: string) {
     ),
     list,
   );
+  /** Spec 022: quem está na sala ainda escolhendo o gato, embaixo das 3 vagas. */
+  const picking = h("ul", { class: "room__picking", "aria-label": "Escolhendo o gato" });
+  let seats = 0;
+  const invite = InviteFriendsButton(() => ({ roomId: joined.roomId, code: joined.code, full: seats >= 3 }));
+  invite.el.classList.add("room__invite");
+  el.append(picking, invite.el);
 
-  function update(room: RoomSummary | null, players: RoomPlayer[]): void {
+  function update(room: RoomSummary | null, players: RoomPlayer[], members: RoomMember[] = []): void {
+    seats = room?.seats.length ?? 0;
+    invite.refresh();
+    picking.replaceChildren(
+      ...members
+        .filter((m) => m.character === null)
+        .map((m) => h("li", { class: "room__picker" }, h("span", {}, m.username), h("span", { class: "room__state" }, "Escolhendo…"))),
+    );
     for (const cat of CATS) {
       const row = rows.get(cat)!;
       const c = getCharacter(cat);
@@ -60,7 +65,7 @@ export function RoomPanel(joined: JoinedRoom, myUid: string) {
     }
   }
 
-  return { el, update };
+  return { el, update, destroy: invite.destroy };
 }
 
 export interface CatPickerOptions {

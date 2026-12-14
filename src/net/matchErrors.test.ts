@@ -4,7 +4,7 @@ import { matchMessage } from "./matchErrors";
 describe("matchMessage", () => {
   it("traduz cada erro", () => {
     expect(matchMessage("room_not_found")).toMatch(/Confira as 4 letras/);
-    expect(matchMessage("room_full")).toMatch(/3 gatos/);
+    expect(matchMessage("room_full")).toMatch(/3 jogadores/);
     expect(matchMessage("room_started")).toMatch(/já começou/);
     expect(matchMessage("network")).toMatch(/internet/);
   });

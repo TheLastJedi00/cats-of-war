@@ -4,7 +4,7 @@ import { getCharacter } from "../data/characters";
 import type { LobbyNet } from "../game/LobbyScene";
 import { selectedCharacter } from "../game/selection";
 import { countdownSound, GO_LABEL, idleSolo, soloLabel, soloShouldStart, toggleSoloReady } from "../match/countdown";
-import { CATS, countdownLabel, isCat, match, nextRoomAction, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomPlayer, type RoomSummary } from "../net";
+import { CATS, countdownLabel, type CatId, isCat, match, nextRoomAction, pickingLabel, serverTime, matchMessage, MatchError, openRoom, type JoinedRoom, type RoomChannel, type RoomMember, type RoomPlayer, type RoomSummary } from "../net";
 import { buildHash, navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -32,7 +32,7 @@ export const lobbyScreen: Screen = async (root, route) => {
   root.append(lobby);
 
   // ---------- Sala (multi) ----------
-  let joined: JoinedRoom | null = null;
+  let joined: (JoinedRoom & { character: CatId }) | null = null;
   let channel: RoomChannel | null = null;
   /** true quando a saída da tela não deve tirar o jogador da sala (ex.: indo para a partida). */
   let keepRoom = false;
@@ -59,7 +59,13 @@ export const lobbyScreen: Screen = async (root, route) => {
     const wanted = route.params.get("cat") ?? selectedCharacter().id;
     try {
       // Na chegada ou depois de recarregar a página (que conta como queda), entra de novo na sala.
-      joined = await match.rejoin(roomId, isCat(wanted) ? wanted : "chico");
+      const back = await match.rejoin(roomId, isCat(wanted) ? wanted : null);
+      // Spec 022: sem gato (o de antes foi travado por outro enquanto caía): volta para a seleção.
+      if (!back.character) {
+        if (stage.isConnected) location.replace(buildHash("/pick", { room: roomId }));
+        return;
+      }
+      joined = { ...back, character: back.character };
       channel = openRoom(roomId);
     } catch (e) {
       fail(e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown"));
@@ -96,6 +102,8 @@ export const lobbyScreen: Screen = async (root, route) => {
   );
   let room: RoomSummary | null = null;
   let players: RoomPlayer[] = [];
+  /** Spec 022: todos na sala, inclusive quem ainda escolhe o gato. */
+  let members: RoomMember[] = [];
 
   // ---------- Ações da sala ----------
   const changeCat = Button({ label: "Trocar gato", variant: "secondary", onClick: () => openPicker() });
@@ -144,7 +152,10 @@ export const lobbyScreen: Screen = async (root, route) => {
   let leaving = false;
   function syncReadyBtn(): void {
     const ready = amReady();
-    readyLabel.textContent = ready ? "Cancelar Pronto" : "Pronto";
+    // Pronto e alguém ainda escolhendo o gato: a contagem espera por ele (spec 022).
+    const waiting = !solo && ready ? pickingLabel(members) : null;
+    readyLabel.textContent = waiting ?? (ready ? "Cancelar Pronto" : "Pronto");
+    readyBtn.title = ready ? "Cancelar Pronto" : "";
     readyBtn.classList.toggle("btn--primary", !ready);
     readyBtn.classList.toggle("btn--secondary", ready);
   }
@@ -193,10 +204,10 @@ export const lobbyScreen: Screen = async (root, route) => {
         taken,
         onPick: async (id) => {
           try {
-            joined = await service.changeCharacter(joined!, id);
+            joined = { ...(await service.pickCharacter(joined!, id)), character: id };
             selectCharacter(id);
             // A URL guarda o gato desta aba (volta com ele ao recarregar).
-            history.replaceState(null, "", buildHash("/lobby", { mode: "multi", room: joined.roomId, cat: id }));
+            history.replaceState(null, "", buildHash("/lobby", { mode: "multi", room: joined!.roomId, cat: id }));
             return null;
           } catch (e) {
             return e instanceof MatchError ? matchMessage(e.code, e.freeCats) : matchMessage("unknown");
@@ -218,12 +229,17 @@ export const lobbyScreen: Screen = async (root, route) => {
   // Estado da sala alimenta o painel.
   channel?.onRoom((r) => {
     room = r;
-    roomPanel?.update(room, players);
+    roomPanel?.update(room, players, members);
     tick();
   });
   channel?.onPlayers((ps) => {
     players = ps;
-    roomPanel?.update(room, players);
+    roomPanel?.update(room, players, members);
+    tick();
+  });
+  channel?.onMembers((ms) => {
+    members = ms;
+    roomPanel?.update(room, players, members);
     tick();
   });
 
@@ -253,6 +269,7 @@ export const lobbyScreen: Screen = async (root, route) => {
     joy.destroy();
     overlayCleanups.splice(0).forEach((fn) => fn());
     clearTimeout(hintTimer);
+    roomPanel?.destroy();
     channel?.close();
     if (joined && !keepRoom) void match?.leave(joined).catch(() => {});
   };

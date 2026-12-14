@@ -21,11 +21,12 @@ afterEach(async () => {
 });
 
 describe("busca rápida simultânea", () => {
-  it("3 jogadores buscando ao mesmo tempo terminam na mesma sala, com 3 gatos diferentes", async () => {
+  it("3 jogadores buscando ao mesmo tempo terminam na mesma sala e travam 3 gatos diferentes", async () => {
     const cats: CatId[] = ["chico", "nezuko", "neskau"];
     const matchers = await Promise.all(["Alice", "Bob", "Carol"].map(matcher));
 
-    const rooms = await Promise.all(matchers.map((m, i) => m.quickMatch(cats[i])));
+    const entered = await Promise.all(matchers.map((m) => m.quickMatch()));
+    const rooms = await Promise.all(matchers.map((m, i) => m.pickCharacter(entered[i], cats[i])));
 
     const ids = new Set(rooms.map((r) => r.roomId));
     expect(ids.size).toBe(1);
@@ -40,8 +41,9 @@ describe("busca rápida simultânea", () => {
     for (let round = 0; round < 5; round++) {
       await clearDatabase();
       const matchers = await Promise.all([`A${round}x`, `B${round}x`, `C${round}x`].map(matcher));
-      const rooms = await Promise.all(matchers.map((m, i) => m.quickMatch((["chico", "nezuko", "neskau"] as const)[i])));
+      const rooms = await Promise.all(matchers.map((m) => m.quickMatch()));
       expect(new Set(rooms.map((r) => r.roomId)).size).toBe(1);
+      expect(Object.keys(await readAsAdmin<Record<string, string>>(`rooms/${rooms[0].roomId}/seats`))).toHaveLength(3);
       await Promise.all(clients.splice(0).map((c) => c.close()));
     }
   }, 60_000);

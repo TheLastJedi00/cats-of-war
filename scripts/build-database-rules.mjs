@@ -5,6 +5,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const CATS = ["chico", "nezuko", "neskau"];
+// Spec 022: vagas da sala (entra-se sem gato; o gato é travado depois).
+const SEATS = ["0", "1", "2"];
+const PRESENCE = ["online", "room", "match"];
 const ANIMS = ["sit", "stand", "run_right", "run_left", "run_up", "run_down", "jump_right", "jump_left"];
 /** Altura máxima do salto aceita na posição (o pulo mais alto tem 16 px). */
 const MAX_Z = 32;
@@ -46,25 +49,29 @@ const CODE_RE = "/^[A-HJ-NP-Z]{4}$/";
 const isMember = (room = "$roomId") => `root.child('roomPlayers/' + ${room} + '/' + auth.uid).exists()`;
 const MEMBER = and(VERIFIED, isMember());
 
-// Apagar a sala: nenhuma vaga pode ser de outra pessoa (ou a sala está vazia).
+// Apagar a sala: nenhuma vaga nem gato pode ser de outra pessoa (ou a sala está vazia).
 const noOtherPlayers = and(
+  ...SEATS.map((i) => `!data.child('seats/${i}').exists() || data.child('seats/${i}').val() == auth.uid`),
   ...CATS.map((c) => `!data.child('slots/${c}').exists() || data.child('slots/${c}').val() == auth.uid`),
 );
-// Pelo menos 2 gatos ocupados e todos os ocupados com "Pronto" (lido no estado atual, de status → sala).
-const slotExists = (c) => `data.parent().child('slots/${c}').exists()`;
+// Pelo menos 2 vagas ocupadas e todos nelas com gato e "Pronto" (lido no estado atual, de status → sala).
+const seatExists = (i) => `data.parent().child('seats/${i}').exists()`;
+const seatPlayer = (i) => `root.child('roomPlayers/' + $roomId + '/' + data.parent().child('seats/${i}').val())`;
 const atLeastTwo = or(
-  and(slotExists("chico"), slotExists("nezuko")),
-  and(slotExists("chico"), slotExists("neskau")),
-  and(slotExists("nezuko"), slotExists("neskau")),
+  and(seatExists("0"), seatExists("1")),
+  and(seatExists("0"), seatExists("2")),
+  and(seatExists("1"), seatExists("2")),
 );
 const allReady = and(
   atLeastTwo,
-  ...CATS.map(
-    (c) =>
-      `(!${slotExists(c)} || ` +
-      `root.child('roomPlayers/' + $roomId + '/' + data.parent().child('slots/${c}').val() + '/ready').val() == true)`,
+  ...SEATS.map(
+    (i) =>
+      `(!${seatExists(i)} || ` +
+      `(${seatPlayer(i)}.child('ready').val() == true && ${seatPlayer(i)}.child('character').exists()))`,
   ),
 );
+/** `uid` tem uma vaga na sala $roomId, no banco depois da escrita (raiz em `root`). */
+const hasSeat = (root, uid) => or(...SEATS.map((i) => `${root}.child('rooms/' + $roomId + '/seats/${i}').val() == ${uid}`));
 const startsAtInRange =
   "newData.parent().child('startsAt').isNumber() && " +
   "newData.parent().child('startsAt').val() >= now + 1500 && newData.parent().child('startsAt').val() <= now + 4500";
@@ -134,7 +141,26 @@ const rules = {
           ".write": MEMBER,
           ".validate": "newData.isNumber() && newData.parent().child('status').val() == 'starting'",
         },
-        // Cada vaga é um gato. Ocupar: vaga vazia, sala aberta e o próprio uid.
+        // Spec 022: vagas da sala (no máximo 3 pessoas). Ocupar: vaga vazia, sala aberta e o próprio uid.
+        seats: {
+          $seat: {
+            ".write": and(
+              VERIFIED,
+              or(
+                "!data.exists() && newData.val() == auth.uid && root.child('rooms/' + $roomId + '/status').val() == 'open'",
+                "data.val() == auth.uid && !newData.exists()",
+              ),
+            ),
+            // Uma vaga por pessoa, e quem ocupa precisa estar na lista de integrantes.
+            ".validate": and(
+              oneOf("$seat", SEATS),
+              "newData.val() == auth.uid",
+              ...SEATS.map((i) => `$seat == '${i}' || ${newRoot(1)}.child('${i}').val() != auth.uid`),
+              `${newRoot(4)}.child('roomPlayers/' + $roomId + '/' + auth.uid).exists()`,
+            ),
+          },
+        },
+        // Cada gato é travado por um jogador com vaga. Travar: gato livre, sala aberta e o próprio uid.
         slots: {
           $cat: {
             ".write": and(
@@ -149,6 +175,7 @@ const rules = {
               oneOf("$cat", CATS),
               "newData.val() == auth.uid",
               `${newRoot(4)}.child('roomPlayers/' + $roomId + '/' + auth.uid + '/character').val() == $cat`,
+              hasSeat(newRoot(4), "auth.uid"),
             ),
           },
         },
@@ -162,7 +189,8 @@ const rules = {
         ".read": MEMBER,
         $uid: {
           ".write": and(VERIFIED, "auth.uid == $uid"),
-          ".validate": "newData.hasChildren(['username', 'character', 'ready', 'joinedAt'])",
+          // Sem `character` = ainda escolhendo o gato (spec 022). Só entra quem tem vaga.
+          ".validate": and("newData.hasChildren(['username', 'ready', 'joinedAt'])", hasSeat(newRoot(3), "$uid")),
           username: { ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_]{3,16}$/)" },
           character: {
             ".validate": `newData.isString() && ${newRoot(4)}.child('rooms/' + $roomId + '/slots/' + newData.val()).val() == $uid`,
@@ -349,6 +377,18 @@ const rules = {
           ),
         ),
         ".validate": `newData.isString() && $code.matches(${CODE_RE}) && ${newRoot(2)}.child('rooms/' + newData.val() + '/code').val() == $code`,
+      },
+    },
+
+    // Spec 022: presença (online, numa sala ou na partida). Lê-se uma pessoa por vez; ninguém lista.
+    presence: {
+      $uid: {
+        ".read": VERIFIED,
+        ".write": and(VERIFIED, "auth.uid == $uid"),
+        ".validate": "newData.hasChildren(['s', 'at'])",
+        s: { ".validate": oneOf("newData.val()", PRESENCE) },
+        at: { ".validate": "newData.val() == now" },
+        $other: deny,
       },
     },
 

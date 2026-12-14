@@ -1,12 +1,18 @@
 import type { AnimId } from "../data/characters";
 import type { CatId, RoomSummary } from "./MatchService";
 
-export interface RoomPlayer {
+/** Quem está na sala; `character` null = ainda escolhendo o gato (spec 022). */
+export interface RoomMember {
   uid: string;
   username: string;
-  character: CatId;
+  character: CatId | null;
   ready: boolean;
   joinedAt: number;
+}
+
+/** Integrante que já travou o gato (o único que aparece na praça e na partida). */
+export interface RoomPlayer extends RoomMember {
+  character: CatId;
 }
 
 /** Posição publicada por um jogador. `seq` cresce a cada envio. */
@@ -32,8 +38,10 @@ export interface RoomChannel {
   readonly roomId: string;
   /** Resumo da sala (null se ela deixou de existir). */
   onRoom(cb: (room: RoomSummary | null) => void): () => void;
-  /** Integrantes. Lista vazia se o jogador perdeu acesso (saiu ou caiu). */
+  /** Integrantes com gato. Lista vazia se o jogador perdeu acesso (saiu ou caiu). */
   onPlayers(cb: (players: RoomPlayer[]) => void): () => void;
+  /** Todos os integrantes, inclusive quem ainda escolhe o gato (spec 022). */
+  onMembers(cb: (members: RoomMember[]) => void): () => void;
   /** Posições dos outros jogadores (a própria não volta). `null` = o jogador saiu. */
   onPosition(cb: (uid: string, pos: PosUpdate | null) => void): () => void;
   sendPosition(pos: PosUpdate): Promise<void>;

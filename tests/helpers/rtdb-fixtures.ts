@@ -4,6 +4,9 @@ import "firebase/compat/database";
 import { verified } from "./rules-env";
 
 export type Cat = "chico" | "nezuko" | "neskau";
+const CATS: Cat[] = ["chico", "nezuko", "neskau"];
+/** Vaga padrão de um gato nos testes (spec 022): chico 0, nezuko 1, neskau 2. */
+export const seatOf = (cat: Cat) => String(CATS.indexOf(cat));
 export const TS = () => firebase.database.ServerValue.TIMESTAMP;
 
 export interface RoomSeed {
@@ -14,6 +17,8 @@ export interface RoomSeed {
   startsAt?: number;
   /** quem ocupa cada gato */
   players?: Partial<Record<Cat, string>>;
+  /** Spec 022: quem está na sala ainda escolhendo o gato (pega as vagas livres). */
+  pickers?: string[];
   ready?: boolean;
 }
 
@@ -26,11 +31,19 @@ export async function seedRoom(env: RulesTestEnvironment, seed: RoomSeed = {}): 
   const players = seed.players ?? { chico: "alice" };
   const slots: Record<string, string> = {};
   const roomPlayers: Record<string, unknown> = {};
+  const seats: Record<string, string> = {};
   const userRoom: Record<string, string> = {};
   for (const [cat, uid] of Object.entries(players)) {
     slots[cat] = uid!;
+    seats[seatOf(cat as Cat)] = uid!;
     roomPlayers[uid!] = { username: uid, character: cat, ready: seed.ready ?? false, joinedAt: 1 };
     userRoom[uid!] = id;
+  }
+  for (const uid of seed.pickers ?? []) {
+    const free = ["0", "1", "2"].find((s) => !seats[s])!;
+    seats[free] = uid;
+    roomPlayers[uid] = { username: uid, ready: false, joinedAt: 1 };
+    userRoom[uid] = id;
   }
   await env.withSecurityRulesDisabled(async (ctx) => {
     await ctx.database().ref().update({
@@ -42,6 +55,7 @@ export async function seedRoom(env: RulesTestEnvironment, seed: RoomSeed = {}): 
         createdAt: 1,
         ...(seed.startsAt !== undefined ? { startsAt: seed.startsAt } : {}),
         slots,
+        seats,
       },
       [`codes/${code}`]: id,
       [`roomPlayers/${id}`]: roomPlayers,
@@ -55,17 +69,36 @@ export async function seedRoom(env: RulesTestEnvironment, seed: RoomSeed = {}): 
 export const dbAs = (env: RulesTestEnvironment, uid: string, token = verified(`${uid}@cats.test`)) =>
   env.authenticatedContext(uid, token).database();
 
-/** Escrita de quem entra numa sala ocupando o gato `cat`. */
-export function joinUpdate(roomId: string, uid: string, cat: Cat, username = uid) {
+/** Spec 022: escrita de quem entra na sala sem gato, pegando a vaga `seat`. */
+export function enterUpdate(roomId: string, uid: string, seat: string, username = uid) {
   return {
+    [`rooms/${roomId}/seats/${seat}`]: uid,
+    [`roomPlayers/${roomId}/${uid}`]: { username, ready: false, joinedAt: TS() },
+    [`userRoom/${uid}`]: roomId,
+  };
+}
+
+/** Spec 022: escrita de quem já está na sala e trava o gato `cat`. */
+export function pickUpdate(roomId: string, uid: string, cat: Cat) {
+  return {
+    [`rooms/${roomId}/slots/${cat}`]: uid,
+    [`roomPlayers/${roomId}/${uid}/character`]: cat,
+    [`roomPlayers/${roomId}/${uid}/ready`]: false,
+  };
+}
+
+/** Escrita de quem entra numa sala já ocupando o gato `cat` (vaga padrão do gato). */
+export function joinUpdate(roomId: string, uid: string, cat: Cat, username = uid, seat = seatOf(cat)) {
+  return {
+    [`rooms/${roomId}/seats/${seat}`]: uid,
     [`rooms/${roomId}/slots/${cat}`]: uid,
     [`roomPlayers/${roomId}/${uid}`]: { username, character: cat, ready: false, joinedAt: TS() },
     [`userRoom/${uid}`]: roomId,
   };
 }
 
-/** Escrita de quem cria uma sala. */
-export function createUpdate(roomId: string, uid: string, cat: Cat, code = "BRSX", visibility: "public" | "private" = "private") {
+/** Escrita de quem cria uma sala (vaga 0, com o gato `cat` ou sem gato). */
+export function createUpdate(roomId: string, uid: string, cat: Cat | null, code = "BRSX", visibility: "public" | "private" = "private") {
   return {
     [`rooms/${roomId}`]: {
       code,
@@ -73,18 +106,20 @@ export function createUpdate(roomId: string, uid: string, cat: Cat, code = "BRSX
       status: "open",
       lobby: `${visibility}:open`,
       createdAt: TS(),
-      slots: { [cat]: uid },
+      seats: { 0: uid },
+      ...(cat ? { slots: { [cat]: uid } } : {}),
     },
     [`codes/${code}`]: roomId,
-    [`roomPlayers/${roomId}/${uid}`]: { username: uid, character: cat, ready: false, joinedAt: TS() },
+    [`roomPlayers/${roomId}/${uid}`]: { username: uid, ...(cat ? { character: cat } : {}), ready: false, joinedAt: TS() },
     [`userRoom/${uid}`]: roomId,
   };
 }
 
 /** Escrita de quem sai de uma sala em que ainda há outros jogadores. */
-export function leaveUpdate(roomId: string, uid: string, cat: Cat) {
+export function leaveUpdate(roomId: string, uid: string, cat: Cat | null, seat = cat ? seatOf(cat) : "0") {
   return {
-    [`rooms/${roomId}/slots/${cat}`]: null,
+    [`rooms/${roomId}/seats/${seat}`]: null,
+    ...(cat ? { [`rooms/${roomId}/slots/${cat}`]: null } : {}),
     [`roomPlayers/${roomId}/${uid}`]: null,
     [`roomPos/${roomId}/${uid}`]: null,
     [`userRoom/${uid}`]: null,
