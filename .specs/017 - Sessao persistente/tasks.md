@@ -36,4 +36,4 @@ Uma branch `feat/017-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 4.2 `npm test` e `npm run build` sem erros
 - [x] 4.3 No Chrome (`npm run preview` na 4200, sem sessão por aba): fechar e reabrir em `/`, `#/dex` e link de sala → menu/rota direto; offline ao voltar → continua logado; conta desativada no emulador → login com aviso; sair numa aba leva a outra ao login. Feito em dev na 4300 (a 4200 estava ocupada) com `VITE_AUTH_PER_TAB=false`. O aviso não aparecia quando o Firebase descartava a sessão na abertura: corrigido com a marca `cow:session`. O "offline ao voltar" ficou só no teste automático (o Chrome do teste não desliga a rede)
 - [ ] 4.4 Conferir no site publicado depois do deploy (Chrome desktop, Android e PWA)
-- [x] 4.5 Marcar os entregáveis no `context.md` e abrir o PR
+- [x] 4.5 Marcar os entregáveis no `context.md` e abrir o PR (#19)
