@@ -25,16 +25,16 @@ Depende das specs 011 (motor de som 8-bit), 015 (menu em uma coluna), 016 (tela 
 | Onde mora | Módulo novo `src/ui/uiSound.ts` com `bindUiSounds(doc)`: **um ouvinte de `click` no `document`, na fase de captura**, chamado uma vez em `main.ts` (junto do `bindAudioUnlock`) | Um ponto só; botão novo já nasce com som; captura pega o clique mesmo se a tela trocar ou o handler parar a propagação |
 | Qual elemento toca | O mais próximo de `button, [role="button"], a[href]` a partir do alvo do clique. Botão `disabled` não toca | Cobre `Button()`, os `h("button")` soltos e links |
 | Qual som | Função pura `uiSoundFor(el): UiSoundId \| null`: lê `data-sfx` do botão; sem `data-sfx`, variante `danger` → perigo; qualquer outro → confirmar. `data-sfx="off"` no botão **ou num ancestral** → sem som | Explícito e testável; não depende do texto do botão |
-| `Button()` | Ganha a prop `sfx?: "confirm" \| "back" \| "toggle" \| "danger" \| "off"`, que vira `data-sfx` | Cada tela marca só os botões que não são "confirmar" |
+| `Button()` | Ganha a prop `sfx?: "confirm" \| "back" \| "danger" \| "off"`, que vira `data-sfx` | Cada tela marca só os botões que não são "confirmar". Ligar/desligar não é um valor: esses botões usam `off` e tocam o próprio som (`playToggleSound`) |
 | Tipos de som | `ui_cursor`, `ui_confirm`, `ui_back`, `ui_toggle_on`, `ui_toggle_off`, `ui_danger` (tabela abaixo) | Resposta da validação: um som por tipo |
 | Cursor | Ouvinte de `keydown` (setas ↑↓←→) no `document`: guarda o foco antes e, depois que os handlers da tela rodam, toca `ui_cursor` **só se o foco mudou para outro botão** que não esteja em `data-sfx="off"` | Resposta da validação. Nas telas de jogo as setas andam com o gato e o foco não muda, então não toca. O foco por `mouseenter` do menu principal (`menu.ts:105`) **não** toca: só as setas |
-| Ligar/desligar | `SoundToggle` e o botão de tela cheia (`FullscreenFab` e o item do menu ☰) marcam `data-sfx="off"` e tocam o som eles mesmos: **Som: On** toca `ui_toggle_on` **depois** de tirar o mudo; **Som: Off** toca `ui_toggle_off` **antes** de pôr o mudo. Tela cheia: `ui_toggle_on` ao entrar, `ui_toggle_off` ao sair | O ouvinte global rodaria antes da troca do mudo: ao ligar o som não tocaria nada |
+| Ligar/desligar | `SoundToggle` e o botão de tela cheia (`FullscreenFab` e o item do menu ☰) marcam `data-sfx="off"` e tocam o som eles mesmos: **Som: On** toca `ui_toggle_on` **depois** de tirar o mudo; **Som: Off** toca `ui_toggle_off` **antes** de pôr o mudo, e o motor **poupa essa voz** ao cortar os outros sons (`setMuted(true, voz)`). Tela cheia: `ui_toggle_on` ao entrar, `ui_toggle_off` ao sair | O ouvinte global rodaria antes da troca do mudo: ao ligar o som não tocaria nada |
 | Mudo | Os sons da interface passam pelo mesmo `sfx` e **respeitam o mudo** | O botão já diz "Silenciar efeitos sonoros e música" |
 | Volume e prioridade | `gain` 0,6 e prioridade nova `P.ui = 4` (acima da sala, abaixo dos golpes); `cooldownMs` 60 por som | Não pode cobrir o jogo nem cortar um golpe; o cooldown evita som dobrado num toque duplo |
 | Fechar sem botão | `Overlay` e `GameMenu` tocam `ui_back` quando fecham por **Esc** ou **toque fora** | É a mesma ação do "Cancelar"/"Continuar" |
-| Sem som (`data-sfx="off"`) | Botões de golpe e salto (`MoveButtons`), joystick, botões do banco de sons (`/sounds`, que já tocam o próprio som) | Já têm som próprio ou não são menu |
+| Sem som (`data-sfx="off"`) | Botões de golpe e salto (`MoveButtons`), joystick, botões do banco de sons (`/sons`, que já tocam o próprio som) | Já têm som próprio ou não são menu |
 | Primeiro toque | O áudio é destravado no `pointerdown` (`bindAudioUnlock`), antes do `click`. Se o WebView do Android demorar a retomar o `AudioContext`, o **primeiro** som pode não sair; os seguintes saem | Limite do navegador; não vale segurar o clique por isso |
-| Banco de sons | `/sounds` ganha o grupo **Interface (spec 019)** com os 6 sons | Para ouvir e ajustar como os outros |
+| Banco de sons | `/sons` ganha o grupo **Interface (spec 019)** com os 6 sons | Para ouvir e ajustar como os outros |
 
 ### Catálogo — sons da interface (8-bit, estilo Game Boy)
 
@@ -80,7 +80,7 @@ O ☰ toca **confirmar** ao abrir e **voltar** ao fechar (o `GameMenu` troca o `
   - menu principal: ↑↓ toca cursor; Jogar/Dex confirmam; Sair da conta toca perigo; Cancelar toca voltar;
   - Jogar: setas nas cartas de gato tocam cursor; Voltar/Cancelar tocam voltar;
   - partida/treino: ☰ abre (confirmar) e fecha (voltar); Som: Off toca desligar e silencia; Som: On toca ligar; botões de golpe não tocam som de menu; setas andam com o gato sem som de cursor;
-  - Dex e banco de sons: Dex com som; `/sounds` sem som de menu por cima dos sons testados;
+  - Dex e banco de sons: Dex com som; `/sons` sem som de menu por cima dos sons testados;
   - com Som: Off, nenhum botão toca.
 
 ## Fora de escopo
@@ -92,8 +92,8 @@ O ☰ toca **confirmar** ao abrir e **voltar** ao fechar (o `GameMenu` troca o `
 
 ## Entregáveis
 
-- [ ] Seis sons de interface no catálogo e no banco de sons
-- [ ] Ouvinte global de clique e de cursor, com `data-sfx` e a prop `sfx` no `Button`
-- [ ] Todos os botões das telas marcados conforme a tabela "Botões por tela"
-- [ ] Som e tela cheia tocando ligar/desligar na ordem certa
-- [ ] Esc e toque fora tocando voltar nos modais e no menu ☰
+- [x] Seis sons de interface no catálogo e no banco de sons
+- [x] Ouvinte global de clique e de cursor, com `data-sfx` e a prop `sfx` no `Button`
+- [x] Todos os botões das telas marcados conforme a tabela "Botões por tela"
+- [x] Som e tela cheia tocando ligar/desligar na ordem certa
+- [x] Esc e toque fora tocando voltar nos modais e no menu ☰
