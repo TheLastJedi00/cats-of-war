@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FirebaseAuthService } from "../../src/auth/FirebaseAuthService";
 import { REFRESH_INTERVAL_MS } from "../../src/auth/session";
 import { EMULATOR_HOST, EMULATOR_PORTS, EMULATOR_PROJECT_ID } from "../../src/firebase.config";
-import { verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
+import { emulatorClient, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
 
 const AUTH_URL = `http://${EMULATOR_HOST}:${EMULATOR_PORTS.auth}`;
 
@@ -93,6 +93,58 @@ describe("refresh()", () => {
   it("Sair não marca sessão expirada", async () => {
     const service = await loggedIn("sair");
     await service.signOut();
+    expect(service.lastSignOutReason()).toBeNull();
+  });
+});
+
+/** Armazenamento da marca de sessão, como o localStorage do navegador. */
+function memoryStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+describe("sessão que some sem Sair", () => {
+  let other: EmulatorClient | null = null;
+  afterEach(async () => {
+    await other?.close();
+    other = null;
+  });
+
+  it("abrir o jogo depois que o Firebase descartou a sessão salva (conta desativada) marca expirada", async () => {
+    const marker = memoryStorage();
+    client = await verifiedClient("abre");
+    const first = new FirebaseAuthService(client.auth, client.firestore, { continueUrl: () => "", marker });
+    await first.init();
+
+    // Aba nova: o Firebase já não restaurou ninguém (descartou a sessão inválida).
+    other = emulatorClient();
+    const again = new FirebaseAuthService(other.auth, other.firestore, { continueUrl: () => "", marker });
+    await again.init();
+    expect(again.status()).toBe("anon");
+    expect(again.lastSignOutReason()).toBe("expired");
+  });
+
+  it("depois de Sair, abrir de novo não mostra o aviso", async () => {
+    const marker = memoryStorage();
+    client = await verifiedClient("saiu2");
+    const first = new FirebaseAuthService(client.auth, client.firestore, { continueUrl: () => "", marker });
+    await first.init();
+    await first.signOut();
+
+    other = emulatorClient();
+    const again = new FirebaseAuthService(other.auth, other.firestore, { continueUrl: () => "", marker });
+    await again.init();
+    expect(again.lastSignOutReason()).toBeNull();
+  });
+
+  it("primeira visita, sem sessão antes: sem aviso", async () => {
+    other = emulatorClient();
+    const service = new FirebaseAuthService(other.auth, other.firestore, { continueUrl: () => "", marker: memoryStorage() });
+    await service.init();
     expect(service.lastSignOutReason()).toBeNull();
   });
 });
