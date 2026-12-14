@@ -52,8 +52,10 @@ export async function toggleFullscreen(): Promise<void> {
 }
 
 /**
- * Botão Tela cheia do menu e do HUD. Devolve null onde ele não faz sentido
- * (computador, iPhone, app instalado, APK), para a tela nem montar o botão.
+ * Botão Tela cheia do HUD. Devolve null onde ele não faz sentido (computador, iPhone,
+ * app instalado, APK), para a tela nem montar o botão. Com a tela cheia ligada ele some:
+ * o HUD não tem espaço para "Sair da tela cheia", e no Android o gesto de voltar já sai dela
+ * (o menu mantém o item "Sair da tela cheia").
  */
 export function FullscreenToggle(): { el: HTMLButtonElement; destroy: () => void } | null {
   if (!fullscreenOffered()) return null;
@@ -62,8 +64,8 @@ export function FullscreenToggle(): { el: HTMLButtonElement; destroy: () => void
   const label = el.querySelector(".btn__label")!;
   const sync = () => {
     const on = isFullscreen();
-    label.textContent = fullscreenLabel(on);
-    el.setAttribute("aria-pressed", String(on));
+    label.textContent = fullscreenLabel(false);
+    el.hidden = on;
   };
   sync();
   document.addEventListener("fullscreenchange", sync);

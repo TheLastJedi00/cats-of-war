@@ -16,6 +16,7 @@ import { hintFor, isTouchScreen } from "../ui/hints";
 import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
+import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
@@ -101,6 +102,7 @@ export const matchScreen: Screen = async (root, route) => {
     navigate("/menu");
   };
   const sound = SoundToggle();
+  const full = FullscreenToggle();
   // Tela baixa (spec 014): as hordas ficam atrás de um botão; no computador o botão não aparece.
   const hordesBtn = Button({ label: "Hordas", variant: "secondary", onClick: () => setHordes(hordesBtn.getAttribute("aria-expanded") !== "true") });
   hordesBtn.classList.add("night__hordes-toggle");
@@ -116,7 +118,7 @@ export const matchScreen: Screen = async (root, route) => {
     "div",
     { class: "lobby__hud" },
     panel,
-    h("div", { class: "lobby__hud-actions" }, hordesBtn, sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
+    h("div", { class: "lobby__hud-actions" }, hordesBtn, ...(full ? [full.el] : []), sound.el, Button({ label: solo ? "Sair da noite" : "Sair da partida", variant: "secondary", onClick: () => void exit() })),
   );
   main.append(hud, ...night.els, logEl, hint);
 
@@ -140,6 +142,7 @@ export const matchScreen: Screen = async (root, route) => {
   let raf = 0;
   const cleanup = () => {
     sound.destroy();
+    full?.destroy();
     joy.destroy();
     music.destroy();
     clearTimeout(hintTimer);

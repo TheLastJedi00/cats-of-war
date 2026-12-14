@@ -281,6 +281,20 @@
     display: none;
   }
 }
+/* Tela baixa e estreita: com todos os itens (Instalar app e Tela cheia), a grade só cabe
+   com os itens um tamanho menor. */
+@media (max-height: 500px) and (max-width: 760px) {
+  .menu__col {
+    column-gap: var(--space-5);
+  }
+  .menu__col > .menu__list {
+    column-gap: var(--space-4);
+  }
+  .menu__item {
+    font-size: var(--text-d-xs);
+    padding-left: 32px;
+  }
+}
 
 /* ---------- Escolha de personagem ---------- */
 .play {
@@ -1461,8 +1475,11 @@ body:has(#app[data-route="training"]) {
 /* Celular deitado (spec 014): uma linha no topo (HP e Energia, relógio e placar, botões),
    hordas atrás de um botão e o aviso de horda numa faixa compacta. */
 @media (max-height: 500px) {
+  .lobby__hud-actions {
+    gap: var(--space-1);
+  }
   .lobby__hud-actions .btn {
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-2);
     font-size: var(--text-d-xs);
   }
   .night .training__panel {
@@ -1482,8 +1499,8 @@ body:has(#app[data-route="training"]) {
     left: calc(var(--edge-l) + 232px);
     right: auto;
     transform: none;
-    gap: var(--space-3);
-    padding: var(--space-1) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
   }
   .night__phase,
   .night__label {

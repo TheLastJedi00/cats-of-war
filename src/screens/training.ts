@@ -12,6 +12,7 @@ import { Joystick } from "../ui/Joystick";
 import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
+import { FullscreenToggle } from "../ui/fullscreen";
 import { SoundToggle } from "../ui/SoundToggle";
 
 export const trainingScreen: Screen = async (root) => {
@@ -87,11 +88,12 @@ export const trainingScreen: Screen = async (root) => {
     newRound,
   );
   const sound = SoundToggle();
+  const full = FullscreenToggle();
   const hud = h(
     "div",
     { class: "lobby__hud" },
     panel,
-    h("div", { class: "lobby__hud-actions" }, sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
+    h("div", { class: "lobby__hud-actions" }, ...(full ? [full.el] : []), sound.el, Button({ label: "Sair do treino", variant: "secondary", onClick: exit })),
   );
   const hint = h("p", { class: "lobby__hint training__hint" }, hintFor("training", isTouchScreen()));
   main.append(hud, logEl, hint);
@@ -114,6 +116,7 @@ export const trainingScreen: Screen = async (root) => {
   const [{ default: Phaser }, { TrainingScene }] = await Promise.all([import("phaser"), import("../game/TrainingScene")]);
   const cleanup = () => {
     sound.destroy();
+    full?.destroy();
     joy.destroy();
     document.removeEventListener("keydown", onKey);
     clearTimeout(hintTimer);
