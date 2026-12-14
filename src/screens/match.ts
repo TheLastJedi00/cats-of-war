@@ -1,3 +1,5 @@
+import battleMusicUrl from "../audio/battle.m4a?url";
+import { BattleMusic } from "../audio/music";
 import { auth } from "../auth";
 import { CLASSES, getCharacter } from "../data/characters";
 import type { FighterId } from "../data/moves";
@@ -96,6 +98,8 @@ export const matchScreen: Screen = async (root, route) => {
     navigate("/menu");
   };
   const sound = SoundToggle();
+  // Música de batalha (spec 013): já baixa durante o Anoitecendo e toca só na noite.
+  const music = new BattleMusic({ src: battleMusicUrl });
   const hud = h(
     "div",
     { class: "lobby__hud" },
@@ -124,6 +128,7 @@ export const matchScreen: Screen = async (root, route) => {
   let raf = 0;
   const cleanup = () => {
     sound.destroy();
+    music.destroy();
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
     offs.splice(0).forEach((off) => off());
@@ -165,7 +170,9 @@ export const matchScreen: Screen = async (root, route) => {
         if (!scene?.sys.isActive()) return;
         buttons.update();
         status.update(scene.status(), panel);
-        night.update(scene.hud());
+        const hud = scene.hud();
+        night.update(hud);
+        music.update(hud.phase, hud.ended);
       };
       frame();
     },
