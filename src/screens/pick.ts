@@ -14,6 +14,7 @@ import { Panel } from "../ui/Panel";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { playUiSound } from "../ui/uiSound";
 import { CatDetail } from "./catDetail";
+import { InviteFriendsButton } from "../ui/InviteFriends";
 
 /** Espera entre travar o gato e ir para a praça (o gato levanta). */
 const LOCK_DELAY_MS = 800;
@@ -121,6 +122,8 @@ export const pickScreen: Screen = async (root, route) => {
   const confirmBtn = Button({ label: "Confirmar", sfx: "off", onClick: () => void confirm(highlight) });
   const confirmLabel = confirmBtn.querySelector(".btn__label")!;
   const playersList = h("ul", { class: "pick__players", "aria-label": "Jogadores na sala" });
+  const invite = InviteFriendsButton(() => ({ roomId: joined.roomId, code: joined.code, full: (room?.seats.length ?? 0) >= 3 }));
+  cleanups.push(invite.destroy);
 
   function choose(id: CatId): void {
     if (locked || taken.includes(id)) return;
@@ -208,6 +211,7 @@ export const pickScreen: Screen = async (root, route) => {
   function update(): void {
     const before = taken;
     taken = CATS.filter((c) => room?.slots[c] && room.slots[c] !== myUid);
+    invite.refresh();
     renderTaken();
     renderPlayers();
     if (!locked && taken.includes(highlight) && !before.includes(highlight)) lost(highlight);
@@ -253,6 +257,7 @@ export const pickScreen: Screen = async (root, route) => {
       Button({ label: "Sair da sala", sfx: "back", variant: "ghost", onClick: () => void leaveRoom() }),
       h("h1", { class: "play__title" }, "Escolha seu gato"),
       h("p", { class: "pick__room" }, "Sala ", h("b", {}, joined.code)),
+      invite.el,
     ),
     h(
       "div",

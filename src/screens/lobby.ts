@@ -269,6 +269,7 @@ export const lobbyScreen: Screen = async (root, route) => {
     joy.destroy();
     overlayCleanups.splice(0).forEach((fn) => fn());
     clearTimeout(hintTimer);
+    roomPanel?.destroy();
     channel?.close();
     if (joined && !keepRoom) void match?.leave(joined).catch(() => {});
   };
