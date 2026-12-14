@@ -11,8 +11,8 @@ Uma branch `feat/015-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 1. Tela cheia — `feat/015-tela-cheia`
 
-- [ ] 1.1 Teste: o botão aparece na tela cheia do navegador e some no app instalado e no APK
-- [ ] 1.2 Correção: `display-mode: fullscreen` só conta como app instalado quando a página não está em tela cheia
+- [x] 1.1 Teste: o botão aparece na tela cheia do navegador e some no app instalado e no APK
+- [x] 1.2 Correção: `display-mode: fullscreen` só conta como app instalado quando a página não está em tela cheia
 
 ## 2. Ritmo — `feat/015-ritmo`
 
