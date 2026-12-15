@@ -26,11 +26,12 @@ function read(key: string): unknown {
   }
 }
 
-function write(key: string, value: unknown): void {
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // storage indisponível: segue só em memória
+    return false; // storage indisponível: segue só em memória
   }
 }
 
@@ -40,6 +41,7 @@ function write(key: string, value: unknown): void {
  */
 export class LocalPlayerStatsService implements PlayerStatsService {
   private listeners = new Set<(s: PlayerStats) => void>();
+  /** Só usado quando o navegador não deixa gravar (modo privado, cota cheia). */
   private memory: PlayerStats | null = null;
 
   current(): PlayerStats {
@@ -64,8 +66,7 @@ export class LocalPlayerStatsService implements PlayerStatsService {
 
   async recordMatch(delta: MatchStatsDelta): Promise<PlayerStats> {
     const next = applyMatchDelta(this.current(), delta);
-    this.memory = next;
-    write(KEY, next);
+    this.memory = write(KEY, next) ? null : next;
     saveLocalRankPoints("solo", next.soloPoints);
     saveLocalRankPoints("multi", next.multiPoints);
     for (const cb of this.listeners) cb(next);

@@ -1,7 +1,7 @@
 import { getCharacter } from "../data/characters";
 import { AWARD_DEFS, buildPodium, type AwardId } from "../match/awards";
 import { TOTAL_ROACHES } from "../match/night";
-import { applyRankGain, loadLocalRankPoints, saveLocalRankPoints } from "../match/ranks";
+import { applyRankGain } from "../match/ranks";
 import {
   houseScoreBreakdown,
   multiRankPoints,
@@ -11,6 +11,7 @@ import {
 } from "../match/score";
 import type { WhimSummary } from "../match/whims";
 import { CATS, type CatId } from "../net/MatchService";
+import { matchDelta, playerStats, pointsOf, type PlayerStatsService } from "../stats";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
@@ -50,8 +51,13 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
  * 3. Pódio em degraus + tabela de detalhamento (multi)
  * 4. Barra de Patente (Solo ou Multiplayer, separados)
  * No celular deitado, exibe os blocos em etapas com botão "Próximo".
+ * Spec 025: soma a partida às estatísticas do jogador (`stats`) uma vez, ao montar.
  */
-export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElement; destroy(): void } {
+export function ResultView(
+  r: MatchResult,
+  onExit: () => void,
+  stats: PlayerStatsService = playerStats,
+): { el: HTMLElement; destroy(): void } {
   const activeCats = CATS.filter((c) => r.players[c]);
   const solo = r.solo ?? activeCats.length <= 1;
   const myCat: CatId = r.myCat ?? activeCats[0] ?? "chico";
@@ -109,6 +115,8 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
 
   const steps: HTMLElement[] = [stepHouse];
   let myRankGain = 0;
+  let myAlpha = false;
+  let myAwards: AwardId[] = [];
 
   if (!solo) {
     const podium = buildPodium(activeCats, r.score, r.seed ?? 1);
@@ -171,7 +179,11 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
       const char = getCharacter(e.cat);
       const st = r.score.byCat[e.cat];
       const rankPts = multiRankPoints({ stars: stars.stars, place: e.place, faints: st?.faints ?? 0 });
-      if (e.cat === myCat) myRankGain = rankPts.total;
+      if (e.cat === myCat) {
+        myRankGain = rankPts.total;
+        myAlpha = e.isAlpha;
+        myAwards = e.awardsWon;
+      }
       const icons = e.awardsWon.map((id) => h("span", { class: "result__mini-award" }, PixelIcon(AWARD_GLYPH[id], 16, AWARD_DEFS[id].name)));
       return h(
         "tr",
@@ -257,9 +269,15 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
 
   // ---------- Etapa Final: Barra de Patente (Solo ou Multi, separados) ----------
   const queue = solo ? "solo" : "multi";
-  const beforePts = loadLocalRankPoints(queue);
+  const beforePts = pointsOf(stats.current(), queue);
   const rankRes = applyRankGain(beforePts, myRankGain);
-  saveLocalRankPoints(queue, rankRes.after);
+  // Spec 025: grava no Firestore (ou localStorage) sem travar a tela; sem rede, fica na fila.
+  const mine = r.score.byCat[myCat];
+  void stats
+    .recordMatch(
+      matchDelta({ solo, rankGain: myRankGain, killed: mine?.killed, faints: mine?.faints, isAlpha: myAlpha, awardsWon: myAwards }),
+    )
+    .catch(() => undefined);
 
   steps.push(h("div", { class: "result__step result__step--rank" }, RankProgressBar(queue, rankRes)));
 
