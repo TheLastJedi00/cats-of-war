@@ -65,6 +65,22 @@
   display: grid;
   gap: var(--space-4);
 }
+/* Spec 026: divisor "ou" entre o Google e as abas de e-mail e senha. */
+.auth__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+.auth__or::before,
+.auth__or::after {
+  content: "";
+  flex: 1;
+  height: var(--px);
+  background: var(--color-line);
+}
 .form__msg:empty {
   display: none;
 }
@@ -125,6 +141,9 @@
   }
   .auth .tabs__list {
     margin-bottom: var(--space-3);
+  }
+  .auth__panel {
+    gap: var(--space-2);
   }
   .auth .form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -62,6 +62,19 @@
   --btn-ink: var(--color-ink);
   --btn-edge: var(--color-line);
 }
+/* Spec 026: botão do Google com o "G" colorido; o ícone fica no carregamento. */
+.btn--google {
+  gap: var(--space-3);
+}
+.google-icon {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  background: #fff;
+}
+.google-icon svg {
+  display: block;
+}
 .btn--danger {
   --btn-bg: var(--color-alert);
   --btn-ink: var(--color-ink);
