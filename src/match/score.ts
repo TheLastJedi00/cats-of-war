@@ -10,6 +10,12 @@ export const POINTS_PER_FAST_CLEAR_S = 2;
 export const POINTS_PER_DODGE = 5;
 /** Bônus se ninguém do grupo desmaiou durante a noite (spec 024). */
 export const INTACT_NIGHT_BONUS = 150;
+/**
+ * Estrelas mínimas para os bônus de "não desmaiar" (fix da spec 024): sem isso, ficar
+ * parado/escondido a noite toda rendia Noite intacta e Sem desmaios sem jogar.
+ */
+export const MIN_STARS_FOR_CLEAN_BONUS = 1;
+export const earnsCleanBonus = (stars: number): boolean => stars >= MIN_STARS_FOR_CLEAN_BONUS;
 /** Bônus da bagunça: pontos por % do medidor (spec 008). */
 export const MESS_BONUS_PER_PCT = 3;
 export const MESS_BONUS_MAX = 300;
@@ -104,7 +110,7 @@ export function soloMessRankBonus(messPct: number): { points: number; label: str
 export function multiRankPoints(input: { stars: StarCount; place: 1 | 2 | 3; faints: number }): MultiRankBreakdown {
   const houseBase = MULTI_BASE_BY_STARS[input.stars];
   const podium = MULTI_PODIUM_BY_PLACE[input.place];
-  const cleanRun = input.faints === 0 ? 15 : 0;
+  const cleanRun = input.faints === 0 && earnsCleanBonus(input.stars) ? 15 : 0;
   return { houseBase, podium, cleanRun, total: houseBase + podium + cleanRun };
 }
 
@@ -118,7 +124,7 @@ export function soloRankPoints(input: {
 }): SoloRankBreakdown {
   const houseBase = SOLO_BASE_BY_STARS[input.stars];
   const whims = Math.min(2, Math.max(0, Math.floor(input.whimsCompleted))) * 25;
-  const cleanRun = input.faints === 0 ? 20 : 0;
+  const cleanRun = input.faints === 0 && earnsCleanBonus(input.stars) ? 20 : 0;
   const chineladas = Math.min(30, Math.max(0, Math.floor(input.chineladas)) * 10);
   const messInfo = soloMessRankBonus(input.messPct);
   return {
@@ -148,7 +154,7 @@ export function houseScoreBreakdown(score: ScoreJSON, messPct: number): HouseSco
   const fastClearSec = Math.max(0, Math.floor(score.fastClearSec ?? 0));
   const fastClear = fastClearSec * POINTS_PER_FAST_CLEAR_S;
   const dodges = dodgeCount * POINTS_PER_DODGE;
-  const intactNight = totalFaints === 0 ? INTACT_NIGHT_BONUS : 0;
+  const intactNight = totalFaints === 0 && earnsCleanBonus(starsFor(score.killed).stars) ? INTACT_NIGHT_BONUS : 0;
   const mess = messBonus(messPct);
   return {
     kills,

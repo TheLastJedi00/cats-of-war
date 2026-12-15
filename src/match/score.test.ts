@@ -70,22 +70,32 @@ describe("placar por gato e bônus da Casa (spec 024)", () => {
 
   it("calcula detalhamento completo da Casa com Noite Intacta", () => {
     const s = new Scoreboard();
+    for (let i = 0; i < 38; i++) s.kill("chico");
     s.kill("chico");
     s.kill("nezuko", true);
     s.dodge("neskau");
     s.addFastClear(10);
 
     const b = houseScoreBreakdown(s.toJSON(), 50);
-    expect(b.kills).toBe(20);
+    expect(b.kills).toBe(400);
     expect(b.chineladas).toBe(25);
     expect(b.fastClear).toBe(20);
     expect(b.dodges).toBe(5);
     expect(b.intactNight).toBe(150);
     expect(b.mess).toBe(150);
-    expect(b.total).toBe(370);
+    expect(b.total).toBe(750);
 
     s.faint("chico");
     expect(houseScoreBreakdown(s.toJSON(), 50).intactNight).toBe(0);
+  });
+
+  it("não dá Noite intacta com 0 estrelas (jogador ocioso)", () => {
+    const s = new Scoreboard();
+    expect(houseScoreBreakdown(s.toJSON(), 0).intactNight).toBe(0);
+    for (let i = 0; i < 39; i++) s.kill("chico");
+    expect(houseScoreBreakdown(s.toJSON(), 0).intactNight).toBe(0);
+    s.kill("chico");
+    expect(houseScoreBreakdown(s.toJSON(), 0).intactNight).toBe(150);
   });
 
   it("calcula pontos de destaque base (Guizo + Caprichos)", () => {
@@ -118,6 +128,11 @@ describe("conversão para Pontos de Patente (spec 024)", () => {
     expect(multiRankPoints({ stars: 0, place: 3, faints: 2 }).total).toBe(35);
   });
 
+  it("Multiplayer: sem bônus Sem desmaio com 0 estrelas", () => {
+    expect(multiRankPoints({ stars: 0, place: 1, faints: 0 })).toEqual({ houseBase: 25, podium: 50, cleanRun: 0, total: 75 });
+    expect(multiRankPoints({ stars: 1, place: 3, faints: 0 }).cleanRun).toBe(15);
+  });
+
   it("Solo: converte faixas da Bagunça (0/10/20/30)", () => {
     expect(soloMessRankBonus(0)).toEqual({ points: 0, label: "Arrumada" });
     expect(soloMessRankBonus(19)).toEqual({ points: 0, label: "Arrumada" });
@@ -141,5 +156,10 @@ describe("conversão para Pontos de Patente (spec 024)", () => {
     expect(
       soloRankPoints({ stars: 0, whimsCompleted: 0, faints: 1, chineladas: 0, messPct: 0 }).total
     ).toBe(20);
+  });
+
+  it("Solo: jogador ocioso (0 estrelas) não ganha Sem desmaios", () => {
+    expect(soloRankPoints({ stars: 0, whimsCompleted: 0, faints: 0, chineladas: 0, messPct: 0 }).total).toBe(20);
+    expect(soloRankPoints({ stars: 1, whimsCompleted: 0, faints: 0, chineladas: 0, messPct: 0 }).cleanRun).toBe(20);
   });
 });
