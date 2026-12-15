@@ -24,7 +24,7 @@ Uma branch `feat/023-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 3. Conexão do front-end — `feat/023-front-client`
 
 - [x] 3.1 Adicionar `VITE_API_URL` em `.env.example` e `.env.local` (apontando para a URL da API)
-- [ ] 3.2 Escrever testes de `src/net/apiClient.test.ts` e implementar `src/net/apiClient.ts` (fetch com `VITE_API_URL`, envio de `Authorization: Bearer <idToken>` e `ApiError`)
+- [x] 3.2 Escrever testes de `src/net/apiClient.test.ts` e implementar `src/net/apiClient.ts` (fetch com `VITE_API_URL`, envio de `Authorization: Bearer <idToken>` e `ApiError`)
 
 ## 4. Release e testes — `release/023-api-vercel`
 
