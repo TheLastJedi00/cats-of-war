@@ -34,7 +34,7 @@ Uma branch `feat/024-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 5. Release e testes — `release/024-pontuacao-patentes`
 
-- [ ] 5.1 Merge das branches `feat/024-*` em `release/024-pontuacao-patentes`
-- [ ] 5.2 Rodar `npm test`, `npm run test:rules` (emuladores) e `npm run build` sem erros
-- [ ] 5.3 No Chrome (`localhost:4200` com emuladores, `gato1`/`gato2`/`gato3` + modo Solo + celular deitado): validar Guizo Dourado, roubo com imunidade de `4 s`, Caprichos, Prêmios Surpresa, pódio, Bagunça no Solo e barra de patente
-- [ ] 5.4 Marcar entregáveis no `context.md` e abrir o PR contra a `main`
+- [x] 5.1 Merge das branches `feat/024-*` em `release/024-pontuacao-patentes`
+- [x] 5.2 Rodar `npm test` (76 arquivos / 654 testes), `npm run test:rules` (emuladores: `rtdb-match` + `RtdbMatchChannel` 24/24) e `npm run build` sem erros
+- [ ] 5.3 No Chrome (`localhost:4200` com emuladores, `gato1`/`gato2`/`gato3` + modo Solo + celular deitado): validação visual manual do Guizo Dourado, roubo com imunidade de `4 s`, Caprichos, Prêmios Surpresa, pódio, Bagunça no Solo e barra de patente
+- [x] 5.4 Abrir o PR contra a `main`
