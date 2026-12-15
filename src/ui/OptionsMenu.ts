@@ -1,6 +1,7 @@
 import type { InstallPrompt } from "../app/install";
 import { isMusicMuted, onMusicMuteChange } from "../audio/musicMute";
 import { isMuted, onMuteChange } from "../audio/sfx";
+import { AccountMenu, type AccountAuth, type AccountMenuHandle } from "./AccountMenu";
 import { Button } from "./Button";
 import { h } from "./dom";
 import { LogoutButton } from "./LogoutButton";
@@ -11,6 +12,8 @@ import { playUiSound } from "./uiSound";
 export interface OptionsMenuOptions {
   install: Pick<InstallPrompt, "state" | "onChange" | "prompt"> | null;
   onSignOut: () => void | Promise<void>;
+  /** Conta logada (spec 026): sem ela, o item Conta não aparece. */
+  account?: AccountAuth | null;
   onClose?: () => void;
 }
 
@@ -48,13 +51,19 @@ function toggleItem(o: {
 
 /**
  * Modal Opções do menu principal (spec 021): Instalar app (Experimental) quando dá para
- * instalar, Música, Efeitos sonoros e, separado, Sair da conta. Voltar, Esc e tocar fora fecham;
+ * instalar, Música, Efeitos sonoros, Conta (spec 026) e, separado, Sair da conta. Voltar, Esc e tocar fora fecham;
  * o foco volta para quem abriu.
  */
 export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
   const install = item("Instalar app (Experimental)", "Atalho na tela inicial, abre em tela cheia.", () => void installApp());
   const music = toggleItem({ label: musicLabel, hint: "Música do menu e das partidas.", isMuted: isMusicMuted, onChange: onMusicMuteChange, toggle: toggleMusic });
   const sfx = toggleItem({ label: sfxLabel, hint: "Golpes, mobs e sons dos botões.", isMuted, onChange: onMuteChange, toggle: toggleSfx });
+  let accountMenu: AccountMenuHandle | null = null;
+  const account = item("Conta", "Senha, e-mail e Google.", () => {
+    if (!o.account) return;
+    accountMenu = AccountMenu({ auth: o.account, onClose: () => (accountMenu = null) });
+  });
+  account.el.hidden = !o.account;
   const logout = LogoutButton({ onConfirm: o.onSignOut });
   logout.classList.add("btn--block", "options__logout");
   const back = Button({ label: "Voltar", sfx: "back", variant: "ghost", block: true, onClick: () => close() });
@@ -63,7 +72,7 @@ export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
   showInstall();
   const offInstall = o.install?.onChange(showInstall);
 
-  const items = h("div", { class: "play-pick" }, install.el, music.el, sfx.el);
+  const items = h("div", { class: "play-pick" }, install.el, music.el, sfx.el, account.el);
   const overlay = Overlay("Opções", [h("h2", { class: "search__title" }, "Opções"), items, logout, back], () => close());
   overlay.panel.classList.add("play-pick__panel", "options");
 
@@ -93,6 +102,7 @@ export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
     offInstall?.();
     music.destroy();
     sfx.destroy();
+    accountMenu?.close();
     overlay.close();
     o.onClose?.();
   }
