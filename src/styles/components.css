@@ -678,3 +678,229 @@ body:has(.fs-fab:not([hidden])) .play__mode {
 .logout-confirm__text {
   color: var(--color-muted);
 }
+
+/* ---------- Barra de patente compacta (spec 025: menu, amigos e perfil) ---------- */
+.rank-meter {
+  position: relative;
+  display: block;
+  height: 14px;
+  background: var(--color-deep);
+  box-shadow: 0 0 0 2px var(--color-line);
+  overflow: hidden;
+}
+.rank-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-gold);
+}
+.rank-meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 10px, rgb(11 10 20 / 0.5) 10px 12px);
+}
+
+/* ---------- Modal de detalhes do jogador (spec 025) ---------- */
+.overlay__panel.profile {
+  width: min(100%, 640px);
+  justify-items: stretch;
+  text-align: left;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+}
+.profile__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.profile__kicker {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-display);
+  font-size: 7px;
+  color: var(--color-muted);
+}
+.profile__name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: normal;
+  line-height: 1.5;
+  color: var(--color-gold);
+  overflow-wrap: anywhere;
+}
+.profile__presence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.profile__presence::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+.profile__presence.is-online { color: var(--color-success); }
+.profile__presence.is-room { color: var(--color-gold); }
+.profile__presence.is-match { color: var(--color-primary); }
+.profile__body {
+  display: grid;
+  gap: var(--space-4);
+}
+.profile__sec {
+  display: grid;
+  gap: var(--space-3);
+}
+.profile__sec > h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  font-weight: normal;
+  letter-spacing: 1px;
+  color: var(--color-muted);
+}
+.profile__tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.profile__track {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "q q" "ic rk" "bar bar" "pts pts";
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: 0 0 0 2px var(--color-line);
+}
+.profile__track.is-featured { box-shadow: 0 0 0 2px var(--color-gold); }
+.profile__queue {
+  grid-area: q;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 7px;
+  color: var(--color-muted);
+}
+.profile__queue b { font-weight: normal; color: var(--color-gold); }
+.profile__track .rank-icon { grid-area: ic; }
+.profile__rank {
+  grid-area: rk;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: normal;
+  line-height: 1.5;
+}
+.profile__track .rank-meter { grid-area: bar; }
+.profile__pts {
+  grid-area: pts;
+  justify-self: end;
+  font-size: 18px;
+  color: var(--color-muted);
+}
+.profile__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.profile__stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-panel-2);
+}
+.profile__stat .rank-icon { grid-row: span 2; }
+.profile__stat b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: normal;
+}
+.profile__stat span:last-child { font-size: 18px; color: var(--color-muted); }
+.profile__medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-3);
+}
+.profile__medal {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+  background: var(--color-panel-2);
+  box-shadow: 0 0 0 2px var(--color-line);
+  cursor: help;
+}
+.profile__medal.is-alpha { box-shadow: 0 0 0 2px #b8860b; }
+.profile__medal:hover,
+.profile__medal:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-gold);
+}
+.profile__medal-n {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  color: var(--color-gold);
+}
+.profile__medal-name {
+  min-height: 22px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 7px;
+  line-height: 1.6;
+}
+.profile__medal-crit { font-size: 16px; line-height: 1; color: var(--color-muted); }
+.profile__medal.is-empty .rank-icon { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
+.profile__medal.is-empty .profile__medal-name,
+.profile__medal.is-empty .profile__medal-n { color: var(--color-muted); }
+.profile__medal.is-empty .profile__medal-n { opacity: 0.6; }
+.profile__loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) 0;
+  color: var(--color-muted);
+}
+.profile__dots { display: flex; gap: var(--space-2); }
+.profile__dots i {
+  width: 10px;
+  height: 10px;
+  background: var(--color-gold);
+  animation: profile-dot 1s steps(2) infinite;
+}
+.profile__dots i:nth-child(2) { animation-delay: 0.33s; }
+.profile__dots i:nth-child(3) { animation-delay: 0.66s; }
+@keyframes profile-dot {
+  50% { opacity: 0.2; }
+}
+.profile__foot { display: flex; justify-content: flex-end; }
+@media (max-width: 560px) {
+  .profile__tracks { grid-template-columns: 1fr; }
+}
+/* Celular deitado: menos respiro, critério só no title e medalhas mais estreitas. */
+@media (max-height: 500px) {
+  .overlay__panel.profile {
+    width: min(100%, 720px);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+  .profile__medals { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-2); }
+  .profile__medal { padding: var(--space-2) var(--space-1); }
+  .profile__medal-crit { display: none; }
+  .profile__body { gap: var(--space-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile__dots i { animation: none; }
+}

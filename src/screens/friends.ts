@@ -13,12 +13,15 @@ import {
   type RoomInvite,
 } from "../social";
 import { activeInvites, inviteText } from "../social/invites";
+import { featuredRank, playerStats, type PlayerStats } from "../stats";
 import { acceptInvite } from "./acceptInvite";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { CopyButton } from "../ui/CopyButton";
 import { h } from "../ui/dom";
 import { Overlay } from "../ui/Overlay";
+import { openPlayerProfile } from "../ui/PlayerProfileModal";
+import { RankIcon } from "../ui/RankBadge";
 import { TextField } from "../ui/TextField";
 
 /** Quantos pendentes o item Amigos do menu mostra: pedidos recebidos + convites válidos (spec 022). */
@@ -147,11 +150,39 @@ export const friendsScreen: Screen = (root) => {
     );
   }
 
-  // Amigos + presença de cada um (um ouvinte por amigo).
+  // Amigos + presença e patente de cada um (um ouvinte de cada por amigo).
   let friendList: Friend[] = [];
   const states = new Map<string, PresenceState>();
+  const ranks = new Map<string, PlayerStats>();
   const watching = new Map<string, () => void>();
+
+  /** Card do amigo (spec 025): patente em destaque + presença; abre o perfil completo. */
+  function friendCard(f: Friend & { state: PresenceState }): HTMLButtonElement {
+    const s = ranks.get(f.uid);
+    const rank = s ? featuredRank(s).progress.current : null;
+    const card = h(
+      "button",
+      {
+        type: "button",
+        class: "friends__card-btn",
+        "data-uid": f.uid,
+        "aria-label": `Ver perfil de ${f.username}${rank ? `: ${rank.name}` : ""}, ${PRESENCE_LABEL[f.state]}`,
+      },
+      rank ? RankIcon(rank.id, 28) : h("span", { class: "friends__rank-slot", "aria-hidden": "true" }),
+      h("b", { class: "friends__name" }, f.username),
+      h("span", { class: "friends__rank", style: rank ? `color:${rank.color}` : undefined }, rank?.name ?? "…"),
+      h("span", { class: `friends__state is-${f.state}` }, PRESENCE_LABEL[f.state]),
+    );
+    card.addEventListener("click", () => {
+      const modal = openPlayerProfile({ uid: f.uid, username: f.username, presence: f.state }, playerStats);
+      cleanups.push(() => modal.close());
+    });
+    return card;
+  }
+
   function renderFriends(): void {
+    // A lista é refeita a cada presença/patente: o foco volta ao mesmo card.
+    const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".friends__card-btn")?.dataset.uid;
     const list = sortFriends(friendList.map((f) => ({ ...f, state: states.get(f.uid) ?? "offline" })));
     block(
       friendsBox,
@@ -159,13 +190,12 @@ export const friendsScreen: Screen = (root) => {
       list.map((f) => {
         const remove = Button({ label: "Remover", sfx: "danger", variant: "ghost" });
         remove.addEventListener("click", () => confirmRemove(f));
-        return row(
-          [h("b", { class: "friends__name" }, f.username), h("span", { class: `friends__state is-${f.state}` }, PRESENCE_LABEL[f.state])],
-          remove,
-        );
+        // Remover fica fora do card, para não abrir o perfil.
+        return h("li", { class: "friends__row friends__row--card" }, friendCard(f), h("div", { class: "friends__actions" }, remove));
       }),
       "Nenhum amigo ainda. Mande seu nickname para alguém.",
     );
+    if (focused) friendsBox.querySelector<HTMLElement>(`.friends__card-btn[data-uid="${CSS.escape(focused)}"]`)?.focus();
   }
 
   function confirmRemove(f: Friend): void {
@@ -224,16 +254,23 @@ export const friendsScreen: Screen = (root) => {
           off();
           watching.delete(uid);
           states.delete(uid);
+          ranks.delete(uid);
         }
         for (const f of fs) {
           if (watching.has(f.uid)) continue;
-          watching.set(
-            f.uid,
-            service!.onPresence(f.uid, (s) => {
-              states.set(f.uid, s);
-              renderFriends();
-            }),
-          );
+          const offPresence = service!.onPresence(f.uid, (s) => {
+            states.set(f.uid, s);
+            renderFriends();
+          });
+          const offRank = playerStats.watch(f.uid, (s) => {
+            if (!s) return;
+            ranks.set(f.uid, s);
+            renderFriends();
+          });
+          watching.set(f.uid, () => {
+            offPresence();
+            offRank();
+          });
         }
         renderFriends();
       }),
