@@ -20,7 +20,7 @@ Uma branch `feat/024-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 2.1 `src/match/bell.ts` + `bell.test.ts`: surgimento aos `00:15` na mesa, pontuação `+3/s` e `+40` às `04:00`, limite de velocidade `145 px/s`, bloqueio de Escondido/Camuflado, `+40 px` de detecção, roubo por tapa de gato (`tag`) com `4 s` de imunidade e queda no desmaio/chinelada
 - [x] 2.2 `src/match/whims.ts` + `whims.test.ts`: agendamento dos 2 Caprichos (`00:45` e `02:15`, aviso `3 s`, duração `20 s`), regras Multi (*Guizo Quente*, *Hora do Chinelo*, *Gato Arisco*, *Anjo da Guarda*; `+60` / empate `+40`) e metas Solo (*Hora do Chinelo*, *Gato Arisco*, *Controle de Horda*; `+25`)
 - [x] 2.3 `src/match/sim.ts` + `sim.test.ts`: integrar `bell`, `whims`, limpeza rápida de horda, estatísticas ampliadas (`CatStats`) e ação `tag` na simulação do anfitrião (multi e solo)
-- [ ] 2.4 Regras RTDB (TDD) e canais: testes em `tests/rules/` + atualização de `scripts/build-database-rules.mjs` / `database.rules.json` (`roomMatch/{id}/bell`, `whim`, `score.byCat` ampliado e `actions` com `tag`); atualizar `MatchChannel`, `RtdbMatchChannel` e `LocalMatchChannel`
+- [x] 2.4 Regras RTDB (TDD) e canais: testes em `tests/rules/` + atualização de `scripts/build-database-rules.mjs` / `database.rules.json` (`roomMatch/{id}/bell`, `whim`, `score.byCat` ampliado e `actions` com `tag`); atualizar `MatchChannel`, `RtdbMatchChannel` e `LocalMatchChannel`
 
 ## 3. Cena da partida e HUD de rivalidade — `feat/024-hud-rivalidade`
 

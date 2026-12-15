@@ -47,7 +47,7 @@ export type SimAction =
   | { type: "push"; uid: string; cat: CatId; roach: string; dx: number; dy: number; px: number }
   | { type: "faint"; uid: string; cat: CatId }
   | { type: "tag"; uid: string; cat: CatId }
-  | { type: "slipper_hit"; uid: string; targetUid: string }
+  | { type: "slipper_hit"; uid: string; cat: CatId; targetUid: string }
   | { type: "mess_pts"; uid: string; cat: CatId; pct: number };
 
 /** Ataque de barata num gato: o próprio gato aplica o dano. */

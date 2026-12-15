@@ -14,7 +14,7 @@ const MAX_Z = 32;
 // Spec 009: partida.
 const ENTRIES = ["porta", "janela", "cozinha"];
 const ROACH_STATES = ["wander", "chase", "bite_windup", "windup", "charge", "recover", "climb", "investigate", "leave", "dead", "gone"];
-const ACTIONS = ["hit", "status", "push", "faint"];
+const ACTIONS = ["hit", "status", "push", "faint", "tag", "slipper_hit", "mess_pts"];
 const STATUSES = ["stun", "blind", "taunt"];
 const BITES = ["bite", "charge", "dodge"];
 const MESS = ["fall", "kick", "tip", "chin", "tv"];
@@ -265,6 +265,7 @@ const rules = {
           ".write": HOST_ONLY,
           ".validate": "newData.hasChildren(['killed'])",
           killed: number,
+          fastClearSec: number,
           byCat: {
             $cat: {
               ".validate": and(oneOf("$cat", CATS), "newData.hasChildren(['killed', 'damage', 'faints', 'chineladas'])"),
@@ -272,11 +273,23 @@ const rules = {
               damage: number,
               faints: number,
               chineladas: number,
+              dodges: number,
+              damageTaken: number,
+              taunts: number,
+              crits: number,
+              messPct: number,
+              whimsWon: number,
+              whimPoints: number,
+              bellSec: number,
+              bellBonus: number,
               $other: deny,
             },
           },
           $other: deny,
         },
+        // Spec 024: Guizo Dourado e Caprichos de Gato (publicados pelo anfitrião).
+        bell: { ".write": HOST_ONLY },
+        whim: { ".write": HOST_ONLY },
         roaches: {
           ".write": HOST_ONLY,
           $id: {
@@ -309,11 +322,14 @@ const rules = {
             roach: string,
             dmg: number,
             chinelo: { ".validate": "newData.isBoolean()" },
+            crit: { ".validate": "newData.isBoolean()" },
             status: { ".validate": oneOf("newData.val()", STATUSES) },
             secs: number,
             dx: number,
             dy: number,
             px: number,
+            targetUid: string,
+            pct: number,
             $other: deny,
           },
         },

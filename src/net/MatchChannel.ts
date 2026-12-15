@@ -1,7 +1,9 @@
 import type { NetSfxId } from "../audio/sounds";
+import type { BellState } from "../match/bell";
 import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
+import type { WhimState } from "../match/whims";
 
 /** Bagunça pela rede (spec 008 → 009): o que um jogador derrubou. */
 export type NetMessKind = "fall" | "kick" | "tip" | "chin" | "tv";
@@ -45,6 +47,12 @@ export interface MatchChannel {
   loadRoaches(): Promise<{ t: number; roaches: Record<string, RoachSnap> }>;
   onScore(cb: (score: ScoreJSON | null) => void): () => void;
   sendScore(score: ScoreJSON): Promise<void>;
+  /** Spec 024: estado do Guizo Dourado (anfitrião publica). */
+  onBell?(cb: (bell: BellState | null) => void): () => void;
+  sendBell?(bell: BellState): Promise<void>;
+  /** Spec 024: estado do Capricho de Gato ativo (anfitrião publica). */
+  onWhim?(cb: (whim: WhimState | null) => void): () => void;
+  sendWhim?(whim: WhimState | null): Promise<void>;
   /** Golpe do jogador numa barata (vai para o anfitrião). */
   sendAction(a: SimAction): void;
   /** Anfitrião: cada ação nova, uma vez. */
