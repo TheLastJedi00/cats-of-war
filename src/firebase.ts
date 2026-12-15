@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   browserSessionPersistence,
   connectAuthEmulator,
   indexedDBLocalPersistence,
@@ -29,6 +30,8 @@ function createFirebase(): FirebaseServices | null {
   // Sessão por aba (dev): 3 abas = 3 jogadores. Senão, a sessão fica salva no navegador.
   const auth = initializeAuth(app, {
     persistence: config.perTab ? browserSessionPersistence : [indexedDBLocalPersistence, browserLocalPersistence],
+    // Janela do Google (spec 026): sem ele, initializeAuth não abre popups.
+    popupRedirectResolver: browserPopupRedirectResolver,
   });
   const firestore = getFirestore(app);
   const database = getDatabase(app);
