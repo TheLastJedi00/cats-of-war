@@ -23,6 +23,7 @@ import { menuScreen } from "./screens/menu";
 import { pickScreen } from "./screens/pick";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
+import { usernameScreen } from "./screens/username";
 import { verifyScreen } from "./screens/verify";
 import { friendsScreen } from "./screens/friends";
 import { acceptInvite } from "./screens/acceptInvite";
@@ -55,6 +56,7 @@ bindKeyboardFocus();
 const routes: Record<string, Screen> = {
   "/login": loginScreen,
   "/verify": verifyScreen,
+  "/username": usernameScreen,
   "/auth/callback": callbackScreen,
   "/menu": menuScreen,
   "/play": playScreen,
@@ -97,12 +99,14 @@ async function start(): Promise<void> {
   const router = new Router(app, routes, () => homeFor(status()), guard);
 
   // Se a sessão mudar por fora (expirou, saiu em outra aba), reaplica as guardas.
+  // Com sessão (incluindo quem ainda escolhe o username, spec 026): a sessão não pode sumir.
+  const signedIn = () => status() === "verified" || status() === "needs_username";
   auth?.onChange(() => {
-    if (status() === "verified") void requestPersistentStorage();
+    if (signedIn()) void requestPersistentStorage();
     if (guard(parseHash(location.hash).path)) void router.render();
   });
   // Logado: pede para o navegador não apagar a sessão (no login, pelo onChange acima).
-  if (status() === "verified") void requestPersistentStorage();
+  if (signedIn()) void requestPersistentStorage();
   router.start();
   // Spec 022: amigos veem quem está online, numa sala ou em partida.
   if (auth) bindPresence(auth);

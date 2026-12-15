@@ -65,6 +65,22 @@
   display: grid;
   gap: var(--space-4);
 }
+/* Spec 026: divisor "ou" entre o Google e as abas de e-mail e senha. */
+.auth__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+.auth__or::before,
+.auth__or::after {
+  content: "";
+  flex: 1;
+  height: var(--px);
+  background: var(--color-line);
+}
 .form__msg:empty {
   display: none;
 }
@@ -126,6 +142,9 @@
   .auth .tabs__list {
     margin-bottom: var(--space-3);
   }
+  .auth__panel {
+    gap: var(--space-2);
+  }
   .auth .form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-2) var(--space-3);
@@ -133,6 +152,9 @@
   }
   .auth .form > :not(.field) {
     grid-column: 1 / -1;
+  }
+  .auth .form--single {
+    grid-template-columns: minmax(0, 1fr);
   }
   .auth .field {
     gap: var(--space-1);
@@ -417,6 +439,45 @@
 /* Modal Opções (spec 021): itens do Jogar; Sair da conta separado, antes do Voltar. */
 .options__logout {
   margin-top: var(--space-2);
+}
+
+/* Modal Conta (spec 026): e-mail atual em cima, itens do Jogar e formulários por cima. */
+.account__email {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  margin-top: calc(var(--space-2) * -1);
+}
+.account__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  max-width: 36ch;
+}
+.account .form {
+  width: 100%;
+  text-align: left;
+}
+.account .play-pick__item:disabled {
+  cursor: default;
+  box-shadow: inset 0 0 0 2px var(--color-line);
+}
+.account .play-pick__item:disabled b {
+  color: var(--color-success);
+}
+@media (max-height: 500px) {
+  .account__form .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: start;
+  }
+  .account__form .form > :not(.field) {
+    grid-column: 1 / -1;
+  }
+  /* Dicas só no campo em foco; erros sempre (como no login deitado). */
+  .account__form .field:not(:focus-within, .has-error) .field__msg,
+  .account__form .field__msg:empty {
+    display: none;
+  }
 }
 
 /* ---------- Escolha de personagem ---------- */

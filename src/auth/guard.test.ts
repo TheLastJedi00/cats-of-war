@@ -6,6 +6,7 @@ describe("homeFor", () => {
     expect(homeFor("verified")).toBe("/menu");
     expect(homeFor("unverified")).toBe("/verify");
     expect(homeFor("anon")).toBe("/login");
+    expect(homeFor("needs_username")).toBe("/username");
   });
 });
 
@@ -48,7 +49,22 @@ describe("authGuard", () => {
     expect(authGuard("/auth/callback", "verified")).toBeNull();
   });
 
+  it("conta sem username (1º acesso com Google): só a tela de escolher username", () => {
+    expect(authGuard("/username", "needs_username")).toBeNull();
+    for (const path of ["/menu", "/login", "/verify", "/friends", "/match"]) {
+      expect(authGuard(path, "needs_username")).toBe("/username");
+    }
+    expect(authGuard("/auth/callback", "needs_username")).toBeNull();
+  });
+
+  it("a tela de username só serve para quem ainda não tem um", () => {
+    expect(authGuard("/username", "verified")).toBe("/menu");
+    expect(authGuard("/username", "anon")).toBe("/login");
+    expect(authGuard("/username", "unverified")).toBe("/verify");
+  });
+
   it("rotas públicas de dev ficam liberadas em qualquer estado", () => {
     expect(authGuard("/ui", "anon")).toBeNull();
+    expect(authGuard("/og", "needs_username")).toBeNull();
   });
 });
