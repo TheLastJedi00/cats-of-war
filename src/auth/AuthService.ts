@@ -4,7 +4,10 @@
 export interface AuthUser {
   id: string;
   email: string;
+  /** Vazio enquanto a conta não escolheu o username (status `needs_username`). */
   username: string;
+  /** Nome da conta no provedor (ex.: Google), para sugerir o username. */
+  displayName?: string;
 }
 
 /** `needs_username`: conta verificada (ex.: Google no 1º acesso) ainda sem `users/{uid}` (spec 026). */

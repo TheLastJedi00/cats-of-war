@@ -16,6 +16,9 @@ import { authError } from "./errors";
 import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
 import { validateUsername } from "./validation";
 
+/** `users/{uid}` da conta: o username, ou null quando o documento não existe. */
+type Profile = { username: string } | null;
+
 export interface FirebaseAuthOptions {
   /** Para onde o link do e-mail de verificação volta depois de confirmar. */
   continueUrl: () => string;
@@ -34,12 +37,16 @@ const SESSION_MARK = "cow:session";
 /**
  * Adaptador Firebase Auth. O Firebase abre sessão mesmo sem o e-mail confirmado:
  * o app trata essa sessão como "unverified" até `emailVerified` virar true.
+ * Conta verificada sem `users/{uid}` (1º acesso com Google) é "needs_username" (spec 026).
  */
 export class FirebaseAuthService implements AuthService {
   readonly provider = "firebase";
   private listeners = new Set<() => void>();
   private lastRefresh = -Infinity;
   private signOutReason: SignOutReason | null = null;
+  /** Perfil por uid, para `status()`/`user()` seguirem síncronos. Sem entrada = ainda não lido. */
+  private profiles = new Map<string, Profile>();
+  private loading = new Map<string, Promise<void>>();
 
   constructor(
     private readonly auth: Auth,
@@ -52,20 +59,28 @@ export class FirebaseAuthService implements AuthService {
     // a sessão que chegar depois ainda reaplica as guardas.
     onAuthStateChanged(this.auth, (user) => this.onState(user));
     await this.auth.authStateReady();
+    await this.loadProfile(this.auth.currentUser);
   }
+
 
   user(): AuthUser | null {
     const u = this.auth.currentUser;
     if (!u) return null;
     const email = u.email ?? "";
+    const displayName = u.displayName ?? undefined;
+    const profile = this.profiles.get(u.uid);
+    if (profile) return { id: u.uid, email, username: profile.username, displayName };
+    if (profile === null && u.emailVerified) return { id: u.uid, email, username: "", displayName };
     const fallback = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 16) || "Gato";
-    return { id: u.uid, email, username: u.displayName || fallback };
+    return { id: u.uid, email, username: u.displayName || fallback, displayName };
   }
 
   status(): AuthStatus {
     const u = this.auth.currentUser;
     if (!u) return "anon";
-    return u.emailVerified ? "verified" : "unverified";
+    if (!u.emailVerified) return "unverified";
+    // Perfil ainda não lido (ou sem rede) conta como verified: não trava quem já jogava.
+    return this.profiles.get(u.uid) === null ? "needs_username" : "verified";
   }
 
   pendingEmail(): string | null {
@@ -116,6 +131,7 @@ export class FirebaseAuthService implements AuthService {
         throw e;
       }
       await updateProfile(user, { displayName: username });
+      this.profiles.set(user.uid, { username });
       await this.sendVerification(user);
       this.emit();
       return { ok: true };
@@ -128,7 +144,10 @@ export class FirebaseAuthService implements AuthService {
     try {
       const { user } = await signInWithEmailAndPassword(this.auth, email, password);
       this.signOutReason = null;
-      return user.emailVerified ? { ok: true } : authError({ code: "email_not_confirmed" });
+      if (!user.emailVerified) return authError({ code: "email_not_confirmed" });
+      await this.loadProfile(user);
+      this.emit();
+      return { ok: true };
     } catch (e) {
       return authError(e);
     }
@@ -138,6 +157,7 @@ export class FirebaseAuthService implements AuthService {
     this.signOutReason = null;
     this.unmark();
     await signOut(this.auth);
+    this.profiles.clear();
     this.emit();
   }
 
@@ -149,6 +169,7 @@ export class FirebaseAuthService implements AuthService {
   async completeProfile(_username: string): Promise<AuthResult> {
     return authError({});
   }
+
 
   providers(): AuthProviders {
     return { password: false, google: false };
@@ -192,6 +213,11 @@ export class FirebaseAuthService implements AuthService {
       } catch {
         /* sem rede: mantém o estado atual */
       }
+      // O perfil pode ter sido criado em outra aba: lê de novo.
+      if (user.emailVerified) {
+        this.profiles.delete(user.uid);
+        await this.loadProfile(user);
+      }
     }
     this.emit();
     return this.status();
@@ -210,6 +236,7 @@ export class FirebaseAuthService implements AuthService {
         this.signOutReason = "expired";
         this.unmark();
         await signOut(this.auth).catch(() => {});
+        this.profiles.clear();
         this.emit();
       } else {
         // Rede ou outro erro: mantém a sessão; a próxima volta ao app tenta de novo.
@@ -228,6 +255,25 @@ export class FirebaseAuthService implements AuthService {
     return () => this.listeners.delete(cb);
   }
 
+  /** Lê `users/{uid}` uma vez por conta verificada (chamadas simultâneas compartilham a leitura). */
+  private loadProfile(user: User | null): Promise<void> {
+    if (!user?.emailVerified || this.profiles.has(user.uid)) return Promise.resolve();
+    const uid = user.uid;
+    let pending = this.loading.get(uid);
+    if (!pending) {
+      pending = getDoc(doc(this.firestore, "users", uid))
+        .then((snap) => {
+          this.profiles.set(uid, snap.exists() ? { username: String(snap.get("username")) } : null);
+        })
+        .catch(() => {
+          /* sem rede: fica sem entrada (verified) e tenta de novo na próxima vez */
+        })
+        .finally(() => this.loading.delete(uid));
+      this.loading.set(uid, pending);
+    }
+    return pending;
+  }
+
   private sendVerification(user: User): Promise<void> {
     return sendEmailVerification(user, { url: this.options.continueUrl() });
   }
@@ -239,11 +285,17 @@ export class FirebaseAuthService implements AuthService {
   private onState(user: User | null): void {
     const marker = this.options.marker;
     if (user) marker?.setItem(SESSION_MARK, "1");
-    else if (marker?.getItem(SESSION_MARK)) {
-      this.unmark();
-      this.signOutReason = "expired";
+    else {
+      this.profiles.clear();
+      if (marker?.getItem(SESSION_MARK)) {
+        this.unmark();
+        this.signOutReason = "expired";
+      }
     }
-    this.emit();
+    // Conta verificada ainda sem perfil lido: só avisa depois de ler, para as guardas
+    // não abrirem o menu antes de saber se falta o username.
+    if (user?.emailVerified && !this.profiles.has(user.uid)) void this.loadProfile(user).then(() => this.emit());
+    else this.emit();
   }
 
   private unmark(): void {
