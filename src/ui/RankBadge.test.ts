@@ -26,3 +26,15 @@ describe("RankBadge (spec 024)", () => {
     expect(up.querySelector(".rank-bar__levelup")).not.toBeNull();
   });
 });
+
+describe("PixelIcon (spec 025)", () => {
+  it("desenha a barata e o zzz do perfil do jogador", async () => {
+    const { PixelIcon } = await import("./RankBadge");
+    for (const id of ["roach", "faint"] as const) {
+      const el = PixelIcon(id, 32, id);
+      expect(el.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 12 12");
+      expect(el.querySelectorAll("rect").length).toBeGreaterThan(4);
+      expect(el.getAttribute("title")).toBe(id);
+    }
+  });
+});
