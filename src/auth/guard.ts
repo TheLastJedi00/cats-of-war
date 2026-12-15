@@ -10,6 +10,8 @@ export function homeFor(status: AuthStatus): string {
       return "/menu";
     case "unverified":
       return "/verify";
+    case "needs_username":
+      return "/username";
     case "anon":
       return "/login";
   }
@@ -21,7 +23,9 @@ export function authGuard(path: string, status: AuthStatus): string | null {
 
   switch (status) {
     case "verified":
-      return path === "/login" || path === "/verify" ? homeFor(status) : null;
+      return path === "/login" || path === "/verify" || path === "/username" ? homeFor(status) : null;
+    case "needs_username":
+      return path === "/username" ? null : homeFor(status);
     case "unverified":
       return path === "/verify" || path === "/login" ? null : homeFor(status);
     case "anon":

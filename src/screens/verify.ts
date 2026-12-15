@@ -1,4 +1,5 @@
 import { auth } from "../auth";
+import { homeFor } from "../auth/guard";
 import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -60,7 +61,8 @@ export const verifyScreen: Screen = (root) => {
   // Confirmou o e-mail (nesta ou em outra aba/aparelho): busca o estado da conta de novo.
   async function checkConfirmed(showPending: boolean): Promise<void> {
     const status = await service.reload();
-    if (status === "verified") return navigate("/menu");
+    // Confirmada: menu, ou a escolha de username se a conta ainda não tem um (spec 026).
+    if (status === "verified" || status === "needs_username") return navigate(homeFor(status));
     if (showPending) {
       msg.replaceChildren(Alert("info", "Ainda não recebemos a confirmação. Abra o link do e-mail e tente de novo."));
     }

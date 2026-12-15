@@ -1,4 +1,5 @@
 import { auth } from "../auth";
+import { homeFor } from "../auth/guard";
 import { navigate, type Screen } from "../router";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
@@ -12,7 +13,10 @@ export const callbackScreen: Screen = async (root) => {
   let timer = 0;
 
   // O Firebase confirma o e-mail na página dele e volta para cá: atualiza o estado da conta.
-  if ((await service.reload()) === "verified") {
+  const status = await service.reload();
+  // Confirmada mas ainda sem username (spec 026): escolhe antes de jogar.
+  if (status === "needs_username") return navigate(homeFor(status));
+  if (status === "verified") {
     root.append(
       AuthLayout(
         Panel(

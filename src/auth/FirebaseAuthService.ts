@@ -11,7 +11,7 @@ import {
   type User,
 } from "firebase/auth";
 import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
-import type { AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
+import type { AuthProviders, AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
 import { authError } from "./errors";
 import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
 import { validateUsername } from "./validation";
@@ -139,6 +139,35 @@ export class FirebaseAuthService implements AuthService {
     this.unmark();
     await signOut(this.auth);
     this.emit();
+  }
+
+  // Spec 026: implementados nas fases do Google e da Conta.
+  async signInWithGoogle(): Promise<AuthResult> {
+    return authError({});
+  }
+
+  async completeProfile(_username: string): Promise<AuthResult> {
+    return authError({});
+  }
+
+  providers(): AuthProviders {
+    return { password: false, google: false };
+  }
+
+  async changePassword(_current: string, _next: string): Promise<AuthResult> {
+    return authError({});
+  }
+
+  async createPassword(_next: string): Promise<AuthResult> {
+    return authError({});
+  }
+
+  async changeEmail(_newEmail: string, _currentPassword?: string): Promise<AuthResult> {
+    return authError({});
+  }
+
+  async linkGoogle(): Promise<AuthResult> {
+    return authError({});
   }
 
   async resendConfirmation(_email?: string): Promise<AuthResult> {

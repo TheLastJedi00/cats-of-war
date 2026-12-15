@@ -19,6 +19,25 @@ describe("authError", () => {
     expect(authError({ code: "username_invalid" }).code).toBe("username_invalid");
   });
 
+  it("traduz os erros do Google e da conta (spec 026)", () => {
+    expect(authError({ code: "auth/popup-closed-by-user" })).toMatchObject({
+      code: "popup_closed",
+      message: "Login com Google cancelado.",
+    });
+    expect(authError({ code: "auth/cancelled-popup-request" }).code).toBe("popup_closed");
+    expect(authError({ code: "auth/popup-blocked" }).message).toMatch(/bloqueou a janela do Google/);
+    expect(authError({ code: "auth/account-exists-with-different-credential" })).toMatchObject({
+      code: "account_exists_different_credential",
+      message: "Já existe uma conta com esse e-mail usando outro método. Entre com e-mail e senha.",
+    });
+    expect(authError({ code: "auth/credential-already-in-use" })).toMatchObject({
+      code: "credential_already_in_use",
+      message: "Essa conta Google já está ligada a outro jogador.",
+    });
+    expect(authError({ code: "auth/requires-recent-login" }).code).toBe("requires_recent_login");
+    expect(authError({ code: "wrong_password" })).toMatchObject({ code: "wrong_password", message: "Senha atual incorreta." });
+  });
+
   it("reconhece erro de rede", () => {
     expect(authError({ message: "Failed to fetch" }).code).toBe("network");
   });
