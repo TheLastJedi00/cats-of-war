@@ -41,6 +41,12 @@ async function canSignIn(email: string, password: string): Promise<boolean> {
   );
 }
 
+/** Link de troca de e-mail: o emulador guarda no e-mail antigo, com o novo em `newEmail`. */
+async function changeEmailCode(newEmail: string) {
+  const codes = (await oobCodes()) as (Awaited<ReturnType<typeof oobCodes>>[number] & { newEmail?: string })[];
+  return codes.find((c) => c.requestType === "VERIFY_AND_CHANGE_EMAIL" && c.newEmail === newEmail);
+}
+
 afterEach(async () => {
   await Promise.all(clients.map((c) => c.close()));
   clients = [];
@@ -95,7 +101,7 @@ describe("Opções → Conta (spec 026)", () => {
 
     expect(await service.changeEmail(next, password)).toEqual({ ok: true });
     expect(service.user()?.email).toBe(email);
-    const code = (await oobCodes(next)).find((c) => c.requestType === "VERIFY_AND_CHANGE_EMAIL");
+    const code = await changeEmailCode(next);
     expect(code).toBeTruthy();
 
     await applyActionCode(emulatorClient().auth, code!.oobCode);
@@ -117,7 +123,7 @@ describe("Opções → Conta (spec 026)", () => {
     const { service } = await googleAccount("mailgoogle");
     const next = uniqueEmail("novo-google");
     expect(await service.changeEmail(next)).toEqual({ ok: true });
-    expect((await oobCodes(next)).some((c) => c.requestType === "VERIFY_AND_CHANGE_EMAIL")).toBe(true);
+    expect(await changeEmailCode(next)).toBeTruthy();
   });
 
   it("sincronizar com o Google mantém o mesmo uid", async () => {

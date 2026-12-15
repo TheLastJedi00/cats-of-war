@@ -1,16 +1,20 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
   GoogleAuthProvider,
   linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
   reload,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
   updateProfile,
+  verifyBeforeUpdateEmail,
   type Auth,
   type User,
   type UserCredential,
@@ -19,7 +23,7 @@ import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "fi
 import type { AuthProviders, AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
 import { authError } from "./errors";
 import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
-import { validateUsername } from "./validation";
+import { validateEmail, validatePassword, validateUsername } from "./validation";
 
 /**
  * Janelas do Google (spec 026). Popup por padrão; os testes de emulador trocam por
@@ -221,26 +225,66 @@ export class FirebaseAuthService implements AuthService {
     }
   }
 
-  // Spec 026: implementados na fase da Conta.
-
   providers(): AuthProviders {
-    return { password: false, google: false };
+    const ids = this.auth.currentUser?.providerData.map((p) => p.providerId) ?? [];
+    return { password: ids.includes("password"), google: ids.includes("google.com") };
   }
 
-  async changePassword(_current: string, _next: string): Promise<AuthResult> {
-    return authError({});
+  async changePassword(current: string, next: string): Promise<AuthResult> {
+    const user = this.auth.currentUser;
+    if (!user) return authError({});
+    if (validatePassword(next, true)) return authError({ code: "auth/weak-password" });
+    try {
+      await this.reauthenticate(user, current);
+      await updatePassword(user, next);
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return authError(e);
+    }
   }
 
-  async createPassword(_next: string): Promise<AuthResult> {
-    return authError({});
+  async createPassword(next: string): Promise<AuthResult> {
+    const user = this.auth.currentUser;
+    if (!user?.email) return authError({});
+    if (validatePassword(next, true)) return authError({ code: "auth/weak-password" });
+    try {
+      await this.reauthenticate(user);
+      // Em conta só com Google, definir a senha adiciona o provedor e-mail/senha ao mesmo uid.
+      await updatePassword(user, next);
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return authError(e);
+    }
   }
 
-  async changeEmail(_newEmail: string, _currentPassword?: string): Promise<AuthResult> {
-    return authError({});
+  async changeEmail(newEmail: string, currentPassword?: string): Promise<AuthResult> {
+    const user = this.auth.currentUser;
+    if (!user) return authError({});
+    if (validateEmail(newEmail)) return authError({ code: "auth/invalid-email" });
+    try {
+      await this.reauthenticate(user, currentPassword);
+      // Só troca quando o jogador abrir o link no e-mail novo; aí o Firebase encerra as sessões.
+      const url = this.options.continueUrl();
+      await verifyBeforeUpdateEmail(user, newEmail, url ? { url } : null);
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return authError(e);
+    }
   }
 
   async linkGoogle(): Promise<AuthResult> {
-    return authError({});
+    const user = this.auth.currentUser;
+    if (!user) return authError({});
+    try {
+      await this.google.link(user);
+    } catch (e) {
+      if ((e as { code?: string }).code !== "auth/provider-already-linked") return authError(e);
+    }
+    this.emit();
+    return { ok: true };
   }
 
   async resendConfirmation(_email?: string): Promise<AuthResult> {
@@ -305,6 +349,26 @@ export class FirebaseAuthService implements AuthService {
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  }
+
+  /**
+   * O Firebase exige login recente para mexer em senha e e-mail: com `password`, confirma
+   * pela senha atual (senha errada vira `wrong_password`); sem ela, pela janela do Google.
+   */
+  private async reauthenticate(user: User, password?: string): Promise<void> {
+    if (password === undefined) {
+      await this.google.reauthenticate(user);
+      return;
+    }
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? "", password));
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential" || code === "auth/invalid-login-credentials") {
+        throw { code: "wrong_password" };
+      }
+      throw e;
+    }
   }
 
   /** Lê `users/{uid}` uma vez por conta verificada (chamadas simultâneas compartilham a leitura). */
