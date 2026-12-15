@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makePlan } from "../../src/match/night";
-import type { ScoreJSON } from "../../src/match/score";
+import { emptyCatStats, type ScoreJSON } from "../../src/match/score";
 import type { RoachSnap, SimAction, Bite } from "../../src/match/sim";
 import type { NetMess, NetSfx } from "../../src/net/MatchChannel";
 import { RtdbMatchChannel } from "../../src/net/RtdbMatchChannel";
@@ -92,7 +92,7 @@ describe("RtdbMatchChannel", () => {
     expect(await gone).toEqual(["h0-porta-0", null]);
     expect(await b.loadRoaches()).toEqual({ t: 11.4, roaches: {} });
 
-    await a.sendScore({ killed: 1, byCat: { chico: { killed: 1, damage: 60, faints: 0, chineladas: 0 }, nezuko: { killed: 0, damage: 0, faints: 0, chineladas: 0 }, neskau: { killed: 0, damage: 0, faints: 0, chineladas: 0 } } });
+    await a.sendScore({ killed: 1, byCat: { chico: { ...emptyCatStats(), killed: 1, damage: 60 }, nezuko: emptyCatStats(), neskau: emptyCatStats() } });
     expect((await next<ScoreJSON | null>((cb) => b.onScore(cb), (s) => s !== null))?.killed).toBe(1);
   });
 
