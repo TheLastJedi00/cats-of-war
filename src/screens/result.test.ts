@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadLocalRankPoints } from "../match/ranks";
 import { Scoreboard } from "../match/score";
+import { emptyStats, type MatchStatsDelta, type PlayerStatsService } from "../stats/PlayerStatsService";
 import { ResultView } from "./result";
 
 describe("ResultView (spec 024)", () => {
@@ -64,6 +65,74 @@ describe("ResultView (spec 024)", () => {
     expect(view.el.textContent).toContain("+275");
     expect(loadLocalRankPoints("solo")).toBe(275);
     expect(loadLocalRankPoints("multi")).toBe(0);
+    view.destroy();
+  });
+});
+
+describe("ResultView grava as estatísticas (spec 025)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const fake = (current = emptyStats(), fail = false) => {
+    const recordMatch = vi.fn(async (_d: MatchStatsDelta) => {
+      if (fail) throw new Error("offline");
+      return current;
+    });
+    const svc: PlayerStatsService = { current: () => current, watch: () => () => {}, recordMatch };
+    return { svc, recordMatch };
+  };
+
+  function multiNight() {
+    const s = new Scoreboard();
+    for (let i = 0; i < 95; i++) s.kill("chico");
+    s.kill("nezuko", true);
+    s.faint("nezuko");
+    return s.toJSON();
+  }
+
+  it("Multi: soma pontos, abates e Gato Alfa, uma vez só", () => {
+    const { svc, recordMatch } = fake({ ...emptyStats(), multiPoints: 700 });
+    const view = ResultView(
+      { score: multiNight(), players: { chico: "Gato_Um", nezuko: "Gato_Dois" }, messPct: 10, solo: false, myCat: "chico", seed: 42 },
+      vi.fn(),
+      svc,
+    );
+    expect(recordMatch).toHaveBeenCalledTimes(1);
+    const d = recordMatch.mock.calls[0][0];
+    expect(d).toMatchObject({ queue: "multi", kills: 95, faints: 0 });
+    expect(d.points).toBeGreaterThan(0);
+    expect(d.medals.alpha).toBe(1);
+    // A barra parte dos pontos do serviço (700), não do localStorage.
+    expect(view.el.querySelector(".rank-bar__range")?.textContent).toBe(`${(700 + d.points).toLocaleString("pt-BR")} / 1.600`);
+    view.destroy();
+  });
+
+  it("quem não ficou em 1º não ganha Gato Alfa", () => {
+    const { svc, recordMatch } = fake();
+    ResultView(
+      { score: multiNight(), players: { chico: "Gato_Um", nezuko: "Gato_Dois" }, messPct: 10, solo: false, myCat: "nezuko", seed: 42 },
+      vi.fn(),
+      svc,
+    ).destroy();
+    expect(recordMatch.mock.calls[0][0]).toMatchObject({ kills: 1, faints: 1 });
+    expect(recordMatch.mock.calls[0][0].medals.alpha).toBeUndefined();
+  });
+
+  it("Solo: soma na fila Solo e não dá medalhas", () => {
+    const { svc, recordMatch } = fake();
+    const s = new Scoreboard();
+    for (let i = 0; i < 40; i++) s.kill("nezuko");
+    ResultView({ score: s.toJSON(), players: { nezuko: "Gato_Dois" }, messPct: 0, solo: true, myCat: "nezuko" }, vi.fn(), svc).destroy();
+    expect(recordMatch.mock.calls[0][0]).toMatchObject({ queue: "solo", kills: 40, faints: 0, medals: {} });
+  });
+
+  it("falha ao gravar não quebra a tela", async () => {
+    const { svc, recordMatch } = fake(emptyStats(), true);
+    const view = ResultView({ score: multiNight(), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico" }, vi.fn(), svc);
+    await Promise.resolve();
+    expect(recordMatch).toHaveBeenCalledTimes(1);
+    expect(view.el.textContent).toContain("SOLO");
     view.destroy();
   });
 });
