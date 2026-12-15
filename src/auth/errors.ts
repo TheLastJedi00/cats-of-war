@@ -20,7 +20,7 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   unknown: "Algo deu errado ao falar com o servidor. Tente de novo.",
 };
 
-/** Códigos do Firebase Auth (e email_not_confirmed, usado pelo próprio adaptador). */
+/** Códigos do Firebase Auth (e os usados pelo próprio adaptador: email_not_confirmed, username_*, wrong_password). */
 const BY_PROVIDER_CODE: Record<string, AuthErrorCode> = {
   "auth/invalid-credential": "invalid_credentials",
   "auth/invalid-login-credentials": "invalid_credentials",
@@ -31,9 +31,17 @@ const BY_PROVIDER_CODE: Record<string, AuthErrorCode> = {
   "auth/weak-password": "weak_password",
   "auth/too-many-requests": "rate_limited",
   "auth/network-request-failed": "network",
+  "auth/popup-closed-by-user": "popup_closed",
+  "auth/cancelled-popup-request": "popup_closed",
+  "auth/popup-blocked": "popup_blocked",
+  "auth/account-exists-with-different-credential": "account_exists_different_credential",
+  "auth/credential-already-in-use": "credential_already_in_use",
+  "auth/requires-recent-login": "requires_recent_login",
   email_not_confirmed: "email_not_confirmed",
   username_taken: "username_taken",
   username_invalid: "username_invalid",
+  // Senha errada na reautenticação (o adaptador troca o código; no login é invalid_credentials).
+  wrong_password: "wrong_password",
 };
 
 export function authMessage(code: AuthErrorCode): string {
