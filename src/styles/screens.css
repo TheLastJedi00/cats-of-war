@@ -470,6 +470,8 @@
   .account__form .form > :not(.field) {
     grid-column: 1 / -1;
   }
+  /* Dicas só no campo em foco; erros sempre (como no login deitado). */
+  .account__form .field:not(:focus-within, .has-error) .field__msg,
   .account__form .field__msg:empty {
     display: none;
   }
