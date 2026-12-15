@@ -13,6 +13,9 @@ async function loggedIn(name: string): Promise<FirebaseAuthService> {
   client = await verifiedClient(name);
   const service = new FirebaseAuthService(client.auth, client.firestore, { continueUrl: () => "", now: () => now });
   await service.init();
+  // Conta com perfil (users/{uid}); sem ele o status seria needs_username (spec 026).
+  await service.reserveUsername(client.uid, `${name}_${Date.now().toString(36).slice(-5)}`.slice(0, 16));
+  await service.reload();
   expect(service.status()).toBe("verified");
   return service;
 }
