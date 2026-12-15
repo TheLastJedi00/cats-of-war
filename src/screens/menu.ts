@@ -3,11 +3,14 @@ import { auth } from "../auth";
 import { selectedCharacter } from "../game/selection";
 import { navigate, type Screen } from "../router";
 import { clearPresence, friends } from "../social";
+import { playerStats } from "../stats";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "../ui/fullscreen";
 import { OptionsMenu } from "../ui/OptionsMenu";
 import { Overlay } from "../ui/Overlay";
+import { openPlayerProfile } from "../ui/PlayerProfileModal";
+import { ProfileButton } from "../ui/ProfileButton";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 import { playToggleSound } from "../ui/uiSound";
 import { Logo } from "./layout";
@@ -22,6 +25,7 @@ interface Item {
 export const menuScreen: Screen = (root) => {
   const service = auth!;
   const name = service.user()?.username ?? "gato";
+  const uid = service.user()?.id ?? "local";
   const cat = selectedCharacter();
 
   const items: Item[] = [
@@ -133,6 +137,14 @@ export const menuScreen: Screen = (root) => {
     buttons[FRIENDS].setAttribute("aria-label", n ? `Amigos, ${n} pendente${n > 1 ? "s" : ""}` : "Amigos");
   }) : () => {};
 
+  // Spec 025: o "Olá, nome." virou o botão de perfil (patente em destaque + barra). Fica fora
+  // da lista, então as setas ↑/↓ continuam só nos itens do menu.
+  const profile = ProfileButton(name, playerStats.current(), () => {
+    const modal = openPlayerProfile({ uid, username: name }, playerStats);
+    cleanups.push(() => modal.close());
+  });
+  const offStats = playerStats.watch(uid, (s) => s && profile.update(s));
+
   const sprite = SpriteAnimator(cat.id, "sit", 5);
 
   root.append(
@@ -143,7 +155,7 @@ export const menuScreen: Screen = (root) => {
         "div",
         { class: "menu__col" },
         Logo(),
-        h("p", { class: "menu__hello" }, `Olá, ${name}.`),
+        profile,
         list,
         hint,
       ),
@@ -154,6 +166,7 @@ export const menuScreen: Screen = (root) => {
   queueMicrotask(() => buttons[0].focus());
   return () => {
     offCount();
+    offStats();
     cleanups.forEach((c) => c());
     document.removeEventListener("fullscreenchange", syncFull);
     sprite.destroy();
