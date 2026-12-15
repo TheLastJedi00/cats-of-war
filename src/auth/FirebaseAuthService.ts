@@ -1,4 +1,5 @@
 import {
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   deleteUser,
   EmailAuthProvider,
@@ -42,10 +43,12 @@ function googleProvider(): GoogleAuthProvider {
   return provider;
 }
 
+// O resolver vai na chamada (não no initializeAuth) para o Firebase só carregar a parte
+// de popup no clique; os testes em jsdom importam este módulo sem ela.
 const POPUP_GOOGLE: GoogleAuthFlows = {
-  signIn: (auth) => signInWithPopup(auth, googleProvider()),
-  reauthenticate: (user) => reauthenticateWithPopup(user, googleProvider()),
-  link: (user) => linkWithPopup(user, googleProvider()),
+  signIn: (auth) => signInWithPopup(auth, googleProvider(), browserPopupRedirectResolver),
+  reauthenticate: (user) => reauthenticateWithPopup(user, googleProvider(), browserPopupRedirectResolver),
+  link: (user) => linkWithPopup(user, googleProvider(), browserPopupRedirectResolver),
 };
 
 /** `users/{uid}` da conta: o username, ou null quando o documento não existe. */
