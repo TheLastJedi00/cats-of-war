@@ -17,3 +17,25 @@ export function validateUsername(v: string): string | null {
   if (!USERNAME_RE.test(v)) return "Use só letras, números e _, sem espaços.";
   return null;
 }
+
+/** Nome livre → username válido, ou "" se sobrar menos de 3 caracteres. */
+function sanitizeUsername(raw: string): string {
+  const v = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s\-.+@]+/g, "_")
+    .replace(/[^a-zA-Z0-9_]/g, "")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, 16)
+    .replace(/_$/, "");
+  return v.length >= 3 ? v : "";
+}
+
+/**
+ * Sugestão de username para o 1º acesso com Google (spec 026): do nome da conta,
+ * senão do começo do e-mail; "" quando nenhum rende 3 caracteres.
+ */
+export function suggestUsername(displayName: string | null | undefined, email: string | null | undefined): string {
+  return sanitizeUsername(displayName ?? "") || sanitizeUsername((email ?? "").split("@")[0]);
+}
