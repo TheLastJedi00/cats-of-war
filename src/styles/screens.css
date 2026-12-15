@@ -2354,3 +2354,137 @@ body:has(#app[data-route="training"]) {
 .room__invite {
   padding-inline: var(--space-3);
 }
+
+/* ---------- Spec 024: HUD de rivalidade (Destaque, Guizo e Caprichos) ---------- */
+.night__highlights {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  width: 230px;
+  padding: var(--space-2) var(--space-3);
+  z-index: 6;
+  pointer-events: none;
+}
+.night__highlights[hidden] { display: none; }
+.night__hl-list {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.night__hl-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  padding: 2px 4px;
+}
+.night__hl-row.is-me {
+  background: rgba(255, 209, 102, 0.12);
+}
+.night__hl-pos {
+  font-family: var(--font-display);
+  font-size: 9px;
+  color: var(--color-gold);
+}
+.night__hl-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.night__hl-name small {
+  color: var(--color-muted);
+}
+.night__hl-pts {
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--color-gold);
+}
+.night__bell-dot {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--color-gold);
+  text-shadow: 0 0 6px rgba(255, 209, 102, 0.8);
+}
+
+.night__whim {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  padding: var(--space-2) var(--space-3);
+  background: rgba(20, 18, 33, 0.94);
+  border: 2px solid var(--color-gold);
+  box-shadow: 0 4px 0 var(--color-deep);
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  z-index: 8;
+  pointer-events: none;
+}
+.night__whim[hidden] { display: none; }
+.night__whim.is-warn {
+  border-color: var(--color-primary);
+  animation: whim-blink 0.6s steps(2) infinite;
+}
+@keyframes whim-blink {
+  50% { border-color: var(--color-gold); }
+}
+.night__whim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.night__whim-title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-gold);
+}
+.night__whim-secs {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-ink);
+}
+.night__whim-rule {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+.night__whim-scores {
+  font-size: var(--text-sm);
+  color: var(--color-gold);
+}
+.night__whim-bar {
+  height: 6px;
+  background: var(--color-deep);
+  overflow: hidden;
+}
+.night__whim-fill {
+  height: 100%;
+  background: var(--color-gold);
+  transition: width 0.15s linear;
+}
+
+.night__bell-toast {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: rgba(20, 18, 33, 0.92);
+  border: 2px solid var(--color-gold);
+  color: var(--color-gold);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  z-index: 9;
+  pointer-events: none;
+}
+.night__bell-toast[hidden] { display: none; }
+
+@media (max-width: 900px), (max-height: 520px) {
+  .night__highlights { display: none !important; }
+  .night__whim { top: calc(var(--edge-t) + 46px); }
+}

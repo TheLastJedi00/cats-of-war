@@ -25,7 +25,7 @@ Uma branch `feat/024-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 3. Cena da partida e HUD de rivalidade — `feat/024-hud-rivalidade`
 
 - [x] 3.1 `src/game/MatchScene.ts` (e `PlayerCat`/`RemoteCat`): desenhar o Guizo na mesa/chão e sobre o portador (balançando, anel tracejado `+40 px`, texto `"imune X s"`), aplicar cap `145 px/s` e bloqueio de esconder/camuflar, disparar `tag` no tapa de gato e exibir textos flutuantes (`CHINELADA! +25`, `ESQUIVA! +5`, `+3/s`)
-- [ ] 3.2 `src/screens/matchHud.ts`: painel **"Destaque da noite"** no canto superior direito (oculto no celular), **toast curto** de troca de dono do Guizo e **faixa do Capricho** abaixo do placar (aviso de `3 s` piscando + barra de `20 s` com placar parcial ou portador no *Guizo Quente*)
+- [x] 3.2 `src/screens/matchHud.ts`: painel **"Destaque da noite"** no canto superior direito (oculto no celular), **toast curto** de troca de dono do Guizo e **faixa do Capricho** abaixo do placar (aviso de `3 s` piscando + barra de `20 s` com placar parcial ou portador no *Guizo Quente*)
 
 ## 4. Tela de resultado e Patentes — `feat/024-tela-resultado`
 
