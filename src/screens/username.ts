@@ -39,7 +39,8 @@ export const usernameScreen: Screen = (root) => {
       navigate("/login");
     },
   });
-  const form = h("form", { class: "form", novalidate: true }, field.el, msg, submit, other);
+  // Um campo só: no celular deitado não divide em duas colunas como o login.
+  const form = h("form", { class: "form form--single", novalidate: true }, field.el, msg, submit, other);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

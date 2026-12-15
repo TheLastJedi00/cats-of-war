@@ -153,6 +153,9 @@
   .auth .form > :not(.field) {
     grid-column: 1 / -1;
   }
+  .auth .form--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .auth .field {
     gap: var(--space-1);
   }
