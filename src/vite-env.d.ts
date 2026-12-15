@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_PER_TAB?: string;
   /** Endereço público do jogo, para o preview do link (spec 012). */
   readonly VITE_SITE_URL?: string;
+  /** URL da API serverless na Vercel (spec 023). */
+  readonly VITE_API_URL?: string;
 }
 
 interface ImportMeta {
