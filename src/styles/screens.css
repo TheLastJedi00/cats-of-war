@@ -438,6 +438,42 @@
   margin-top: var(--space-2);
 }
 
+/* Modal Conta (spec 026): e-mail atual em cima, itens do Jogar e formulários por cima. */
+.account__email {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  margin-top: calc(var(--space-2) * -1);
+}
+.account__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  max-width: 36ch;
+}
+.account .form {
+  width: 100%;
+}
+.account .play-pick__item:disabled {
+  cursor: default;
+  box-shadow: inset 0 0 0 2px var(--color-line);
+}
+.account .play-pick__item:disabled b {
+  color: var(--color-success);
+}
+@media (max-height: 500px) {
+  .account__form .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: start;
+  }
+  .account__form .form > :not(.field) {
+    grid-column: 1 / -1;
+  }
+  .account__form .field__msg:empty {
+    display: none;
+  }
+}
+
 /* ---------- Escolha de personagem ---------- */
 .play {
   min-height: 100vh;

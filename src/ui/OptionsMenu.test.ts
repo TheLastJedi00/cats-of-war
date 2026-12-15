@@ -23,14 +23,26 @@ function fakeInstall(state: InstallState) {
   };
 }
 
-function setup(state: InstallState = "prompt") {
+function fakeAccount() {
+  return {
+    user: () => ({ id: "u1", email: "gato@cats.test", username: "Gato" }),
+    providers: () => ({ password: true, google: false }),
+    onChange: vi.fn(() => () => {}),
+    changePassword: vi.fn(),
+    createPassword: vi.fn(),
+    changeEmail: vi.fn(),
+    linkGoogle: vi.fn(),
+  };
+}
+
+function setup(state: InstallState = "prompt", account: ReturnType<typeof fakeAccount> | null = null) {
   const opener = document.createElement("button");
   document.body.append(opener);
   opener.focus();
   const install = fakeInstall(state);
   const onSignOut = vi.fn();
   const onClose = vi.fn();
-  const menu = OptionsMenu({ install, onSignOut, onClose });
+  const menu = OptionsMenu({ install, onSignOut, onClose, account });
   return { menu, install, onSignOut, onClose, opener };
 }
 
@@ -53,6 +65,32 @@ describe("OptionsMenu (spec 021)", () => {
     expect(panel()!.getAttribute("aria-label")).toBe("Opções");
     expect(panel()!.querySelector("h2")!.textContent).toBe("Opções");
     expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Sair da conta", "Voltar"]);
+  });
+
+  it("com conta logada, Conta aparece antes de Sair da conta (spec 026)", () => {
+    setup("prompt", fakeAccount());
+    expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Conta", "Sair da conta", "Voltar"]);
+    expect(byTitle("Conta").textContent).toContain("Senha, e-mail e Google.");
+  });
+
+  it("Conta abre o modal Conta por cima; Voltar dele volta para as Opções", () => {
+    setup("prompt", fakeAccount());
+    const item = byTitle("Conta");
+    item.focus();
+    item.click();
+    const account = document.querySelector<HTMLElement>(".overlay__panel[aria-label='Conta']")!;
+    expect(account.textContent).toContain("Alterar senha");
+    [...account.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Voltar")!.click();
+    expect(document.querySelector(".overlay__panel[aria-label='Conta']")).toBeNull();
+    expect(panel()).not.toBeNull();
+    expect(document.activeElement).toBe(item);
+  });
+
+  it("fechar as Opções por fora fecha a Conta junto", () => {
+    const { menu } = setup("prompt", fakeAccount());
+    byTitle("Conta").click();
+    menu.close();
+    expect(document.querySelectorAll(".overlay")).toHaveLength(0);
   });
 
   it("cada item tem uma dica", () => {

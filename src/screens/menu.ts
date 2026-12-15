@@ -83,6 +83,7 @@ export const menuScreen: Screen = (root) => {
   function openOptions(): void {
     const options = OptionsMenu({
       install,
+      account: service,
       onSignOut: async () => {
         await clearPresence();
         await service.signOut();
