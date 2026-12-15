@@ -11,6 +11,12 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   rate_limited: "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.",
   network: "Sem conexão com o servidor. Verifique sua internet e tente de novo.",
   not_configured: "Login indisponível: o Firebase não está configurado neste ambiente.",
+  popup_closed: "Login com Google cancelado.",
+  popup_blocked: "O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente de novo.",
+  account_exists_different_credential: "Já existe uma conta com esse e-mail usando outro método. Entre com e-mail e senha.",
+  credential_already_in_use: "Essa conta Google já está ligada a outro jogador.",
+  requires_recent_login: "Por segurança, confirme sua identidade de novo.",
+  wrong_password: "Senha atual incorreta.",
   unknown: "Algo deu errado ao falar com o servidor. Tente de novo.",
 };
 
