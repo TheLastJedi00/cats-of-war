@@ -1,20 +1,48 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  GoogleAuthProvider,
+  linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   reload,
   sendEmailVerification,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type Auth,
   type User,
+  type UserCredential,
 } from "firebase/auth";
 import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
 import type { AuthProviders, AuthResult, AuthService, AuthStatus, AuthUser, SignOutReason } from "./AuthService";
 import { authError } from "./errors";
 import { isSessionError, REFRESH_INTERVAL_MS } from "./session";
 import { validateUsername } from "./validation";
+
+/**
+ * Janelas do Google (spec 026). Popup por padrão; os testes de emulador trocam por
+ * credencial direta, já que popup não roda no Node.
+ */
+export interface GoogleAuthFlows {
+  signIn(auth: Auth): Promise<UserCredential>;
+  reauthenticate(user: User): Promise<unknown>;
+  link(user: User): Promise<unknown>;
+}
+
+function googleProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  // Sempre deixa escolher a conta (ex.: depois de "Sair e usar outra conta").
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
+
+const POPUP_GOOGLE: GoogleAuthFlows = {
+  signIn: (auth) => signInWithPopup(auth, googleProvider()),
+  reauthenticate: (user) => reauthenticateWithPopup(user, googleProvider()),
+  link: (user) => linkWithPopup(user, googleProvider()),
+};
 
 /** `users/{uid}` da conta: o username, ou null quando o documento não existe. */
 type Profile = { username: string } | null;
@@ -29,6 +57,8 @@ export interface FirebaseAuthOptions {
    * (localStorage; sessionStorage no dev com sessão por aba). Sem ela, não há aviso de expirada.
    */
   marker?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  /** Janelas do Google (testes); padrão: popup. */
+  google?: GoogleAuthFlows;
 }
 
 /** Marca de que havia sessão: se ela sumir sem o jogador Sair, a sessão expirou. */
@@ -62,6 +92,9 @@ export class FirebaseAuthService implements AuthService {
     await this.loadProfile(this.auth.currentUser);
   }
 
+  private get google(): GoogleAuthFlows {
+    return this.options.google ?? POPUP_GOOGLE;
+  }
 
   user(): AuthUser | null {
     const u = this.auth.currentUser;
@@ -161,15 +194,34 @@ export class FirebaseAuthService implements AuthService {
     this.emit();
   }
 
-  // Spec 026: implementados nas fases do Google e da Conta.
   async signInWithGoogle(): Promise<AuthResult> {
-    return authError({});
+    try {
+      const { user } = await this.google.signIn(this.auth);
+      this.signOutReason = null;
+      await this.loadProfile(user);
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return authError(e);
+    }
   }
 
-  async completeProfile(_username: string): Promise<AuthResult> {
-    return authError({});
+  async completeProfile(username: string): Promise<AuthResult> {
+    const user = this.auth.currentUser;
+    if (!user) return authError({});
+    if (validateUsername(username)) return authError({ code: "username_invalid" });
+    try {
+      await this.reserveUsername(user.uid, username);
+      await updateProfile(user, { displayName: username });
+      this.profiles.set(user.uid, { username });
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return authError(e);
+    }
   }
 
+  // Spec 026: implementados na fase da Conta.
 
   providers(): AuthProviders {
     return { password: false, google: false };
