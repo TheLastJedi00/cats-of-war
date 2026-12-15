@@ -143,6 +143,11 @@ export function openPlayerProfile(target: ProfileTarget, service: PlayerStatsSer
   const closeBtn = Button({ label: "Fechar", variant: "secondary", sfx: "back", onClick: close });
   const handle = Overlay(`Perfil de ${target.username}`, [head, content, h("footer", { class: "profile__foot" }, closeBtn)], close);
   handle.panel.classList.add("profile");
+  // O Overlay foca o primeiro botão (Fechar, no rodapé); sem isto o painel abriria rolado até o fim.
+  queueMicrotask(() => {
+    closeBtn.focus({ preventScroll: true });
+    handle.panel.scrollTop = 0;
+  });
   handle.el.addEventListener("click", (e) => {
     if (e.target !== handle.el) return;
     playUiSound("ui_back");

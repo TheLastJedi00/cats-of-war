@@ -134,4 +134,15 @@ describe("PlayerProfileModal (spec 025)", () => {
     expect(panel()).toBeNull();
     expect(off).toHaveBeenCalledTimes(1);
   });
+
+  it("abre no topo, com o foco no Fechar", async () => {
+    const { svc } = fakeService(ME);
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
+    const p = panel()!;
+    p.scrollTop = 200;
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.scrollTop).toBe(0);
+    expect(document.activeElement?.textContent).toBe("Fechar");
+  });
 });
