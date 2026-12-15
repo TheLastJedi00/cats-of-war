@@ -39,4 +39,4 @@ Uma branch `feat/025-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 5.1 Merge das branches `feat/025-*` em `release/025-perfil-ranking`
 - [x] 5.2 Rodar `npm test` (81 arquivos / 703 testes), `npm run test:rules` (`tests/rules` + `tests/net`: 17 arquivos / 243 testes) e `npm run build` sem erros
 - [x] 5.3 No Chrome (`localhost:4200` com emuladores, `gato1`/`gato2`/`gato3` amigos entre si + modo Solo + celular deitado): botão de perfil no menu, modal próprio e de amigo, card de amigo, gravação após uma noite Multi e uma Solo, migração dos pontos locais e leitura negada para quem não é amigo
-- [ ] 5.4 Abrir o PR contra a `main`
+- [x] 5.4 Abrir o PR contra a `main` (#30)
