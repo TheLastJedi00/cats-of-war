@@ -171,4 +171,36 @@ describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
     expect(sim.alive).toBe(0);
     expect(sim.ended).toBe(true);
   });
+
+  it("spec 024: credita limpeza rápida de horda, Guizo Dourado (multi), tapa de gato e críticos", () => {
+    const sim = new MatchSim(PLAN);
+    // Nasce toda a 1ª horda (10 baratas em ~6s)
+    run(sim, 0, H0 + 7, []);
+    expect(sim.alive).toBe(10);
+    for (const r of sim.roaches()) {
+      sim.apply({ type: "hit", uid: "u1", cat: "chico", roach: r.id, dmg: 999, crit: true }, H0 + 8);
+    }
+    // Um passo com 0 vivas aos H0 + 10 → sobram 50s até a 2ª horda
+    sim.step(H0 + 10, 0.1, []);
+    expect(sim.score.fastClearSec).toBe(50);
+    expect(sim.score.byCat.chico.crits).toBe(10);
+
+    // Guizo nasce aos H0 + 15 na mesa (736, 448, level 2)
+    const c1 = cat({ uid: "u1", cat: "chico", x: 736, y: 448, level: 2 });
+    const c2 = cat({ uid: "u2", cat: "neskau", x: 750, y: 448, level: 2 });
+    sim.step(H0 + 15, 0.5, [c1, c2]);
+    expect(sim.bell?.holder).toBe("u1");
+
+    // Após 4.1 s, u2 dá tapa de gato e rouba o Guizo
+    sim.step(H0 + 19.2, 0.2, [c1, c2]);
+    sim.apply({ type: "tag", uid: "u2", cat: "neskau" }, H0 + 19.2);
+    expect(sim.bell?.holder).toBe("u2");
+  });
+
+  it("spec 024: no modo Solo não cria Guizo Dourado e registra mess_pts", () => {
+    const sim = new MatchSim(PLAN, -Infinity, undefined, { solo: true });
+    expect(sim.bell).toBeNull();
+    sim.apply({ type: "mess_pts", uid: "u1", cat: "nezuko", pct: 20 }, H0 + 5);
+    expect(sim.score.byCat.nezuko.messPct).toBe(20);
+  });
 });

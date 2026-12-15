@@ -152,6 +152,9 @@
           "killed": {
             ".validate": "newData.isNumber()"
           },
+          "fastClearSec": {
+            ".validate": "newData.isNumber()"
+          },
           "byCat": {
             "$cat": {
               ".validate": "(($cat == 'chico') || ($cat == 'nezuko') || ($cat == 'neskau')) && (newData.hasChildren(['killed', 'damage', 'faints', 'chineladas']))",
@@ -167,6 +170,33 @@
               "chineladas": {
                 ".validate": "newData.isNumber()"
               },
+              "dodges": {
+                ".validate": "newData.isNumber()"
+              },
+              "damageTaken": {
+                ".validate": "newData.isNumber()"
+              },
+              "taunts": {
+                ".validate": "newData.isNumber()"
+              },
+              "crits": {
+                ".validate": "newData.isNumber()"
+              },
+              "messPct": {
+                ".validate": "newData.isNumber()"
+              },
+              "whimsWon": {
+                ".validate": "newData.isNumber()"
+              },
+              "whimPoints": {
+                ".validate": "newData.isNumber()"
+              },
+              "bellSec": {
+                ".validate": "newData.isNumber()"
+              },
+              "bellBonus": {
+                ".validate": "newData.isNumber()"
+              },
               "$other": {
                 ".validate": false
               }
@@ -175,6 +205,12 @@
           "$other": {
             ".validate": false
           }
+        },
+        "bell": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)"
+        },
+        "whim": {
+          ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)"
         },
         "roaches": {
           ".write": "(auth != null && auth.token.email_verified == true) && (root.child('roomMatch/' + $roomId + '/host').val() == auth.uid)",
@@ -223,7 +259,7 @@
               ".validate": "newData.isString() && newData.val().length <= 40"
             },
             "type": {
-              ".validate": "(newData.val() == 'hit') || (newData.val() == 'status') || (newData.val() == 'push') || (newData.val() == 'faint')"
+              ".validate": "(newData.val() == 'hit') || (newData.val() == 'status') || (newData.val() == 'push') || (newData.val() == 'faint') || (newData.val() == 'tag') || (newData.val() == 'slipper_hit') || (newData.val() == 'mess_pts')"
             },
             "cat": {
               ".validate": "(newData.val() == 'chico') || (newData.val() == 'nezuko') || (newData.val() == 'neskau')"
@@ -240,6 +276,9 @@
             "chinelo": {
               ".validate": "newData.isBoolean()"
             },
+            "crit": {
+              ".validate": "newData.isBoolean()"
+            },
             "status": {
               ".validate": "(newData.val() == 'stun') || (newData.val() == 'blind') || (newData.val() == 'taunt')"
             },
@@ -253,6 +292,12 @@
               ".validate": "newData.isNumber()"
             },
             "px": {
+              ".validate": "newData.isNumber()"
+            },
+            "targetUid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "pct": {
               ".validate": "newData.isNumber()"
             },
             "$other": {

@@ -14,9 +14,11 @@ import {
   type Database,
 } from "firebase/database";
 import type { NetSfxId } from "../audio/sounds";
+import type { BellState } from "../match/bell";
 import { ENTRY_IDS, type EntryId, type NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
+import type { WhimState } from "../match/whims";
 import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
 
 const isEntry = (v: unknown): v is EntryId => typeof v === "string" && (ENTRY_IDS as string[]).includes(v);
@@ -40,13 +42,21 @@ function toAction(v: Record<string, unknown>): SimAction | null {
   const base = { uid: String(v.uid), cat: v.cat as SimAction["cat"] };
   switch (v.type) {
     case "hit":
-      return { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true };
+      return v.crit === true
+        ? { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true, crit: true }
+        : { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true };
     case "status":
       return { type: "status", ...base, roach: String(v.roach), status: v.status as "stun", secs: Number(v.secs) || 0 };
     case "push":
       return { type: "push", ...base, roach: String(v.roach), dx: Number(v.dx) || 0, dy: Number(v.dy) || 0, px: Number(v.px) || 0 };
     case "faint":
       return { type: "faint", ...base };
+    case "tag":
+      return { type: "tag", ...base };
+    case "slipper_hit":
+      return { type: "slipper_hit", ...base, targetUid: String(v.targetUid ?? "") };
+    case "mess_pts":
+      return { type: "mess_pts", ...base, pct: Number(v.pct) || 0 };
   }
   return null;
 }
@@ -155,6 +165,34 @@ export class RtdbMatchChannel implements MatchChannel {
 
   async sendScore(score: ScoreJSON): Promise<void> {
     await set(this.r("score"), score);
+  }
+
+  onBell(cb: (bell: BellState | null) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("bell"),
+        (s) => cb((s.val() as BellState | null) ?? null),
+        () => cb(null),
+      ),
+    );
+  }
+
+  async sendBell(bell: BellState): Promise<void> {
+    await set(this.r("bell"), clean(bell));
+  }
+
+  onWhim(cb: (whim: WhimState | null) => void): () => void {
+    return this.track(
+      onValue(
+        this.r("whim"),
+        (s) => cb((s.val() as WhimState | null) ?? null),
+        () => cb(null),
+      ),
+    );
+  }
+
+  async sendWhim(whim: WhimState | null): Promise<void> {
+    await set(this.r("whim"), whim ? clean(whim) : null);
   }
 
   sendAction(a: SimAction): void {

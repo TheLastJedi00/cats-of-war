@@ -2354,3 +2354,549 @@ body:has(#app[data-route="training"]) {
 .room__invite {
   padding-inline: var(--space-3);
 }
+
+/* ---------- Spec 024: HUD de rivalidade (Destaque, Guizo e Caprichos) ---------- */
+/* Fix 024: bordas pixeladas (--pixel-border) e cores dos tokens, como o resto do HUD. */
+.night__highlights {
+  position: absolute;
+  top: 64px; /* sobrescrito pelo matchHud: logo abaixo do painel de Hordas */
+  right: var(--space-4);
+  width: 250px;
+  padding: var(--space-2) var(--space-3);
+  z-index: 6;
+  pointer-events: none;
+}
+.night__highlights[hidden] { display: none; }
+.night__hl-list {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.night__hl-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  padding: 2px var(--space-1);
+}
+.night__hl-row.is-me {
+  background: var(--color-panel-2);
+}
+.night__hl-pos {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-muted);
+}
+.night__hl-row:first-child .night__hl-pos {
+  color: var(--color-gold);
+}
+.night__hl-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.night__hl-name small {
+  color: var(--color-muted);
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.night__hl-pts {
+  font-size: var(--text-md);
+  font-weight: normal;
+  color: var(--color-gold);
+}
+.night__bell-dot {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.night__whim {
+  --frame: var(--color-gold);
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 2 * var(--space-6)), 440px);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-deep);
+  box-shadow: var(--pixel-border);
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  z-index: 8;
+  pointer-events: none;
+}
+.night__whim[hidden] { display: none; }
+.night__whim.is-warn {
+  --frame: var(--color-primary);
+  animation: whim-blink 0.6s steps(2) infinite;
+}
+@keyframes whim-blink {
+  50% { filter: brightness(1.5); }
+}
+.night__whim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.night__whim-title {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.5;
+  color: var(--color-gold);
+}
+.night__whim.is-warn .night__whim-title {
+  color: var(--color-primary);
+}
+.night__whim-secs {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  font-weight: normal;
+  color: var(--color-ink);
+}
+.night__whim-rule {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+.night__whim-scores {
+  font-size: var(--text-sm);
+  color: var(--color-gold);
+}
+.night__whim-bar {
+  height: 8px;
+  margin-top: var(--space-1);
+  background: var(--color-panel-2);
+  overflow: hidden;
+}
+.night__whim-fill {
+  height: 100%;
+  background: var(--color-gold);
+  transition: width 0.15s steps(2);
+}
+
+.night__bell-toast {
+  --frame: var(--color-gold);
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2 * var(--space-6));
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-panel);
+  box-shadow: var(--pixel-border);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-align: center;
+  z-index: 9;
+  pointer-events: none;
+}
+.night__bell-toast[hidden] { display: none; }
+
+/* Mesmas condições de layout do app (tokens.css): celular deitado e telas estreitas. */
+@media (max-width: 900px), (max-height: 500px) {
+  .night__highlights { display: none !important; }
+}
+@media (max-height: 500px) {
+  .night__whim {
+    top: calc(var(--edge-t) + 46px);
+    width: min(calc(100vw - 2 * var(--space-8)), 400px);
+    padding: var(--space-1) var(--space-3);
+  }
+  .night__whim-rule,
+  .night__whim-scores {
+    font-size: var(--text-sm);
+    line-height: 1;
+  }
+  /* Entre o joystick (esquerda) e os golpes (direita), sem cobrir a sala. */
+  .night__bell-toast {
+    bottom: var(--edge-b);
+    max-width: 44vw;
+    line-height: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night__whim.is-warn { animation: none; }
+}
+
+/* ---------- Spec 024: Tela de resultado, Prêmios Surpresa, Pódio e Patentes ---------- */
+.result__card--v2 {
+  width: min(100%, 720px);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-5);
+}
+.result__step {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+.result__step + .result__step {
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--color-line);
+}
+.result__step[hidden] { display: none; }
+.result__subtitle {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1.5;
+  color: var(--color-gold);
+  margin: 0;
+  text-align: center;
+}
+.result__card--v2 .result__score {
+  width: min(100%, 440px);
+}
+.result__card--v2 .result__score dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.result__calc {
+  color: var(--color-muted);
+}
+.result__new {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  line-height: 1;
+  padding: 2px var(--space-1);
+  background: var(--color-primary);
+  color: var(--color-deep);
+}
+.result__score .is-zero {
+  color: var(--color-muted);
+}
+.result__score .is-zero .result__new {
+  background: var(--color-line);
+  color: var(--color-muted);
+}
+
+/* Prêmios Surpresa: 2 cartas lado a lado. */
+.result__awards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  padding: var(--px);
+}
+.result__award-card {
+  --frame: var(--color-gold);
+  position: relative;
+  min-height: 140px;
+  padding: var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: var(--pixel-border);
+  text-align: center;
+  display: grid;
+  place-items: center;
+}
+.result__award-back {
+  font-family: var(--font-display);
+  font-size: var(--text-d-lg);
+  color: var(--color-gold);
+}
+.result__award-front {
+  display: none;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.result__award-front strong {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  font-weight: normal;
+  line-height: 1.5;
+  color: var(--color-gold);
+}
+.result__award-front small {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.result__award-card.is-flipped .result__award-back { display: none; }
+.result__award-card.is-flipped .result__award-front {
+  display: grid;
+  animation: award-flip 0.3s steps(3);
+}
+@keyframes award-flip {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.result__award-icon { display: inline-flex; }
+.result__award-winner {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+.result__award-pts {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-success);
+}
+
+/* Pódio em degraus, na cor da classe de cada gato. */
+.result__podium {
+  width: min(100%, 520px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: var(--space-2);
+}
+.result__podium-col {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.result__alpha-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-gold);
+}
+.result__place-tag {
+  min-height: 20px;
+}
+.result__podium-name {
+  font-size: var(--text-md);
+  font-weight: normal;
+  color: var(--class-color, var(--color-ink));
+}
+.result__podium-pts {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.result__podium-step {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  color: var(--color-deep);
+  background: var(--class-color, var(--color-line));
+  box-shadow: 0 var(--px) 0 0 var(--color-deep);
+}
+.result__podium-col.match__cat--tank { --class-color: var(--class-tank); }
+.result__podium-col.match__cat--stealth { --class-color: var(--class-stealth); }
+.result__podium-col.match__cat--speedster { --class-color: var(--class-speedster); }
+.result__podium-col.is-place-1 .result__podium-step { height: 72px; font-size: var(--text-d-md); }
+.result__podium-col.is-place-2 .result__podium-step { height: 48px; font-size: var(--text-d-sm); }
+.result__podium-col.is-place-3 .result__podium-step { height: 32px; font-size: var(--text-d-xs); }
+.result__podium-detail {
+  width: 100%;
+  display: grid;
+  gap: var(--space-2);
+}
+.result__row.is-me { background: var(--color-panel-2); }
+.result__mini-award { display: inline-flex; margin-left: var(--space-1); vertical-align: middle; }
+.result__rank-gain { color: var(--color-success); }
+.result__legend {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* Solo: Desafios da Noite. */
+.result__whim-list {
+  width: min(100%, 440px);
+  list-style: none;
+  margin: 0;
+  padding: var(--px);
+  display: grid;
+  gap: var(--space-3);
+}
+.result__whim-item {
+  --frame: var(--color-line);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: var(--pixel-border);
+  text-align: left;
+}
+.result__whim-item b { font-weight: normal; white-space: nowrap; }
+.result__whim-item.is-ok { --frame: var(--color-success); }
+.result__whim-item.is-ok b { color: var(--color-success); }
+.result__whim-item.is-miss b { color: var(--color-muted); }
+
+/* Barra de patente. */
+.rank-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.rank-icon svg { display: block; }
+.result__step--rank .rank-bar {
+  width: min(100% - 2 * var(--px), 440px);
+}
+.rank-bar {
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  text-align: left;
+}
+.rank-bar__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rank-bar__queue {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-panel-2);
+  color: var(--color-ink);
+}
+.rank-bar__gain-num {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  color: var(--color-success);
+}
+.rank-bar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.rank-bar__info {
+  display: grid;
+  gap: 2px;
+}
+.rank-bar__name {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  font-weight: normal;
+  line-height: 1.5;
+}
+.rank-bar__range {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.rank-bar__track {
+  position: relative;
+  height: 16px;
+  margin: var(--px);
+  background: var(--color-deep);
+  box-shadow: 0 0 0 2px var(--color-line);
+  overflow: hidden;
+}
+.rank-bar__old,
+.rank-bar__gain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.rank-bar__old {
+  left: 0;
+  background: #b8860b;
+}
+.rank-bar__gain {
+  background: var(--color-gold);
+}
+.rank-bar__levelup {
+  --frame: var(--color-gold);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--px);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel-2);
+  box-shadow: var(--pixel-border);
+}
+.rank-bar__levelup b {
+  font-family: var(--font-display);
+  font-size: var(--text-d-xs);
+  font-weight: normal;
+  color: var(--color-primary);
+}
+.rank-bar__levelup p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+.result__actions {
+  width: 100%;
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Telas estreitas (celular em pé). */
+@media (max-width: 480px) {
+  .result__card--v2 {
+    padding-inline: var(--space-4);
+  }
+  .result__card--v2 .result__calc {
+    display: none;
+  }
+  .result__card--v2 .result__score,
+  .result__cats {
+    font-size: var(--text-sm);
+  }
+  .result__cats .badge { display: none; }
+}
+
+/* Celular deitado (fix 024): o cartão novo é em etapas, uma por vez. Desliga a grade de
+   duas colunas da spec 014 (placar | gatos), que espremia cada etapa numa coluna. */
+@media (max-height: 500px) {
+  .result__card.result__card--v2 {
+    width: min(100%, 760px);
+    max-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: var(--space-3);
+    align-content: start;
+  }
+  .result__card--v2 > *,
+  .result__card--v2 .result__step > * {
+    grid-area: auto;
+  }
+  .result.is-stepped .result__step + .result__step {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .result__card--v2 .result__score {
+    width: min(100%, 520px);
+  }
+  /* Etapa da casa: estrelas e título à esquerda, placar à direita. */
+  .result.is-stepped .result__step--house {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "dawn  score"
+      "stars score"
+      "title score";
+    align-items: center;
+    column-gap: var(--space-6);
+  }
+  .result.is-stepped .result__step--house .result__dawn { grid-area: dawn; }
+  .result.is-stepped .result__step--house .result__stars { grid-area: stars; }
+  .result.is-stepped .result__step--house .result__title { grid-area: title; }
+  .result.is-stepped .result__step--house .result__score { grid-area: score; }
+  /* Etapa do pódio: degraus à esquerda, tabela à direita. */
+  .result.is-stepped .result__step--podium {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    grid-template-areas:
+      "title  title"
+      "podium detail";
+    align-items: end;
+    column-gap: var(--space-4);
+  }
+  .result.is-stepped .result__step--podium .result__subtitle { grid-area: title; }
+  .result.is-stepped .result__step--podium .result__podium { grid-area: podium; }
+  .result.is-stepped .result__step--podium .result__podium-detail { grid-area: detail; }
+  .result.is-stepped .result__podium-col.is-place-1 .result__podium-step { height: 48px; }
+  .result.is-stepped .result__podium-col.is-place-2 .result__podium-step { height: 32px; }
+  .result.is-stepped .result__podium-col.is-place-3 .result__podium-step { height: 20px; }
+  .result.is-stepped .result__cats .badge { display: none; }
+  .result.is-stepped .result__award-card { min-height: 0; }
+  .result__card--v2 .result__actions {
+    width: min(100%, 320px);
+    justify-self: center;
+  }
+}

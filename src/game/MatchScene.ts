@@ -2,11 +2,12 @@ import Phaser from "phaser";
 import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import { SpecialSound, specialForOpening } from "../audio/specialSound";
 import { MURALHA_S, TRES_S } from "../combat/CatFighter";
-import { moveIn } from "../data/moves";
+import { moveIn, type Move } from "../data/moves";
 import { getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
-import { CAT_SPAWNS, furniture, ROACH_ENTRIES, TILE, type Point } from "../data/house";
+import { CAT_SPAWNS, furniture, LEVEL_Z, ROACH_ENTRIES, TILE, type Point } from "../data/house";
 import { getMob } from "../data/mobs";
+import { BELL_DETECTION_BONUS, BELL_MAX_SPEED, BELL_TAG_R, type BellEvent, type BellState } from "../match/bell";
 import {
   clockLabel,
   ENTRY_IDS,
@@ -23,8 +24,9 @@ import {
   type NightPhase,
   type NightPlan,
 } from "../match/night";
-import { Scoreboard, type ScoreJSON } from "../match/score";
+import { highlightPointsBase, Scoreboard, type ScoreJSON } from "../match/score";
 import { MatchSim, type Bite, type SimAction, type SimCat } from "../match/sim";
+import type { WhimState, WhimSummary } from "../match/whims";
 import type { MatchChannel, NetMess } from "../net/MatchChannel";
 import { CATS, type CatId } from "../net/MatchService";
 import { PositionSender } from "../net/positionSender";
@@ -52,6 +54,15 @@ export interface MatchData extends TrainingData {
   onEnded?: () => void;
 }
 
+export interface HighlightHudRow {
+  uid: string;
+  cat: CatId;
+  username: string;
+  points: number;
+  hasBell: boolean;
+  isMe: boolean;
+}
+
 /** O que o HUD da partida mostra. */
 export interface MatchHud {
   phase: NightPhase;
@@ -66,6 +77,12 @@ export interface MatchHud {
   faintLeft: number | null;
   host: boolean;
   ended: boolean;
+  /** Spec 024: rivalidade ao vivo (multiplayer) e Caprichos. */
+  solo: boolean;
+  highlights: HighlightHudRow[];
+  bell: BellState | null;
+  bellToast: string | null;
+  whim: (WhimState & { secsLeft: number; progressPct: number }) | null;
 }
 
 /** Desmaiado: volta depois de tanto tempo, s. */
@@ -106,6 +123,15 @@ export class MatchScene extends TrainingScene {
   private markers!: Phaser.GameObjects.Graphics;
   private markerTexts = new Map<EntryId, Phaser.GameObjects.Text>();
   private arrows = new Map<EntryId, Phaser.GameObjects.Text>();
+  private bellState: BellState | null = null;
+  private whimState: WhimState | null = null;
+  private bellKey = "";
+  private whimKey = "";
+  private bellGfx!: Phaser.GameObjects.Graphics;
+  private bellImmuneText!: Phaser.GameObjects.Text;
+  private lastBellEventAt = -1;
+  private bellToast: { text: string; until: number } | null = null;
+  private lastBellFloatAt = 0;
 
   constructor() {
     super("match");
@@ -156,6 +182,8 @@ export class MatchScene extends TrainingScene {
     this.player.onJump = (bounced) => this.md.match.sendSfx(bounced ? "jump_bounce" : "jump", this.t());
     this.room.onSlip = () => this.md.match.sendSfx("slip", this.t());
     this.markers = this.add.graphics().setDepth(9600);
+    this.bellGfx = this.add.graphics().setDepth(10005);
+    this.bellImmuneText = this.label("", "#ffd166").setDepth(10006).setVisible(false);
     for (const e of ROACH_ENTRIES) {
       const id = e.id as EntryId;
       this.markerTexts.set(id, this.label("", "#ffd166").setDepth(10003));
@@ -174,9 +202,31 @@ export class MatchScene extends TrainingScene {
     return this.faintAt !== null || this.ended;
   }
 
+  protected override maxSpeed(): number | null {
+    if (this.bellState?.active && !this.bellState.finished && this.bellState.holder === this.md.uid) {
+      return BELL_MAX_SPEED;
+    }
+    return null;
+  }
+
+  protected override onMoveFired(move: Move): void {
+    // Spec 024: tapa de gato (Patada ou golpe físico de perto) tenta roubar o Guizo do portador.
+    if (!this.md.room || !this.bellState?.active || this.bellState.finished) return;
+    if (!this.bellState.holder || this.bellState.holder === this.md.uid) return;
+    if (move.slot !== "padrao" && !move.physical) return;
+    const target = this.remotes.get(this.bellState.holder);
+    if (!target) return;
+    if (Math.hypot(target.cat.at.x - this.player.x, target.cat.at.y - this.player.y) <= BELL_TAG_R + 12) {
+      this.act({ type: "tag" });
+    }
+  }
+
   protected crush(r: Target, now: number): void {
     // Só quem derrubou o chinelo conta as baratas esmagadas (os outros só veem cair).
-    if (this.myChinelo && r instanceof NetRoach) r.crush(999, now);
+    if (this.myChinelo && r instanceof NetRoach) {
+      r.crush(999, now);
+      floatText(this, r.x, r.y - 28, "CHINELADA! +25", "#ffd166", true);
+    }
   }
 
   /** Zumbido e fim do especial de cada aliado, mais baixos (spec 015). A rede manda só a abertura. */
@@ -201,12 +251,30 @@ export class MatchScene extends TrainingScene {
   }
 
   protected onProps(ev: PropEvent[]): void {
+    const beforePct = this.map.mess.pct;
     super.onProps(ev);
+    const deltaPct = this.map.mess.pct - beforePct;
+    if (deltaPct > 0) this.act({ type: "mess_pts", pct: deltaPct });
     for (const e of toNet(ev)) {
       if (e.k === "chin") this.myChinelo = true;
       this.md.match.sendMess({ ...e, t: this.t() });
     }
-    if (ev.some((e) => e.type === "chinelada_land")) this.myChinelo = false;
+    if (ev.some((e) => e.type === "chinelada_land")) {
+      // Spec 024: se o chinelo cair sobre o portador do Guizo, derruba o Guizo.
+      if (this.myChinelo && this.bellState?.holder) {
+        const land = ev.find((e) => e.type === "chinelada_land") as { type: "chinelada_land"; at?: Point } | undefined;
+        if (land?.at) {
+          const holderPos =
+            this.bellState.holder === this.md.uid
+              ? { x: this.player.x, y: this.player.y }
+              : this.remotes.get(this.bellState.holder)?.cat.at;
+          if (holderPos && Math.hypot(holderPos.x - land.at.x, holderPos.y - land.at.y) <= 40) {
+            this.act({ type: "slipper_hit", targetUid: this.bellState.holder });
+          }
+        }
+      }
+      this.myChinelo = false;
+    }
   }
 
   protected updateRoaches(now: number, dt: number): void {
@@ -238,6 +306,34 @@ export class MatchScene extends TrainingScene {
     const s = Scoreboard.from(this.score);
     const warn = plan ? warningAt(plan, t) : null;
     const st = plan ? hordeStatus(plan, t) : [];
+    const solo = !this.md.room;
+
+    const highlights: HighlightHudRow[] = solo
+      ? []
+      : this.members
+          .filter((m) => Boolean(m.character))
+          .map((m) => ({
+            uid: m.uid,
+            cat: m.character,
+            username: m.username,
+            points: highlightPointsBase(s.byCat[m.character]),
+            hasBell: Boolean(this.bellState?.active && !this.bellState.finished && this.bellState.holder === m.uid),
+            isMe: m.uid === this.md.uid,
+          }))
+          .sort((a, b) => b.points - a.points || (b.hasBell ? 1 : 0) - (a.hasBell ? 1 : 0));
+
+    let whim: MatchHud["whim"] = null;
+    if (this.whimState) {
+      const w = this.whimState;
+      const secsLeft = w.phase === "warn" ? Math.max(1, Math.ceil(w.startsAt - t)) : Math.max(0, Math.ceil(w.endsAt - t));
+      const span = Math.max(1, w.endsAt - w.startsAt);
+      const progressPct = w.phase === "warn" ? 100 : Math.max(0, Math.min(100, ((w.endsAt - t) / span) * 100));
+      whim = { ...w, secsLeft, progressPct };
+    }
+
+    const nowMs = performance.now();
+    const bellToast = this.bellToast && nowMs < this.bellToast.until ? this.bellToast.text : null;
+
     return {
       phase: phaseAt(t),
       clock: clockLabel(t),
@@ -250,15 +346,36 @@ export class MatchScene extends TrainingScene {
       faintLeft: this.faintAt === null ? null : Math.max(0, Math.ceil(FAINT_S - (this.now() - this.faintAt))),
       host: this.isHost,
       ended: this.ended,
+      solo,
+      highlights,
+      bell: this.bellState,
+      bellToast,
+      whim,
     };
   }
 
   /** Placar final e quem jogou com cada gato (para o resultado). */
-  result(): { score: ScoreJSON; players: Partial<Record<CatId, string>>; messPct: number } {
+  result(): {
+    score: ScoreJSON;
+    players: Partial<Record<CatId, string>>;
+    messPct: number;
+    solo: boolean;
+    myCat: CatId;
+    seed: number;
+    whimsCompleted: WhimSummary[];
+  } {
     const players: Partial<Record<CatId, string>> = { [this.player.char.id as CatId]: this.data_.playerName };
     for (const { player } of this.remotes.values()) players[player.character] = player.username;
     for (const p of this.members) players[p.character] = p.username;
-    return { score: Scoreboard.from(this.score).toJSON(), players, messPct: this.map.mess.pct };
+    return {
+      score: Scoreboard.from(this.score).toJSON(),
+      players,
+      messPct: this.map.mess.pct,
+      solo: !this.md.room,
+      myCat: this.player.char.id as CatId,
+      seed: this.plan?.seed ?? 1,
+      whimsCompleted: this.sim ? [...this.sim.whims.completed] : [],
+    };
   }
 
   // ---------- Rede ----------
@@ -278,6 +395,8 @@ export class MatchScene extends TrainingScene {
       }),
       m.onRoach((id, s) => this.onRoachSnap(id, s)),
       m.onScore((s) => (this.score = s)),
+      m.onBell?.((b) => this.onBellUpdate(b)) ?? (() => {}),
+      m.onWhim?.((w) => (this.whimState = w)) ?? (() => {}),
       m.onBites((b) => this.onBite(b)),
       m.onMess((e) => this.onNetMess(e)),
       // Golpes dos aliados: mais baixos e um pouco menos prioritários que os do próprio gato.
@@ -346,7 +465,10 @@ export class MatchScene extends TrainingScene {
         return;
       }
       const resumed = Object.keys(roaches).length > 0 || this.score !== null;
-      this.sim = resumed ? MatchSim.resume(plan, t, roaches, this.score) : new MatchSim(plan);
+      const solo = !this.md.room;
+      this.sim = resumed
+        ? MatchSim.resume(plan, t, roaches, this.score, { solo, bell: this.bellState })
+        : new MatchSim(plan, -Infinity, undefined, { solo });
       this.offs.push(this.md.match.onActions((a) => this.sim?.apply(a, this.t())));
       if (resumed) this.log("Você assumiu as baratas (o anfitrião saiu).");
     });
@@ -381,7 +503,7 @@ export class MatchScene extends TrainingScene {
     if (this.faintAt !== null || this.ended) return;
     const roach = this.net.get(b.roach);
     if (b.kind === "dodge") {
-      floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
+      floatText(this, this.player.x, this.player.y - 46, "ESQUIVA! +5", "#5fd38d", true);
       return;
     }
     const atkSfx = mobAttackSoundId("barata", b.kind === "bite" ? "mordida" : "investida");
@@ -464,9 +586,20 @@ export class MatchScene extends TrainingScene {
       for (const r of this.remotes.values()) r.cat.update(pnow, dt);
     }
 
+    // Spec 024: segurar o Guizo impede esconder/camuflar e mostra "+3/s" a cada segundo.
+    if (this.bellState?.active && !this.bellState.finished && this.bellState.holder === this.md.uid) {
+      this.room.reveal(now);
+      f.camo = false;
+      if (now - this.lastBellFloatAt >= 1) {
+        this.lastBellFloatAt = now;
+        floatText(this, p.x, p.y - 48 - p.z, "+3/s", "#ffd166", true);
+      }
+    }
+
     this.hostStep(now, dt);
     this.nightEvents();
     this.drawMarkers();
+    this.drawBell();
   }
 
   /** Anfitrião: um passo da simulação e o que vai pela rede. */
@@ -498,6 +631,22 @@ export class MatchScene extends TrainingScene {
       this.scoreKey = key;
       this.lastScore = ms;
       void this.md.match.sendScore(sim.score.toJSON()).catch(() => {});
+    }
+    if (sim.bell) {
+      const bJson = sim.bell.toJSON();
+      const bKey = JSON.stringify({ h: bJson.holder, a: bJson.active, f: bJson.finished, i: bJson.immuneUntil, x: Math.round(bJson.x), y: Math.round(bJson.y), e: bJson.lastEvent?.at });
+      if (bKey !== this.bellKey) {
+        this.bellKey = bKey;
+        this.onBellUpdate(bJson);
+        void this.md.match.sendBell?.(bJson).catch(() => {});
+      }
+    }
+    const wJson = sim.whims.snapshot();
+    const wKey = JSON.stringify(wJson);
+    if (wKey !== this.whimKey) {
+      this.whimKey = wKey;
+      this.whimState = wJson;
+      void this.md.match.sendWhim?.(wJson).catch(() => {});
     }
     if (sim.ended && !this.endSent) {
       this.endSent = true;
@@ -606,6 +755,90 @@ export class MatchScene extends TrainingScene {
           .setAlpha(0.6 + 0.4 * pulse);
       }
     }
+  }
+
+  private nameOf(uid?: string): string {
+    if (!uid) return "Alguém";
+    if (uid === this.md.uid) return this.data_.playerName;
+    return this.members.find((m) => m.uid === uid)?.username ?? this.remotes.get(uid)?.player.username ?? "Alguém";
+  }
+
+  private onBellUpdate(b: BellState | null): void {
+    this.bellState = b;
+    const ev: BellEvent | null | undefined = b?.lastEvent;
+    if (!ev || ev.at === this.lastBellEventAt) return;
+    this.lastBellEventAt = ev.at;
+    let text: string | null = null;
+    if (ev.kind === "spawn") text = "O Guizo Dourado surgiu sobre a mesa!";
+    else if (ev.kind === "pickup") text = `${this.nameOf(ev.by)} pegou o Guizo Dourado!`;
+    else if (ev.kind === "steal") text = `${this.nameOf(ev.by)} roubou o Guizo de ${this.nameOf(ev.from)} com um tapa de gato!`;
+    else if (ev.kind === "drop_faint") text = `${this.nameOf(ev.from)} desmaiou e derrubou o Guizo!`;
+    else if (ev.kind === "drop_slipper") text = `Chinelada! ${this.nameOf(ev.from)} derrubou o Guizo!`;
+    else if (ev.kind === "finish") text = `${this.nameOf(ev.by)} terminou a noite com o Guizo (+40)!`;
+    if (text) this.bellToast = { text, until: performance.now() + 3600 };
+  }
+
+  /** Spec 024: desenha o Guizo Dourado no chão/mesa ou sobre o portador (com anel tracejado +40 px). */
+  private drawBell(): void {
+    const g = this.bellGfx;
+    g.clear();
+    const b = this.bellState;
+    if (!b || !b.active || b.finished) {
+      this.bellImmuneText.setVisible(false);
+      return;
+    }
+
+    const now = this.now();
+    const t = this.t();
+    let bx = b.x;
+    let by = b.y - LEVEL_Z[b.level] - 8;
+    const swing = Math.sin(now * 10) * 3;
+
+    if (b.holder) {
+      const isMe = b.holder === this.md.uid;
+      const pos = isMe ? { x: this.player.x, y: this.player.y, z: this.player.z } : this.remotes.get(b.holder)?.cat.at;
+      if (!pos) {
+        this.bellImmuneText.setVisible(false);
+        return;
+      }
+      bx = pos.x + swing;
+      by = pos.y - pos.z - 40;
+
+      // Anel tracejado mostrando o raio de detecção aumentado (+40 px) ao redor do portador.
+      const baseDet = isMe
+        ? catDerived(this.player.char).detection
+        : catDerived(getCharacter(b.holderCat ?? "chico")).detection;
+      const r = baseDet + BELL_DETECTION_BONUS;
+      g.lineStyle(1.5, 0xffd166, 0.45);
+      const segs = 28;
+      for (let i = 0; i < segs; i += 2) {
+        const a0 = (i / segs) * Math.PI * 2 + now * 0.4;
+        const a1 = ((i + 1) / segs) * Math.PI * 2 + now * 0.4;
+        g.beginPath();
+        g.arc(pos.x, pos.y, r, a0, a1);
+        g.strokePath();
+      }
+
+      const immLeft = b.immuneUntil - t;
+      if (immLeft > 0) {
+        this.bellImmuneText
+          .setText(`imune ${Math.ceil(immLeft)} s`)
+          .setPosition(Math.round(pos.x), Math.round(by - 10))
+          .setVisible(true);
+      } else {
+        this.bellImmuneText.setVisible(false);
+      }
+    } else {
+      by += Math.sin(now * 6) * 3;
+      this.bellImmuneText.setVisible(false);
+      g.lineStyle(2, 0xffd166, 0.4).strokeCircle(bx, by + 2, 11 + Math.sin(now * 6) * 2);
+    }
+
+    // Ícone do Guizo Dourado em pixel art simples
+    g.fillStyle(0xffd166, 1).fillCircle(bx, by, 6);
+    g.lineStyle(1.5, 0x6b4400, 1).strokeCircle(bx, by, 6);
+    g.fillStyle(0x6b4400, 1).fillRect(bx - 4, by + 1, 8, 1.5);
+    g.fillStyle(0xfff4c2, 1).fillCircle(bx - 2, by - 2, 1.5);
   }
 
   private spawnOf(id: string): Point {

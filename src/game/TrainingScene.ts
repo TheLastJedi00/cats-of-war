@@ -208,6 +208,14 @@ export class TrainingScene extends Phaser.Scene {
     return false;
   }
 
+  /** Limite opcional de velocidade (spec 024: Guizo Dourado limita a 145 px/s). */
+  protected maxSpeed(): number | null {
+    return null;
+  }
+
+  /** Gancho chamado quando um golpe é disparado (spec 024: tapa de gato no Guizo). */
+  protected onMoveFired(_move: Move): void {}
+
   /** O chinelo caiu em cima de uma barata. */
   protected crush(r: Target, now: number): void {
     r.damage(CHINELADA.roachDamage, now);
@@ -390,7 +398,9 @@ export class TrainingScene extends Phaser.Scene {
       // Teclado e joystick de toque somam (spec 014).
       const keys = mergeKeys(typed, stick.keys);
       const stunned = now < this.stunUntil || this.locked();
-      const speed = f.speed(now) * this.room.speedMul(now);
+      const rawSpeed = f.speed(now) * this.room.speedMul(now);
+      const cap = this.maxSpeed();
+      const speed = cap !== null ? Math.min(rawSpeed, cap) : rawSpeed;
       let { vx, vy } = stunned ? { vx: 0, vy: 0 } : velocityFor(keys, speed);
       if (this.knock && now < this.knock.until && !f.jumping) ({ vx, vy } = this.knock);
       else {
@@ -499,6 +509,7 @@ export class TrainingScene extends Phaser.Scene {
     const alive = (t: Target) => t.alive && this.sameLevel(t);
     const targets = this.targets().filter((t) => this.sameLevel(t));
     this.room.reveal(now);
+    this.onMoveFired(move);
     const z = p.z;
 
     switch (move.id) {

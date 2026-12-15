@@ -140,6 +140,31 @@ describe("partida: ações, ataques e bagunça", () => {
     await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s4`).set({ ...s, s: "som_invalido" }));
     await assertFails(dbAs(env, "bob").ref(`${M}/sfx/s5`).set({ ...s, extra: 1 }));
   });
+
+  it("spec 024: só o anfitrião escreve bell, whim e score ampliado; integrante manda tag e mess_pts", async () => {
+    const bell = { active: true, holder: "alice", holderCat: "chico", x: 736, y: 448, level: 2, immuneUntil: 29, finished: false };
+    await assertFails(dbAs(env, "bob").ref(`${M}/bell`).set(bell));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/bell`).set(bell));
+
+    const whim = { id: "w0-guizo_quente", index: 0, kind: "guizo_quente", name: "Guizo Quente", rule: "Segure", phase: "active", startsAt: 55, endsAt: 75, target: 0, pointsAwarded: 0 };
+    await assertFails(dbAs(env, "bob").ref(`${M}/whim`).set(whim));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/whim`).set(whim));
+
+    await assertSucceeds(
+      dbAs(env, "alice")
+        .ref(`${M}/score`)
+        .set({
+          killed: 5,
+          fastClearSec: 12,
+          byCat: {
+            chico: { killed: 5, damage: 100, faints: 0, chineladas: 1, dodges: 2, damageTaken: 30, taunts: 1, crits: 1, messPct: 15, whimsWon: 1, whimPoints: 60, bellSec: 10, bellBonus: 0 },
+          },
+        }),
+    );
+
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/tag1`).set({ uid: "bob", type: "tag", cat: "nezuko", t: 30 }));
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/mess1`).set({ uid: "bob", type: "mess_pts", cat: "nezuko", pct: 20, t: 31 }));
+  });
 });
 
 describe("partida: posição com HP e limpeza", () => {

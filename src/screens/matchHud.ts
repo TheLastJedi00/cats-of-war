@@ -1,14 +1,17 @@
+import { getCharacter } from "../data/characters";
 import type { MatchHud } from "../game/MatchScene";
+import type { CatId } from "../net/MatchService";
 import { Button } from "../ui/Button";
+import { PixelIcon } from "../ui/RankBadge";
 import { h } from "../ui/dom";
 
 const PHASE: Record<MatchHud["phase"], string> = { prep: "Anoitecendo", night: "Noite", dawn: "Amanheceu" };
 const STATUS_CLASS: Record<string, string> = { "por vir": "is-next", entrando: "is-on", encerrada: "is-done" };
 
 /**
- * HUD da partida (spec 009): relógio da noite, pontuação e baratas no topo, aviso das
- * hordas no meio, painel das 4 hordas e o aviso de desmaio. Só DOM; os números vêm de
- * MatchScene.hud() a cada quadro.
+ * HUD da partida (spec 009 + spec 024): relógio da noite, pontuação e baratas no topo,
+ * aviso das hordas, faixa do Capricho de Gato, painel "Destaque da noite" (multi),
+ * toast do Guizo Dourado, painel das 4 hordas e aviso de desmaio.
  */
 export function MatchHudView() {
   const clock = h("span", { class: "night__clock" }, "23:50");
@@ -30,6 +33,37 @@ export function MatchHudView() {
   const warn = h("div", { class: "night__warn", role: "status" }, h("span", { class: "night__warn-title" }, "Vem horda!"), warnText, warnSecs);
   warn.hidden = true;
 
+  // Spec 024: Faixa do Capricho de Gato (abaixo do placar do topo).
+  const whimTitle = h("span", { class: "night__whim-title" });
+  const whimRule = h("span", { class: "night__whim-rule" });
+  const whimScores = h("div", { class: "night__whim-scores" });
+  const whimSecs = h("b", { class: "night__whim-secs" });
+  const whimFill = h("div", { class: "night__whim-fill" });
+  const whimBar = h("div", { class: "night__whim-bar" }, whimFill);
+  const whim = h(
+    "div",
+    { class: "night__whim", role: "status" },
+    h("div", { class: "night__whim-head" }, whimTitle, whimSecs),
+    whimRule,
+    whimScores,
+    whimBar,
+  );
+  whim.hidden = true;
+
+  // Spec 024: Painel "Destaque da noite" no canto superior direito (oculto no celular).
+  const highlightList = h("ol", { class: "night__hl-list" });
+  const highlights = h(
+    "aside",
+    { class: "night__highlights panel", "aria-label": "Destaque da noite" },
+    h("p", { class: "night__label" }, "Destaque da noite"),
+    highlightList,
+  );
+  highlights.hidden = true;
+
+  // Spec 024: Toast curto de troca de dono do Guizo Dourado.
+  const bellToast = h("div", { class: "night__bell-toast", role: "status" });
+  bellToast.hidden = true;
+
   const list = h("ol", { class: "night__hordes" });
   // Spec 018: aberto pelo item Hordas do menu ☰; o Fechar só aparece com ele aberto.
   const closeBtn = Button({ label: "Fechar", sfx: "back", variant: "secondary", onClick: () => setOpen(false) });
@@ -41,8 +75,18 @@ export function MatchHudView() {
   faint.hidden = true;
 
   let hordesKey = "";
+  let hlKey = "";
+  let whimScoresKey = "";
+  let hlPlaceKey = "";
+
+  /** Fix spec 024: o Destaque fica logo abaixo do painel de Hordas, sem sobrepor. */
+  const placeHighlights = () => {
+    const visible = hordes.isConnected && getComputedStyle(hordes).display !== "none";
+    highlights.style.top = visible ? `${hordes.offsetTop + hordes.offsetHeight + 12}px` : "";
+  };
+
   return {
-    els: [top, warn, hordes, faint],
+    els: [top, warn, whim, highlights, bellToast, hordes, faint],
     /** A lista de hordas abre pelo menu ☰ (spec 018) e fecha pelo Fechar. */
     setHordesOpen: setOpen,
     update(s: MatchHud) {
@@ -51,11 +95,84 @@ export function MatchHudView() {
       set(points, String(s.points));
       set(killed, `${s.killed} / ${s.total}`);
       set(alive, String(s.alive));
+
       warn.hidden = !s.warning;
       if (s.warning) {
         set(warnText, s.warning.text);
         set(warnSecs, String(s.warning.secs));
       }
+
+      // Faixa do Capricho. Fix spec 024: com o aviso de horda na tela, desce para logo
+      // abaixo dele em vez de sumir (o cronômetro e a meta continuam visíveis).
+      whim.hidden = !s.whim;
+      whim.style.top = s.whim && s.warning ? `${warn.offsetTop + warn.offsetHeight + 8}px` : "";
+      if (s.whim) {
+        const w = s.whim;
+        whim.classList.toggle("is-warn", w.phase === "warn");
+        set(whimTitle, w.phase === "warn" ? `CAPRICHO DE GATO EM ${w.secsLeft}` : `★ ${w.name}`);
+        set(whimRule, w.phase === "warn" ? `${w.name} — ${w.rule}` : w.rule);
+        set(whimSecs, w.phase === "warn" ? "" : `${w.secsLeft}s`);
+        whimBar.hidden = w.phase === "warn";
+        whimFill.style.width = `${Math.round(w.progressPct)}%`;
+
+        let scoreText = "";
+        if (w.phase === "active") {
+          if (w.kind === "guizo_quente") {
+            const holder = s.highlights.find((x) => x.hasBell);
+            scoreText = holder ? `Com o Guizo: ${holder.username} (${getCharacter(holder.cat).name})` : "Guizo livre na sala!";
+          } else if (s.solo) {
+            const val = Object.values(w.scores)[0] ?? 0;
+            scoreText = `Meta: ${val} / ${w.target}`;
+          } else {
+            scoreText = s.highlights
+              .map((x) => `${x.username}: ${w.scores[x.cat as CatId] ?? 0}`)
+              .join(" · ");
+          }
+        }
+        if (scoreText !== whimScoresKey) {
+          whimScoresKey = scoreText;
+          set(whimScores, scoreText);
+        }
+        whimScores.hidden = !scoreText;
+      }
+
+      // Painel "Destaque da noite" (multiplayer)
+      const showHl = !s.solo && s.highlights.length > 0;
+      highlights.hidden = !showHl;
+      if (showHl) {
+        const nextHlKey = s.highlights.map((x) => `${x.uid}:${x.points}:${x.hasBell ? 1 : 0}`).join("|");
+        const placeKey = `${hordesKey}|${innerWidth}x${innerHeight}|${hordes.className}`;
+        if (placeKey !== hlPlaceKey) {
+          hlPlaceKey = placeKey;
+          placeHighlights();
+        }
+        if (nextHlKey !== hlKey) {
+          hlKey = nextHlKey;
+          highlightList.replaceChildren(
+            ...s.highlights.map((x, idx) => {
+              const char = getCharacter(x.cat);
+              return h(
+                "li",
+                { class: `night__hl-row match__cat--${char.class}${x.isMe ? " is-me" : ""}` },
+                h("span", { class: "night__hl-pos" }, `${idx + 1}º`),
+                h(
+                  "span",
+                  { class: "night__hl-name" },
+                  x.username,
+                  h("small", {}, ` · ${char.name}`),
+                  x.hasBell ? h("span", { class: "night__bell-dot" }, PixelIcon("bell", 14, "Com o Guizo Dourado")) : "",
+                ),
+                h("b", { class: "night__hl-pts" }, String(x.points)),
+              );
+            }),
+          );
+        }
+      }
+
+      // Toast curto do Guizo
+      bellToast.hidden = !s.bellToast;
+      if (s.bellToast) set(bellToast, s.bellToast);
+
       const key = s.hordes.map((x) => x.hour + x.status + x.text).join("|");
       if (key !== hordesKey) {
         hordesKey = key;

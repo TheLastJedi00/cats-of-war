@@ -1,7 +1,9 @@
 import type { NetSfxId } from "../audio/sounds";
+import type { BellState } from "../match/bell";
 import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
+import type { WhimState } from "../match/whims";
 import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
 
 type Fn<T extends unknown[]> = (...a: T) => void;
@@ -30,6 +32,8 @@ export class LocalMatchChannel implements MatchChannel {
   private host: string | null = null;
   private plan: NightPlan | null = null;
   private score: ScoreJSON | null = null;
+  private bell: BellState | null = null;
+  private whim: WhimState | null = null;
   private ended = false;
   private t = 0;
   private readonly roaches = new Map<string, RoachSnap>();
@@ -37,6 +41,8 @@ export class LocalMatchChannel implements MatchChannel {
   private readonly plans = new Hub<[NightPlan | null]>();
   private readonly roachHub = new Hub<[string, RoachSnap | null]>();
   private readonly scores = new Hub<[ScoreJSON | null]>();
+  private readonly bells = new Hub<[BellState | null]>();
+  private readonly whims = new Hub<[WhimState | null]>();
   private readonly actions = new Hub<[SimAction]>();
   private readonly bites = new Hub<[Bite]>();
   private readonly endHub = new Hub<[boolean]>();
@@ -94,6 +100,26 @@ export class LocalMatchChannel implements MatchChannel {
     this.scores.emit(score);
   }
 
+  onBell(cb: (bell: BellState | null) => void): () => void {
+    cb(this.bell);
+    return this.bells.on(cb);
+  }
+
+  async sendBell(bell: BellState): Promise<void> {
+    this.bell = bell;
+    this.bells.emit(bell);
+  }
+
+  onWhim(cb: (whim: WhimState | null) => void): () => void {
+    cb(this.whim);
+    return this.whims.on(cb);
+  }
+
+  async sendWhim(whim: WhimState | null): Promise<void> {
+    this.whim = whim;
+    this.whims.emit(whim);
+  }
+
   sendAction(a: SimAction): void {
     this.actions.emit(a);
   }
@@ -135,6 +161,6 @@ export class LocalMatchChannel implements MatchChannel {
   }
 
   close(): void {
-    for (const h of [this.hosts, this.plans, this.roachHub, this.scores, this.actions, this.bites, this.endHub]) h.clear();
+    for (const h of [this.hosts, this.plans, this.roachHub, this.scores, this.bells, this.whims, this.actions, this.bites, this.endHub]) h.clear();
   }
 }

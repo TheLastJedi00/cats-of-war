@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview — Spec 024 · Pontuação, rivalidade e patentes</title>
+<style>
+@font-face { font-family: "Press Start 2P"; src: url("../../public/assets/fonts/press-start-2p.woff2") format("woff2"); }
+@font-face { font-family: "VT323"; src: url("../../public/assets/fonts/vt323.woff2") format("woff2"); }
+:root {
+  --deep:#0b0a14; --bg:#141221; --panel:#1e1b30; --panel-2:#2a2542; --line:#3a3458; --ink:#f2ecff; --muted:#9a93b8;
+  --primary:#ff5d73; --gold:#ffd166; --gold-dk:#b8860b; --success:#5fd38d; --danger:#f26368;
+  --tank:#4a90e2; --stealth:#9b6bdf; --speed:#f5a623; --px:4px;
+  --display:"Press Start 2P", monospace; --body:"VT323", monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{--frame:var(--line);--pb:0 calc(-1*var(--px)) 0 0 var(--frame),0 var(--px) 0 0 var(--frame),calc(-1*var(--px)) 0 0 0 var(--frame),var(--px) 0 0 0 var(--frame)}
+body{margin:0;background:var(--deep);color:var(--ink);font-family:var(--body);font-size:22px;line-height:1.15;-webkit-font-smoothing:none}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.5}
+p{margin:0}
+.panel{background:var(--panel);box-shadow:var(--pb)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+header.top h1{font-size:14px;color:var(--gold)}
+header.top small{color:var(--muted);font-size:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 24px}
+.tab{font-family:var(--display);font-size:10px;padding:12px 14px;border:0;background:var(--panel-2);color:var(--ink);cursor:pointer;--frame:var(--line);box-shadow:var(--pb)}
+.tab[aria-selected=true]{background:var(--primary);color:var(--deep);--frame:#c23a52}
+.btn{font-family:var(--display);font-size:10px;padding:10px 14px;border:0;background:var(--panel-2);color:var(--ink);cursor:pointer;--frame:var(--line);box-shadow:var(--pb)}
+.btn--pri{background:var(--primary);color:var(--deep);--frame:#c23a52}
+.view{display:none}.view.is-on{display:grid;gap:20px}
+.notes{padding:14px 18px;font-size:20px;color:var(--muted);--frame:var(--line)}
+.notes b{color:var(--ink);font-weight:400}
+.notes ul{margin:6px 0 0;padding-left:20px}
+.tag{display:inline-block;font-family:var(--display);font-size:8px;padding:4px 6px;margin-right:6px;vertical-align:middle}
+.tag--spec{background:var(--success);color:var(--deep)}
+.tag--prop{background:var(--gold);color:var(--deep)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.label{font-family:var(--display);font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+/* pixel icons */
+.pix{display:inline-block;image-rendering:pixelated;vertical-align:middle}
+
+/* sprites (sheet 128x32, 4 frames) */
+.sprite{width:64px;height:64px;background-size:256px 64px;image-rendering:pixelated;animation:sheet .6s steps(4) infinite}
+.sprite.s1{width:32px;height:32px;background-size:128px 32px;animation-name:sheet1}
+@keyframes sheet{to{background-position:-256px 0}}
+@keyframes sheet1{to{background-position:-128px 0}}
+.chico{--c:var(--tank)} .nezuko{--c:var(--stealth)} .neskau{--c:var(--speed)}
+
+/* ---------- STAGE (HUD) ---------- */
+.stage{position:relative;height:560px;overflow:hidden;background:
+  linear-gradient(#1a1730 0 18%, #231d36 18% 20%, #2b2240 20%) ;--frame:var(--line);box-shadow:var(--pb)}
+.stage::before{content:"";position:absolute;left:0;right:0;top:20%;bottom:0;background:
+  repeating-linear-gradient(90deg,transparent 0 63px,rgb(0 0 0 / .18) 63px 64px),
+  repeating-linear-gradient(0deg,transparent 0 31px,rgb(0 0 0 / .12) 31px 32px)}
+.stage .win{position:absolute;top:14px;left:70px;width:120px;height:80px;background:#0e1a33;box-shadow:0 0 0 6px #5e3b22}
+.stage .win::after{content:"";position:absolute;right:20px;top:14px;width:18px;height:18px;border-radius:50%;box-shadow:-5px 3px 0 0 var(--gold)}
+.stage .tv{position:absolute;top:60px;right:130px;width:110px;height:70px;background:#111;box-shadow:0 0 0 6px #333,0 40px 0 -24px #6a4a32}
+.table{position:absolute;left:50%;top:250px;transform:translateX(-50%);width:200px;height:70px;background:#8a5a36;box-shadow:0 8px 0 #5e3b22,0 0 0 4px #0b0a14}
+.shoe{position:absolute;left:40px;bottom:40px;width:90px;height:60px;background:#6a4a32;box-shadow:0 0 0 4px #0b0a14}
+.shoe::after{content:"SAPATEIRA";position:absolute;bottom:-22px;left:0;font-size:16px;color:var(--muted)}
+.ent{position:absolute;transform:translate(-50%,-100%)}
+.ent .nm{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;font-size:16px;color:var(--c);text-shadow:2px 2px 0 var(--deep)}
+.bell-over{position:absolute;left:50%;bottom:calc(100% + 18px);transform:translateX(-50%);animation:jingle .5s steps(2) infinite}
+@keyframes jingle{50%{transform:translateX(-50%) rotate(12deg)}}
+.bell-ring{position:absolute;left:50%;top:60%;width:200px;height:200px;transform:translate(-50%,-50%);border:2px dashed rgb(255 209 102 / .35);border-radius:50%;pointer-events:none}
+.immune{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:16px;color:var(--success);white-space:nowrap;text-shadow:2px 2px 0 var(--deep)}
+.float{position:absolute;font-family:var(--display);font-size:9px;color:var(--gold);text-shadow:2px 2px 0 var(--deep);white-space:nowrap;animation:floatUp 1.6s steps(8) infinite}
+.float.pink{color:var(--primary)} .float.green{color:var(--success)}
+@keyframes floatUp{0%{transform:translateY(0);opacity:1}80%{opacity:1}100%{transform:translateY(-28px);opacity:0}}
+
+.hud-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:20px;padding:8px 16px;background:var(--panel);box-shadow:var(--pb);z-index:3}
+.hud-top .time{display:grid;justify-items:center}
+.hud-top .clock{font-family:var(--display);font-size:16px;color:var(--gold)}
+.hud-top .phase{font-size:16px;color:var(--muted)}
+.hud-top .stat{display:grid;justify-items:center}
+.hud-top .stat b{font-weight:400;font-size:26px}
+.hud-top .stat span{font-size:16px;color:var(--muted)}
+
+.rival{position:absolute;top:12px;right:12px;width:220px;padding:10px 12px;display:grid;gap:6px;background:rgb(30 27 48 / .94);box-shadow:var(--pb);z-index:3}
+.rival h3{font-size:8px;color:var(--gold);display:flex;align-items:center;gap:6px}
+.rival-row{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:6px;font-size:20px}
+.rival-row .pos{font-family:var(--display);font-size:8px;color:var(--muted)}
+.rival-row.is-1 .pos{color:var(--gold)}
+.rival-row .who{color:var(--c);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.rival-row b{font-weight:400}
+
+.whim{position:absolute;top:96px;left:50%;transform:translateX(-50%);min-width:360px;padding:10px 18px;display:grid;justify-items:center;gap:4px;background:rgb(11 10 20 / .92);box-shadow:0 0 0 2px var(--gold),0 0 0 6px var(--deep);text-align:center;z-index:3}
+.whim .kicker{font-family:var(--display);font-size:8px;color:var(--primary)}
+.whim .title{font-family:var(--display);font-size:13px;color:var(--gold)}
+.whim .rule{font-size:19px;color:var(--ink)}
+.whim .timer{width:100%;height:10px;background:var(--panel-2);box-shadow:0 0 0 2px var(--line);margin-top:4px;position:relative}
+.whim .timer i{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width 1s steps(1)}
+.whim .secs{font-family:var(--display);font-size:12px;color:var(--gold)}
+.whim.is-warn{box-shadow:0 0 0 2px var(--primary),0 0 0 6px var(--deep);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{box-shadow:0 0 0 2px var(--gold),0 0 0 6px var(--deep)}}
+.whim-scores{display:flex;gap:14px;font-size:18px}
+.whim-scores span{color:var(--c)}
+
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 16px;background:var(--panel);box-shadow:0 0 0 2px var(--gold);font-size:20px;z-index:3;white-space:nowrap}
+.toast b{color:var(--gold);font-weight:400}
+
+/* ---------- RESULT ---------- */
+.result-bg{position:relative;padding:28px 16px;background:linear-gradient(#1b1630,#0f0d1c);box-shadow:var(--pb);display:grid;justify-items:center}
+.card{width:min(100%,680px);padding:20px 24px;display:grid;gap:14px;justify-items:center;text-align:center;background:var(--panel);box-shadow:var(--pb)}
+.step{width:100%;display:grid;gap:10px;justify-items:center;padding-top:14px;border-top:2px solid var(--line)}
+.step:first-of-type{border-top:0;padding-top:0}
+.step-h{font-family:var(--display);font-size:9px;color:var(--muted)}
+.dawn{font-size:20px;color:var(--muted)}
+.stars{display:flex;gap:8px;font-size:48px;line-height:1;color:var(--line)}
+.stars .on{color:var(--gold)}
+.r-title{font-family:var(--display);font-size:16px;color:var(--gold)}
+.score{display:grid;grid-template-columns:1fr auto;gap:2px 24px;width:min(100%,400px);margin:0;text-align:left;font-size:22px}
+.score dd{margin:0;text-align:right}
+.score .new{color:var(--gold)}
+.score .new::before{content:"NOVO ";font-family:var(--display);font-size:7px;color:var(--deep);background:var(--gold);padding:2px 3px;margin-right:6px;vertical-align:middle}
+.score .tot{padding-top:4px;border-top:2px solid var(--line);color:var(--gold)}
+.score .zero{color:var(--muted)}
+
+.prizes{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.prize{position:relative;height:150px;perspective:600px}
+.prize .face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;padding:10px;backface-visibility:hidden;transition:transform .5s steps(6);box-shadow:var(--pb)}
+.prize .back{background:repeating-linear-gradient(45deg,var(--panel-2) 0 8px,var(--line) 8px 16px);--frame:var(--gold)}
+.prize .back b{font-family:var(--display);font-size:28px;color:var(--gold);text-shadow:3px 3px 0 var(--deep)}
+.prize .front{background:var(--panel-2);transform:rotateY(180deg);--frame:var(--gold)}
+.prize.is-open .back{transform:rotateY(180deg)}
+.prize.is-open .front{transform:rotateY(360deg)}
+.prize .pn{font-family:var(--display);font-size:10px;color:var(--gold)}
+.prize .pc{font-size:18px;color:var(--muted)}
+.prize .pw{font-size:22px;color:var(--c);display:flex;align-items:center;gap:6px}
+.prize .pp{font-family:var(--display);font-size:9px;color:var(--success)}
+
+.podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:10px;width:100%;max-width:520px}
+.pod{display:grid;justify-items:center;gap:4px}
+.pod .crown{height:22px}
+.pod .nm{font-size:20px;color:var(--c)}
+.pod .pts{font-size:18px;color:var(--muted)}
+.pod .block{width:100%;display:grid;place-items:center;font-family:var(--display);color:var(--deep);background:var(--c);box-shadow:0 0 0 4px var(--deep)}
+.pod.p1 .block{height:110px;font-size:22px}.pod.p2 .block{height:76px;font-size:16px}.pod.p3 .block{height:50px;font-size:12px}
+.pod.p1 .nm::after{content:" · Gato Alfa";color:var(--gold)}
+.breakdown{width:100%;border-collapse:collapse;font-size:19px}
+.breakdown th{font-weight:400;color:var(--muted);padding:2px 4px;text-align:right}
+.breakdown th:first-child,.breakdown td:first-child{text-align:left}
+.breakdown td{padding:3px 4px;text-align:right}
+.breakdown tr.me td{background:rgb(255 209 102 / .08)}
+.breakdown .who{color:var(--c);display:flex;align-items:center;gap:6px}
+.breakdown .sum{color:var(--gold)}
+.ach{display:inline-flex;gap:3px;margin-left:4px}
+
+.rank{width:100%;display:grid;gap:8px}
+.rank-head{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.rank-cur{display:flex;align-items:center;gap:10px}
+.rank-cur .rn{font-family:var(--display);font-size:11px;color:var(--gold)}
+.rank-cur .rt{font-size:18px;color:var(--muted)}
+.gain{font-family:var(--display);font-size:14px;color:var(--success)}
+.bar{position:relative;height:22px;background:var(--deep);box-shadow:0 0 0 2px var(--line),0 0 0 6px var(--deep)}
+.bar .old{position:absolute;inset:0 auto 0 0;background:var(--gold-dk)}
+.bar .add{position:absolute;inset:0 auto 0 0;background:var(--gold)}
+.bar .seg{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 14px,rgb(11 10 20 / .5) 14px 16px)}
+.rank-foot{display:flex;justify-content:space-between;font-size:18px;color:var(--muted)}
+.levelup{display:none;justify-items:center;gap:6px;padding:12px;background:rgb(255 209 102 / .1);box-shadow:0 0 0 2px var(--gold);animation:pop .4s steps(4)}
+.levelup.is-on{display:grid}
+.levelup .lu{font-family:var(--display);font-size:9px;color:var(--primary)}
+.levelup .ln{font-family:var(--display);font-size:13px;color:var(--gold)}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.queue{font-family:var(--display);font-size:8px;padding:4px 6px;background:var(--panel-2);color:var(--ink)}
+
+.solo-ch{display:grid;gap:6px;width:min(100%,420px)}
+.ch{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 10px;background:var(--panel-2);text-align:left;font-size:20px}
+.ch .ok{font-family:var(--display);font-size:9px;color:var(--success)}
+.ch .no{font-family:var(--display);font-size:9px;color:var(--muted)}
+.ch small{display:block;color:var(--muted);font-size:17px}
+
+/* ---------- RANKS ---------- */
+.ranks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.rk{display:grid;justify-items:center;gap:8px;padding:16px 10px;text-align:center;background:var(--panel);box-shadow:var(--pb)}
+.rk .n{font-family:var(--display);font-size:8px;color:var(--muted)}
+.rk .t{font-family:var(--display);font-size:9px;color:var(--gold);line-height:1.6;min-height:30px}
+.rk .p{font-size:20px;color:var(--ink)}
+.rk.is-locked{opacity:.45;filter:grayscale(.8)}
+.rk.is-cur{--frame:var(--gold)}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.track{padding:16px;display:grid;gap:12px}
+.track h3{font-size:10px}
+@media (max-width:760px){.tracks,.prizes{grid-template-columns:1fr}.rival{display:none}.whim{min-width:0;width:90%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Spec 024 · Preview do front</h1>
+      <small>Pontuação, rivalidade (Guizo, Caprichos, Prêmios Surpresa) e patentes — dados fictícios, só para validar layout e fluxo.</small>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="hud" aria-selected="true">1 · HUD Multi</button>
+    <button class="tab" role="tab" data-v="multi">2 · Resultado Multi</button>
+    <button class="tab" role="tab" data-v="solo">3 · Resultado Solo</button>
+    <button class="tab" role="tab" data-v="ranks">4 · Patentes</button>
+  </nav>
+
+  <!-- =================== HUD =================== -->
+  <section class="view is-on" id="v-hud">
+    <div class="controls">
+      <span class="label">Estado do Capricho:</span>
+      <button class="btn" data-whim="none">Nenhum</button>
+      <button class="btn" data-whim="warn">Aviso (3 s)</button>
+      <button class="btn btn--pri" data-whim="hot">Guizo Quente</button>
+      <button class="btn" data-whim="shoe">Hora do Chinelo</button>
+      <button class="btn" data-whim="dodge">Gato Arisco</button>
+      <button class="btn" data-whim="angel">Anjo da Guarda</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="win"></div><div class="tv"></div><div class="table"></div><div class="shoe"></div>
+
+      <div class="hud-top">
+        <div class="time"><span class="clock">01:52</span><span class="phase">Noite</span></div>
+        <div class="stat"><span>Pontos</span><b>812</b></div>
+        <div class="stat"><span>Derrotadas</span><b>54 / 105</b></div>
+        <div class="stat"><span>Na sala</span><b>7</b></div>
+      </div>
+
+      <aside class="rival">
+        <h3><span data-icon="bell" data-s="2"></span>Destaque da noite</h3>
+        <div class="rival-row is-1 nezuko"><span class="pos">1º</span><span class="who"><span data-icon="bell" data-s="1"></span>Bia · Nezuko</span><b>186</b></div>
+        <div class="rival-row chico"><span class="pos">2º</span><span class="who">Theo · Chico</span><b>153</b></div>
+        <div class="rival-row neskau"><span class="pos">3º</span><span class="who">Davi · Neskau</span><b>96</b></div>
+      </aside>
+
+      <div class="whim" id="whim" hidden></div>
+
+      <!-- entidades -->
+      <div class="ent nezuko" style="left:52%;top:410px">
+        <div class="bell-ring"></div>
+        <span class="nm">Bia</span>
+        <span class="bell-over" data-icon="bell" data-s="2"></span>
+        <div class="sprite" style="background-image:url(../../public/assets/sprites/nezuko_run_left.png)"></div>
+        <span class="immune">imune 3 s</span>
+        <span class="float" style="left:40px;top:-40px">+3/s</span>
+      </div>
+      <div class="ent chico" style="left:33%;top:470px">
+        <span class="nm">Theo</span>
+        <div class="sprite" style="background-image:url(../../public/assets/sprites/chico_run_right.png)"></div>
+        <span class="float green" style="left:-40px;top:-30px">ESQUIVA! +5</span>
+      </div>
+      <div class="ent neskau" style="left:74%;top:380px">
+        <span class="nm">Davi</span>
+        <div class="sprite" style="background-image:url(../../public/assets/sprites/neskau_run_left.png)"></div>
+      </div>
+      <div class="ent" style="left:16%;top:480px"><div class="sprite" style="background-image:url(../../public/assets/sprites/barata_dead_right.png);animation-duration:1.2s"></div><span class="float pink" style="left:10px;top:-20px">CHINELADA! +25</span></div>
+      <div class="ent" style="left:62%;top:470px"><div class="sprite" style="background-image:url(../../public/assets/sprites/barata_charge_left.png)"></div></div>
+      <div class="ent" style="left:42%;top:520px"><div class="sprite" style="background-image:url(../../public/assets/sprites/barata_run_right.png)"></div></div>
+      <div class="ent" style="left:85%;top:500px"><div class="sprite" style="background-image:url(../../public/assets/sprites/barata_idle_left.png)"></div></div>
+
+      <div class="toast" id="toast"><b>Bia</b> roubou o Guizo de <b>Davi</b> com um tapa de gato!</div>
+    </div>
+    <div class="notes panel">
+      <span class="tag tag--spec">SPEC</span> Guizo sobre a cabeça de quem segura, sem esconder/camuflar, raio de detecção +40 px (anel tracejado), 4 s de imunidade a roubo, Caprichos com aviso de 3 s e 20 s de duração, +25 chinelada, +5 esquiva.<br>
+      <span class="tag tag--prop">PROPOSTA</span> A spec não define como os <b>Pontos de Destaque</b> aparecem durante a noite. Aqui sugiro um painel compacto no canto superior direito (some no celular, onde fica só o guizo na cabeça do gato) e um toast curto quando o Guizo troca de dono. Os textos flutuantes (+25, Esquiva!) também são sugestão.
+    </div>
+  </section>
+
+  <!-- =================== MULTI RESULT =================== -->
+  <section class="view" id="v-multi">
+    <div class="controls">
+      <button class="btn btn--pri" id="replayMulti">▶ Repetir sequência</button>
+      <span class="label">Você = Bia (Nezuko) · Fila Multiplayer</span>
+    </div>
+    <div class="result-bg">
+      <div class="card">
+        <div class="step">
+          <p class="dawn">04:00 — Amanheceu</p>
+          <p class="stars"><span class="on">★</span><span class="on">★</span><span class="on">★</span></p>
+          <h2 class="r-title">Casa limpa!</h2>
+          <dl class="score">
+            <dt>Derrotadas</dt><dd>98 / 105</dd>
+            <dt>Baratas (98 × 10)</dt><dd>980</dd>
+            <dt class="new">Chineladas (6 × 25)</dt><dd>+150</dd>
+            <dt class="new">Limpeza rápida (32 s)</dt><dd>+64</dd>
+            <dt class="new">Esquivas perfeitas (9 × 5)</dt><dd>+45</dd>
+            <dt class="new zero">Noite intacta (1 desmaio)</dt><dd class="zero">+0</dd>
+            <dt>Bônus da bagunça (42%)</dt><dd>+126</dd>
+            <dt class="tot">Total da casa</dt><dd class="tot">1.365</dd>
+          </dl>
+        </div>
+
+        <div class="step">
+          <p class="step-h">Prêmios Surpresa</p>
+          <div class="prizes">
+            <div class="prize" id="pz1">
+              <div class="face back"><b>?</b></div>
+              <div class="face front">
+                <span data-icon="shield" data-s="3"></span>
+                <span class="pn">Muralha da Casa</span>
+                <span class="pc">Mais dano absorvido · menos de 2 desmaios</span>
+                <span class="pw chico">Theo · Chico</span>
+                <span class="pp">+50 DESTAQUE</span>
+              </div>
+            </div>
+            <div class="prize" id="pz2">
+              <div class="face back"><b>?</b></div>
+              <div class="face front">
+                <span data-icon="star" data-s="3"></span>
+                <span class="pn">Golpe de Mestre</span>
+                <span class="pc">Mais acertos críticos na noite</span>
+                <span class="pw nezuko">Bia · Nezuko</span>
+                <span class="pp">+50 DESTAQUE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <p class="step-h">Pódio da Noite</p>
+          <div class="podium">
+            <div class="pod p2 chico"><span class="crown"></span><div class="sprite" style="background-image:url(../../public/assets/sprites/chico_stand.png)"></div><span class="nm">Theo</span><span class="pts">263 destaque</span><div class="block">2º</div></div>
+            <div class="pod p1 nezuko"><span class="crown" data-icon="crown" data-s="2"></span><div class="sprite" style="background-image:url(../../public/assets/sprites/nezuko_stand.png)"></div><span class="nm">Bia</span><span class="pts">324 destaque</span><div class="block">1º</div></div>
+            <div class="pod p3 neskau"><span class="crown"></span><div class="sprite" style="background-image:url(../../public/assets/sprites/neskau_sit.png)"></div><span class="nm">Davi</span><span class="pts">180 destaque</span><div class="block">3º</div></div>
+          </div>
+          <table class="breakdown">
+            <thead><tr><th>Gato</th><th>Guizo</th><th>Caprichos</th><th>Prêmios</th><th>Destaque</th><th>Patente</th></tr></thead>
+            <tbody>
+              <tr class="me nezuko"><td><span class="who">Bia · Nezuko<span class="ach"><span data-icon="bell" data-s="1" title="Dono do Guizo"></span><span data-icon="star" data-s="1" title="Golpe de Mestre"></span></span></span></td><td>58 s · 214</td><td>+60</td><td>+50</td><td class="sum">324</td><td class="sum">+215</td></tr>
+              <tr class="chico"><td><span class="who">Theo · Chico<span class="ach"><span data-icon="shield" data-s="1" title="Muralha da Casa"></span></span></span></td><td>51 s · 153</td><td>+60</td><td>+50</td><td class="sum">263</td><td class="sum">+190</td></tr>
+              <tr class="neskau"><td><span class="who">Davi · Neskau</span></td><td>60 s · 180</td><td>—</td><td>—</td><td class="sum">180</td><td class="sum">+160</td></tr>
+            </tbody>
+          </table>
+          <p class="dawn" style="font-size:17px">Patente = Base da Casa 3★ (+150) + Pódio (1º +50 · 2º +25 · 3º +10) + Sem desmaio (+15; Davi desmaiou 1×)</p>
+        </div>
+
+        <div class="step">
+          <p class="step-h">Sua patente <span class="queue">MULTIPLAYER</span></p>
+          <div class="rank" id="rankMulti"></div>
+        </div>
+
+        <button class="btn btn--pri" style="width:100%;font-size:12px;padding:14px">Voltar ao menu</button>
+      </div>
+    </div>
+    <div class="notes panel">
+      <span class="tag tag--spec">SPEC</span> Fluxo em 4 passos: Resultado da Casa → revelação dos 2 Prêmios Surpresa → Pódio (Gato Alfa) com ícones de conquista → Barra de patente enchendo, com celebração ao subir.<br>
+      <span class="tag tag--prop">PROPOSTA</span> Selo <b>NOVO</b> nas linhas de bônus que esta spec adiciona; tabela de detalhamento do destaque abaixo do pódio; tudo num único cartão rolável (no celular deitado o cartão atual da spec 014 precisaria virar etapas com "Próximo").
+      <ul>
+        <li>Repare: Davi segurou o Guizo por mais tempo (60 s) mas ficou em 3º — Caprichos e Prêmios viram o jogo, como a spec quer.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- =================== SOLO RESULT =================== -->
+  <section class="view" id="v-solo">
+    <div class="controls">
+      <button class="btn btn--pri" id="replaySolo">▶ Repetir barra</button>
+      <span class="label">Fila Solo · Neskau</span>
+    </div>
+    <div class="result-bg">
+      <div class="card">
+        <div class="step">
+          <p class="dawn">04:00 — Amanheceu</p>
+          <p class="stars"><span class="on">★</span><span class="on">★</span><span>★</span></p>
+          <h2 class="r-title">Quase!</h2>
+          <dl class="score">
+            <dt>Derrotadas</dt><dd>82 / 105</dd>
+            <dt>Baratas (82 × 10)</dt><dd>820</dd>
+            <dt class="new">Chineladas (3 × 25)</dt><dd>+75</dd>
+            <dt class="new">Limpeza rápida (12 s)</dt><dd>+24</dd>
+            <dt class="new">Esquivas perfeitas (6 × 5)</dt><dd>+30</dd>
+            <dt class="new">Noite intacta</dt><dd>+150</dd>
+            <dt>Bônus da bagunça (18%)</dt><dd>+54</dd>
+            <dt class="tot">Total da casa</dt><dd class="tot">1.153</dd>
+          </dl>
+        </div>
+        <div class="step">
+          <p class="step-h">Desafios da Noite</p>
+          <div class="solo-ch">
+            <div class="ch"><span data-icon="shoe" data-s="2"></span><span>Hora do Chinelo<small>2 chineladas em 20 s</small></span><span class="ok">✓ +25</span></div>
+            <div class="ch"><span data-icon="star" data-s="2"></span><span>Gato Arisco<small>2 esquivas perfeitas em 20 s</small></span><span class="no">✗ 1/2</span></div>
+          </div>
+        </div>
+        <div class="step">
+          <dl class="score">
+            <dt>Base da Casa (2★)</dt><dd>+95</dd>
+            <dt>Desafios (1 de 2)</dt><dd>+25</dd>
+            <dt>Sem desmaios</dt><dd>+20</dd>
+            <dt>Chineladas (3 × 10, máx. 30)</dt><dd>+30</dd>
+            <dt class="tot">Pontos de Patente Solo</dt><dd class="tot">+170</dd>
+          </dl>
+        </div>
+        <div class="step">
+          <p class="step-h">Sua patente <span class="queue">SOLO</span></p>
+          <div class="rank" id="rankSolo"></div>
+        </div>
+        <button class="btn btn--pri" style="width:100%;font-size:12px;padding:14px">Voltar ao menu</button>
+      </div>
+    </div>
+    <div class="notes panel">
+      <span class="tag tag--spec">SPEC</span> Solo sem Guizo nem pódio; Base da Casa da tabela Solo; Desafios (+25 cada, até 2); +20 sem desmaio; +10 por chinelada (máx. +30).<br>
+      <span class="tag tag--prop">PROPOSTA</span> Ponto a validar: a spec diz que o bônus da bagunça "dificulta a noite e rende pontos", mas no Solo ele só entra no total da casa, não nos Pontos de Patente. Se quiser que a bagunça conte para a patente, falta essa regra.
+    </div>
+  </section>
+
+  <!-- =================== RANKS =================== -->
+  <section class="view" id="v-ranks">
+    <div class="ranks" id="rankGrid"></div>
+    <div class="tracks">
+      <div class="track panel"><h3 style="color:var(--gold)">Trilha Multiplayer</h3><div class="rank" id="trackMulti"></div></div>
+      <div class="track panel"><h3 style="color:var(--gold)">Trilha Solo</h3><div class="rank" id="trackSolo"></div></div>
+    </div>
+    <div class="notes panel">
+      <span class="tag tag--spec">SPEC</span> 7 patentes, mesmas faixas nas duas trilhas, pontos independentes (ex.: Sentinela no Multi e Gato de Apartamento no Solo).<br>
+      <span class="tag tag--prop">PROPOSTA</span> Ícones em pixel art 12×12 seguindo as ideias da tabela (caixa, novelo, janela com lua, coleira, relógio 03:00, telhado com coroa, olho dourado com coroa). Onde exibir as trilhas (perfil? menu?) fica para a spec de leaderboard.
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- pixel icons ----------
+const PAL={k:"#0b0a14",b:"#b07a4c",d:"#6a4a32",g:"#ffd166",G:"#b8860b",p:"#ff5d73",w:"#f2ecff",m:"#9a93b8",n:"#3a3458",l:"#1c2a52",r:"#e8423a",u:"#3a7bd5",s:"#7fd8ff",e:"#5fd38d"};
+const ICONS={
+ box:["............",".kkkkkkkkkk.","kbbbbkkbbbbk","kddddbbddddk",".kkkkkkkkkk.",".kbbbbbbbbk.",".kbbbddbbbk.",".kbbbbbbbbk.",".kbbbbbbbbk.",".kddddddddk.",".kkkkkkkkkk.","............"],
+ yarn:["............","....kkkk....","..kkppppkk..",".kppwpppppk.",".kpppwppppk.","kppppwwppppk","kpwppppwpppk","kppwppppwppk",".kppwpppppk.",".kpppwwpppk.","..kkppppkk.w","....kkkk.ww."],
+ window:["kkkkkkkkkkkk","kbbbbbbbbbbk","kblllbblllbk","kbllgbblllbk","kblgllbllwbk","kbbbbbbbbbbk","kblllbblllbk","kbllwbblllbk","kblllbblllbk","kbbbbbbbbbbk","kddddddddddk","kkkkkkkkkkkk"],
+ collar:["............","............","..rrrrrrrr..",".rr......rr.","rr........rr","r..........r","rr........rr",".rrrrggrrrr.",".....gg.....","....gGGg....","....gGGg....",".....gg....."],
+ clock:["....kkkk....","..kkwwwwkk..",".kwwwkwwwwk.",".kwwwkwwwwk.","kwwwwkwwwwwk","kwwwwkkkkwwk","kwwwwwwwwwwk","kwwwwwwwwwwk",".kwwwwwwwwk.",".kwwwwwwwwk.","..kkwwwwkk..","....kkkk...."],
+ roof:["...g.g.g....","...ggggg....","...gGgGg....","...ggggg....",".....kk.....","....kddk....","...kddddk...","..kddddddk..",".kddddddddk.","kddddddddddk","..kmmmmmmk..","..kmmmmmmk.."],
+ pharaoh:["..g..gg..g..","..gggggggg..","..gGGggGGg..","............","..kkkkkkkk..",".kgggkkgggk.","kggggkkggggk","kggggkkggggk",".kgggkkgggk.","..kkkkkkkk..","............","............"],
+ bell:[".....kk.....","....kGGk....","...kggggk...","..kgwgggGk..","..kgwggggk..",".kggggggggk.",".kGGGGGGGGk.",".kggggggggk.","kgggkkkkgggk","kGGGGkkGGGGk",".kkkkkkkkkk.","............"],
+ crown:["............","............","g....g....g.","gg..ggg..gg.","ggg.ggg.ggg.","ggggggggggg.","gpgggugggpg.","ggggggggggg.","GGGGGGGGGGG.","............","............","............"],
+ shield:[".kkkkkkkkkk.","kuuuuuuuuuuk","kuusssssuuuk","kuusuuuuuuuk","kuusuuuuuuuk","kuuuuuuuuuuk",".kuuuuuuuuk.",".kuuuuuuuuk.","..kuuuuuuk..","...kuuuuk...","....kuuk....",".....kk....."],
+ star:[".....gg.....",".....gg.....","....gggg....","....gggg....","gggggggggggg",".gggggggggg.","..gggggggg..","...gggggg...","..gggggggg..","..ggg..ggg..",".ggg....ggg.",".gg......gg."],
+ shoe:["............","............","............",".......kkkk.","......krrrrk",".....krrrrrk","kkkkkkrrrrrk","krrrrrrrrrrk","krrwrrrrrrrk","kkkkkkkkkkkk","............","............"],
+};
+function pix(name,s=2){const g=ICONS[name];const c=document.createElement("canvas");c.width=12;c.height=12;c.className="pix";c.style.width=c.style.height=12*s+"px";const x=c.getContext("2d");g.forEach((row,y)=>[...row].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,y,1,1)}}));return c}
+document.querySelectorAll("[data-icon]").forEach(el=>el.replaceWith(Object.assign(pix(el.dataset.icon,+el.dataset.s||2),{title:el.title||""})));
+document.querySelectorAll(".sprite").forEach(el=>{if(!el.style.backgroundPosition)el.style.backgroundPosition="0 0"});
+
+// ---------- ranks ----------
+const RANKS=[["Filhote de Caixa",0,"box"],["Gato de Apartamento",300,"yarn"],["Sentinela da Janela",800,"window"],["Malhado de Quintal",1600,"collar"],["Terror das 3 da Manhã",2800,"clock"],["Soberano do Telhado",4500,"roof"],["Faraó Felino",7000,"pharaoh"]];
+const fmt=n=>n.toLocaleString("pt-BR");
+const rankOf=p=>{let i=0;RANKS.forEach((r,j)=>{if(p>=r[1])i=j});return i};
+
+const grid=document.getElementById("rankGrid");
+RANKS.forEach((r,i)=>{const d=document.createElement("div");d.className="rk"+(i===2?" is-cur":"")+(i>3?" is-locked":"");
+  d.innerHTML=`<span class="n">#${i+1}</span>`;d.append(pix(r[2],5));d.insertAdjacentHTML("beforeend",`<span class="t">${r[0]}</span><span class="p">${fmt(r[1])} pts</span>`);grid.append(d)});
+
+function rankBar(el,from,gain,animate=true){
+  const to=from+gain;const i0=rankOf(from),i1=rankOf(to);
+  el.innerHTML="";
+  const head=document.createElement("div");head.className="rank-head";
+  const cur=document.createElement("div");cur.className="rank-cur";
+  const icon=pix(RANKS[i0][2],3);cur.append(icon);
+  const txt=document.createElement("div");txt.innerHTML=`<div class="rn">${RANKS[i0][0]}</div><div class="rt"></div>`;cur.append(txt);
+  head.append(cur);
+  if(gain){const g=document.createElement("span");g.className="gain";g.textContent="+"+gain;head.append(g)}
+  const bar=document.createElement("div");bar.className="bar";bar.innerHTML='<i class="old"></i><i class="add"></i><i class="seg"></i>';
+  const foot=document.createElement("div");foot.className="rank-foot";
+  const lu=document.createElement("div");lu.className="levelup";
+  el.append(head,bar,foot,lu);
+  const old=bar.querySelector(".old"),add=bar.querySelector(".add");
+  function paint(p,base){const i=rankOf(p);const lo=RANKS[i][1],hi=RANKS[i+1]?.[1];
+    txt.querySelector(".rn").textContent=RANKS[i][0];icon.replaceWith(icon);
+    const pct=v=>hi?Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)):100;
+    old.style.width=pct(Math.max(base,lo))+"%";add.style.width=pct(p)+"%";
+    txt.querySelector(".rt").textContent=hi?`${fmt(p)} / ${fmt(hi)} pts`:`${fmt(p)} pts · patente máxima`;
+    foot.innerHTML=hi?`<span>${RANKS[i][0]}</span><span>faltam ${fmt(hi-p)} para ${RANKS[i+1][0]}</span>`:"<span></span>";
+    return i}
+  let shown=i0;paint(from,from);
+  if(!animate||!gain){paint(to,from);return}
+  let p=from;const step=Math.max(1,Math.round(gain/40));
+  const t=setInterval(()=>{p=Math.min(to,p+step);const i=paint(p,from);
+    if(i!==shown){shown=i;const ni=pix(RANKS[i][2],3);cur.firstChild.replaceWith(ni);
+      lu.innerHTML="";lu.append(pix(RANKS[i][2],5));lu.insertAdjacentHTML("beforeend",`<span class="lu">SUBIU DE PATENTE!</span><span class="ln">${RANKS[i][0]}</span>`);lu.classList.add("is-on")}
+    if(p>=to)clearInterval(t)},45);
+}
+rankBar(document.getElementById("trackMulti"),915,0,false);
+rankBar(document.getElementById("trackSolo"),390,0,false);
+
+// ---------- multi sequence ----------
+function playMulti(){
+  ["pz1","pz2"].forEach(id=>document.getElementById(id).classList.remove("is-open"));
+  rankBar(document.getElementById("rankMulti"),700,0,false);
+  setTimeout(()=>document.getElementById("pz1").classList.add("is-open"),700);
+  setTimeout(()=>document.getElementById("pz2").classList.add("is-open"),1500);
+  setTimeout(()=>rankBar(document.getElementById("rankMulti"),700,215),2300);
+}
+function playSolo(){rankBar(document.getElementById("rankSolo"),220,170)}
+document.getElementById("replayMulti").onclick=playMulti;
+document.getElementById("replaySolo").onclick=playSolo;
+
+// ---------- tabs ----------
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("is-on",v.id==="v-"+t.dataset.v));
+  if(t.dataset.v==="multi")playMulti();if(t.dataset.v==="solo")playSolo();
+});
+
+// ---------- whims ----------
+const W={
+ hot:["Guizo Quente","Quem segurar o Guizo quando o relógio zerar vence!",{nezuko:"segurando"}],
+ shoe:["Hora do Chinelo","A sapateira liberou chinelos: esmague mais baratas com chinelada!",{chico:2,nezuko:1,neskau:3}],
+ dodge:["Gato Arisco","Fora da toca: mais esquivas perfeitas no salto vence!",{chico:1,nezuko:2,neskau:2}],
+ angel:["Anjo da Guarda","Atordoe, provoque, cegue ou salve um aliado: cada ação vale 1!",{chico:4,nezuko:2,neskau:3}],
+};
+const NAMES={chico:"Theo",nezuko:"Bia",neskau:"Davi"};
+const whim=document.getElementById("whim");let wt;
+function setWhim(k){clearInterval(wt);whim.className="whim";
+  if(k==="none"){whim.hidden=true;return}whim.hidden=false;
+  if(k==="warn"){whim.classList.add("is-warn");let s=3;
+    const r=()=>whim.innerHTML=`<span class="kicker">CAPRICHO DE GATO EM</span><span class="secs">${s}</span><span class="title">Hora do Chinelo</span><span class="rule">Vence quem esmagar mais baratas com chinelada · +60 destaque</span>`;
+    r();wt=setInterval(()=>{s=s>1?s-1:3;r()},1000);return}
+  const [t,rule,sc]=W[k];let s=20;
+  const r=()=>{const scores=k==="hot"?`<span class="nezuko">Bia está com o Guizo</span>`:Object.entries(sc).map(([c,v])=>`<span class="${c}">${NAMES[c]} ${v}</span>`).join("");
+    whim.innerHTML=`<span class="kicker">CAPRICHO DE GATO · +60</span><span class="title">${t}</span><span class="rule">${rule}</span><div class="whim-scores">${scores}</div><div class="timer"><i style="width:${s/20*100}%"></i></div><span class="secs">${s} s</span>`};
+  r();wt=setInterval(()=>{s=s>0?s-1:20;r()},1000);
+}
+document.querySelectorAll("[data-whim]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-whim]").forEach(x=>x.classList.toggle("btn--pri",x===b));setWhim(b.dataset.whim)});
+setWhim("hot");
+</script>
+</body>
+</html>
