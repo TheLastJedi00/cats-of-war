@@ -120,8 +120,8 @@ src/net/
 
 ## Entregáveis
 
-- [ ] Estrutura `server/` com Express + TypeScript + suíte de testes (TDD) passando
-- [ ] `firebase-admin` configurado com suporte a `FIREBASE_SERVICE_ACCOUNT` e emuladores locais
-- [ ] Projeto `cats-of-war-api` na Vercel configurado com `FIREBASE_SERVICE_ACCOUNT` e `FIREBASE_DATABASE_URL`
-- [ ] Deploy inicial na Vercel respondendo `200` em `/api/health` com `firebaseConfigured: true`
-- [ ] Front-end apontado para a API (`VITE_API_URL` + `src/net/apiClient.ts` com testes)
+- [x] Estrutura `server/` com Express + TypeScript + suíte de testes (TDD) passando
+- [x] `firebase-admin` configurado com suporte a `FIREBASE_SERVICE_ACCOUNT` e emuladores locais
+- [x] Projeto `cats-of-war-api` na Vercel configurado com `FIREBASE_SERVICE_ACCOUNT` e `FIREBASE_DATABASE_URL`
+- [x] Deploy inicial na Vercel respondendo `200` em `/api/health` com `firebaseConfigured: true`
+- [x] Front-end apontado para a API (`VITE_API_URL` + `src/net/apiClient.ts` com testes)

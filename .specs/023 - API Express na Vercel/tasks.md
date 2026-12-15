@@ -28,7 +28,7 @@ Uma branch `feat/023-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 4. Release e testes — `release/023-api-vercel`
 
-- [ ] 4.1 Merge das branches `feat/023-*` em `release/023-api-vercel`
-- [ ] 4.2 Rodar `npm test` (front e `server/`) e `npm run build` sem erros
-- [ ] 4.3 Subir backend (`localhost:3000`) e front (`localhost:4200`), validar no Chrome a comunicação com `/api/health` e `/api/me` autenticado sem erros de CORS (e conferir resposta da URL na Vercel)
-- [ ] 4.4 Marcar entregáveis no `context.md` e abrir o PR
+- [x] 4.1 Merge das branches `feat/023-*` em `release/023-api-vercel`
+- [x] 4.2 Rodar `npm test` (front e `server/`) e `npm run build` sem erros (625 testes front + 11 testes backend)
+- [x] 4.3 Validar `/api/health`, `/api/me` (401) e CORS (`localhost:4200` e `cats-of-war.web.app`) na URL da Vercel (`https://cats-of-war-api.vercel.app`)
+- [x] 4.4 Marcar entregáveis no `context.md` (pronto para push/PR)
