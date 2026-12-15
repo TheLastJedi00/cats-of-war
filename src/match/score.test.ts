@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { MESS_BONUS_MAX, messBonus, nightPoints, Scoreboard, starsFor, totalPoints } from "./score";
+import {
+  emptyCatStats,
+  highlightPointsBase,
+  houseScoreBreakdown,
+  MESS_BONUS_MAX,
+  messBonus,
+  multiRankPoints,
+  nightPoints,
+  Scoreboard,
+  soloMessRankBonus,
+  soloRankPoints,
+  starsFor,
+  totalPoints,
+} from "./score";
 
 describe("pontuação", () => {
   it("+10 por barata derrotada", () => {
@@ -32,28 +45,101 @@ describe("pontuação", () => {
   });
 });
 
-describe("placar por gato", () => {
-  it("conta derrotadas, dano, desmaios e chineladas de cada gato", () => {
+describe("placar por gato e bônus da Casa (spec 024)", () => {
+  it("conta derrotadas, dano, desmaios, chineladas e estatísticas novas", () => {
     const s = new Scoreboard();
     s.damage("chico", 25);
-    s.damage("chico", 31.4);
+    s.damage("chico", 31.4, true);
     s.kill("chico");
     s.kill("nezuko", true);
     s.kill(null); // faísca: não é de ninguém, mas conta
     s.faint("neskau");
+    s.dodge("neskau");
+    s.taunt("chico");
+    s.takeDamage("chico", 42);
+    s.addMess("nezuko", 20);
+    s.addFastClear(15);
+
     expect(s.killed).toBe(3);
-    expect(s.points).toBe(30);
-    expect(s.byCat.chico).toEqual({ killed: 1, damage: 56, faints: 0, chineladas: 0 });
-    expect(s.byCat.nezuko).toEqual({ killed: 1, damage: 0, faints: 0, chineladas: 1 });
-    expect(s.byCat.neskau).toEqual({ killed: 0, damage: 0, faints: 1, chineladas: 0 });
+    // 30 (kills) + 25 (chinelada) + 30 (15s fast clear) + 5 (dodge) = 90
+    expect(s.points).toBe(90);
+    expect(s.byCat.chico).toMatchObject({ killed: 1, damage: 56, faints: 0, chineladas: 0, crits: 1, taunts: 1, damageTaken: 42 });
+    expect(s.byCat.nezuko).toMatchObject({ killed: 1, damage: 0, faints: 0, chineladas: 1, messPct: 20 });
+    expect(s.byCat.neskau).toMatchObject({ killed: 0, damage: 0, faints: 1, chineladas: 0, dodges: 1 });
+  });
+
+  it("calcula detalhamento completo da Casa com Noite Intacta", () => {
+    const s = new Scoreboard();
+    s.kill("chico");
+    s.kill("nezuko", true);
+    s.dodge("neskau");
+    s.addFastClear(10);
+
+    const b = houseScoreBreakdown(s.toJSON(), 50);
+    expect(b.kills).toBe(20);
+    expect(b.chineladas).toBe(25);
+    expect(b.fastClear).toBe(20);
+    expect(b.dodges).toBe(5);
+    expect(b.intactNight).toBe(150);
+    expect(b.mess).toBe(150);
+    expect(b.total).toBe(370);
+
+    s.faint("chico");
+    expect(houseScoreBreakdown(s.toJSON(), 50).intactNight).toBe(0);
+  });
+
+  it("calcula pontos de destaque base (Guizo + Caprichos)", () => {
+    const st = { ...emptyCatStats(), bellSec: 12.6, bellBonus: 40, whimPoints: 60 };
+    expect(highlightPointsBase(st)).toBe(12 * 3 + 40 + 60);
   });
 
   it("vai e volta pela rede sem perder nada", () => {
     const s = new Scoreboard();
     s.kill("chico");
-    s.damage("nezuko", 12);
+    s.damage("nezuko", 12, true);
+    s.addBellTime("chico", 10);
+    s.awardWhim("nezuko", 60);
     const back = Scoreboard.from(JSON.parse(JSON.stringify(s.toJSON())));
     expect(back.toJSON()).toEqual(s.toJSON());
     expect(Scoreboard.from(null).killed).toBe(0);
+  });
+});
+
+describe("conversão para Pontos de Patente (spec 024)", () => {
+  it("Multiplayer: soma Base da Casa + Pódio + Sem desmaio (máximo 215)", () => {
+    expect(multiRankPoints({ stars: 3, place: 1, faints: 0 })).toEqual({
+      houseBase: 150,
+      podium: 50,
+      cleanRun: 15,
+      total: 215,
+    });
+    expect(multiRankPoints({ stars: 3, place: 2, faints: 0 }).total).toBe(190);
+    expect(multiRankPoints({ stars: 3, place: 3, faints: 0 }).total).toBe(175);
+    expect(multiRankPoints({ stars: 0, place: 3, faints: 2 }).total).toBe(35);
+  });
+
+  it("Solo: converte faixas da Bagunça (0/10/20/30)", () => {
+    expect(soloMessRankBonus(0)).toEqual({ points: 0, label: "Arrumada" });
+    expect(soloMessRankBonus(19)).toEqual({ points: 0, label: "Arrumada" });
+    expect(soloMessRankBonus(20)).toEqual({ points: 10, label: "Bagunçada" });
+    expect(soloMessRankBonus(45)).toEqual({ points: 20, label: "Zoneada" });
+    expect(soloMessRankBonus(75)).toEqual({ points: 30, label: "Destruída" });
+  });
+
+  it("Solo: soma Base + Desafios + Sem desmaio + Chineladas + Bagunça (máximo 275)", () => {
+    expect(
+      soloRankPoints({ stars: 3, whimsCompleted: 2, faints: 0, chineladas: 4, messPct: 80 })
+    ).toEqual({
+      houseBase: 145,
+      whims: 50,
+      cleanRun: 20,
+      chineladas: 30,
+      mess: 30,
+      messTier: "Destruída",
+      total: 275,
+    });
+    expect(
+      soloRankPoints({ stars: 0, whimsCompleted: 0, faints: 1, chineladas: 0, messPct: 0 }).total
+    ).toBe(20);
   });
 });

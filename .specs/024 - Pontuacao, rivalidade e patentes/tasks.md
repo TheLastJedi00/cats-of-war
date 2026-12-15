@@ -12,7 +12,7 @@ Uma branch `feat/024-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 1. Patentes, pontuação e Prêmios Surpresa — `feat/024-pontuacao-patentes`
 
 - [x] 1.1 `src/match/ranks.ts` + `ranks.test.ts`: tabela das 7 patentes (0 a 7.000 pts), cálculo da patente atual, progresso até a próxima faixa e detecção de subida de patente (`leveledUp`)
-- [ ] 1.2 `src/match/score.ts` + `score.test.ts`: ampliar `CatStats` (`dodges`, `damageTaken`, `taunts`, `crits`, `messPct`, `whimsWon`, `bellSec`), novos bônus da Casa (chinelada `+25`, limpeza rápida `+2/s`, esquiva `+5`, noite intacta `+150`) e conversão para Pontos de Patente **Multi** (máx. `215`) e **Solo** (com Bagunça, máx. `275`)
+- [x] 1.2 `src/match/score.ts` + `score.test.ts`: ampliar `CatStats` (`dodges`, `damageTaken`, `taunts`, `crits`, `messPct`, `whimsWon`, `bellSec`), novos bônus da Casa (chinelada `+25`, limpeza rápida `+2/s`, esquiva `+5`, noite intacta `+150`) e conversão para Pontos de Patente **Multi** (máx. `215`) e **Solo** (com Bagunça, máx. `275`)
 - [ ] 1.3 `src/match/awards.ts` + `awards.test.ts`: cálculo dos 6 Prêmios Surpresa (*Muralha da Casa*, *Acrobata da Sala*, *Mestre do Chinelo*, *Intocável*, *Golpe de Mestre*, *Agente do Caos*), sorteio determinístico de 2 elegíveis (`> 0`), empates e classificação do pódio (**Gato Alfa**, 2º e 3º)
 
 ## 2. Guizo Dourado e Caprichos (simulação + RTDB) — `feat/024-guizo-caprichos`
