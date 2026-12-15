@@ -30,7 +30,7 @@ Uma branch `feat/024-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 4. Tela de resultado e Patentes — `feat/024-tela-resultado`
 
 - [x] 4.1 `src/ui/RankBadge.ts` (+ testes): ícones pixel art 12×12 das 7 patentes e barra de patente animada (etiqueta `SOLO`/`MULTIPLAYER`, barra antiga dourado escuro + ganho dourado claro, quadro `"SUBIU DE PATENTE!"`)
-- [ ] 4.2 `src/screens/result.ts`: fluxo completo do resultado — Resultado da Casa (com selo `NOVO` nos novos bônus e bônus zerado apagado), 2 cartas virando dos Prêmios Surpresa, pódio em degraus (3º sentado) + tabela de detalhamento, bloco "Desafios da Noite" no Solo, barra de patente (progresso local provisório até a spec de persistência) e etapas com botão `"Próximo"` no celular deitado
+- [x] 4.2 `src/screens/result.ts`: fluxo completo do resultado — Resultado da Casa (com selo `NOVO` nos novos bônus e bônus zerado apagado), 2 cartas virando dos Prêmios Surpresa, pódio em degraus (3º sentado) + tabela de detalhamento, bloco "Desafios da Noite" no Solo, barra de patente (progresso local provisório até a spec de persistência) e etapas com botão `"Próximo"` no celular deitado
 
 ## 5. Release e testes — `release/024-pontuacao-patentes`
 
