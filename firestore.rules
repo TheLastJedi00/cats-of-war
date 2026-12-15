@@ -52,6 +52,38 @@ service cloud.firestore {
       return c == null || c in ['chico', 'nezuko', 'neskau'];
     }
 
+    // ---------- Spec 025: estatísticas do jogador ----------
+
+    function count(v) {
+      return v is int && v >= 0;
+    }
+
+    function validMedals(m) {
+      return m is map
+        && m.keys().hasOnly(['alpha', 'muralha', 'acrobata', 'chinelo', 'intocavel', 'critico', 'caos'])
+        && m.keys().hasAll(['alpha', 'muralha', 'acrobata', 'chinelo', 'intocavel', 'critico', 'caos'])
+        && count(m.alpha) && count(m.muralha) && count(m.acrobata) && count(m.chinelo)
+        && count(m.intocavel) && count(m.critico) && count(m.caos);
+    }
+
+    function validStatsDoc(d) {
+      return d.keys().hasOnly(['soloPoints', 'multiPoints', 'kills', 'faints', 'medals', 'updatedAt'])
+        && d.keys().hasAll(['soloPoints', 'multiPoints', 'kills', 'faints', 'medals', 'updatedAt'])
+        && count(d.soloPoints) && count(d.multiPoints) && count(d.kills) && count(d.faints)
+        && validMedals(d.medals)
+        && d.updatedAt == request.time;
+    }
+
+    // Nenhum contador diminui: só se soma partida.
+    function monotonicStats(old, next) {
+      return next.soloPoints >= old.soloPoints && next.multiPoints >= old.multiPoints
+        && next.kills >= old.kills && next.faints >= old.faints
+        && next.medals.alpha >= old.medals.alpha && next.medals.muralha >= old.medals.muralha
+        && next.medals.acrobata >= old.medals.acrobata && next.medals.chinelo >= old.medals.chinelo
+        && next.medals.intocavel >= old.medals.intocavel && next.medals.critico >= old.medals.critico
+        && next.medals.caos >= old.medals.caos;
+    }
+
     // Índice de unicidade (case-sensitive) dos usernames. Fixo após criado.
     match /usernames/{username} {
       allow get: if true;
@@ -102,6 +134,22 @@ service cloud.firestore {
         // Remover a amizade apaga os dois lados: cada um pode apagar o próprio e o espelho.
         allow delete: if verified() && (request.auth.uid == uid || request.auth.uid == fid);
         allow update: if false;
+      }
+
+      // Resumo de patentes, abates, desmaios e medalhas (spec 025). Amigos confirmados podem ler.
+      match /stats/summary {
+        allow get: if signedInAs(uid)
+          || (verified() && exists(friendPath(uid, request.auth.uid)));
+        allow list: if false;
+
+        allow create: if signedInAs(uid)
+          && validStatsDoc(request.resource.data);
+
+        allow update: if signedInAs(uid)
+          && validStatsDoc(request.resource.data)
+          && monotonicStats(resource.data, request.resource.data);
+
+        allow delete: if false;
       }
     }
 
