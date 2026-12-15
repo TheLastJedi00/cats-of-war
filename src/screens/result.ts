@@ -14,7 +14,7 @@ import { CATS, type CatId } from "../net/MatchService";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
-import { RankProgressBar } from "../ui/RankBadge";
+import { PixelIcon, RankProgressBar, type PixelGlyph } from "../ui/RankBadge";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 
 export interface MatchResult {
@@ -29,14 +29,19 @@ export interface MatchResult {
   whimsCompleted?: WhimSummary[];
 }
 
-const AWARD_GLYPH: Record<AwardId, string> = {
-  muralha: "🛡",
-  acrobata: "⚡",
-  chinelo: "🩴",
-  intocavel: "✦",
-  critico: "★",
-  caos: "💥",
+/** Ícone pixel art de cada Prêmio Surpresa (fix da spec 024: sem emojis). */
+const AWARD_GLYPH: Record<AwardId, PixelGlyph> = {
+  muralha: "shield",
+  acrobata: "jump",
+  chinelo: "slipper",
+  intocavel: "feather",
+  critico: "spark",
+  caos: "chaos",
 };
+
+/** Mesma condição de "celular deitado" do resto do app (tokens.css / spec 014). */
+const COMPACT_LANDSCAPE = "(max-height: 500px)";
+const fmt = (n: number) => n.toLocaleString("pt-BR");
 
 /**
  * Resultado da noite (spec 009 + spec 024):
@@ -56,15 +61,22 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
   const animators: ReturnType<typeof SpriteAnimator>[] = [];
   const timers: number[] = [];
 
-  const bonusRow = (label: string, value: number, isNew = false) => [
-    h("dt", { class: value === 0 ? "is-zero" : "" }, label, isNew ? h("span", { class: "result__new" }, "NOVO") : ""),
-    h("dd", { class: value === 0 ? "is-zero" : "" }, `+${value}`),
+  // A conta ("6 × 25") fica num span à parte, que some em telas estreitas (fix 024).
+  const bonusRow = (label: string, value: number, isNew = false, calc = "") => [
+    h(
+      "dt",
+      { class: value === 0 ? "is-zero" : "" },
+      label,
+      calc ? h("span", { class: "result__calc" }, `(${calc})`) : "",
+      isNew ? h("span", { class: "result__new" }, "NOVO") : "",
+    ),
+    h("dd", { class: value === 0 ? "is-zero" : "" }, `+${fmt(value)}`),
   ];
 
   // ---------- Etapa 1: Resultado da Casa ----------
   const stepHouse = h(
     "div",
-    { class: "result__step" },
+    { class: "result__step result__step--house" },
     h("p", { class: "result__dawn" }, "04:00 — Amanheceu"),
     h(
       "p",
@@ -77,21 +89,21 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
       { class: "result__score" },
       h("dt", {}, "Derrotadas"),
       h("dd", {}, `${killed} / ${TOTAL_ROACHES}`),
-      h("dt", {}, "Abates (+10)"),
-      h("dd", {}, `+${house.kills}`),
-      ...bonusRow(`Chineladas (${house.chineladaCount} × 25)`, house.chineladas, true),
-      ...bonusRow(`Limpeza rápida (${house.fastClearSec} s × 2)`, house.fastClear, true),
-      ...bonusRow(`Esquivas perfeitas (${house.dodgeCount} × 5)`, house.dodges, true),
+      ...bonusRow("Abates", house.kills, false, `${killed} × 10`),
+      ...bonusRow("Chineladas", house.chineladas, true, `${house.chineladaCount} × 25`),
+      ...bonusRow("Limpeza rápida", house.fastClear, true, `${house.fastClearSec} s × 2`),
+      ...bonusRow("Esquivas perfeitas", house.dodges, true, `${house.dodgeCount} × 5`),
       ...bonusRow(
-        house.totalFaints === 0
-          ? "Noite intacta (0 desmaios)"
-          : `Noite intacta (${house.totalFaints} desmaio${house.totalFaints === 1 ? "" : "s"})`,
+        "Noite intacta",
         house.intactNight,
         true,
+        stars.stars === 0
+          ? "precisa de 1★"
+          : `${house.totalFaints} desmaio${house.totalFaints === 1 ? "" : "s"}`,
       ),
-      ...bonusRow(`Bônus da bagunça (${house.messPct}%)`, house.mess),
+      ...bonusRow("Bônus da bagunça", house.mess, false, `${house.messPct}%`),
       h("dt", { class: "result__total" }, "Total da Casa"),
-      h("dd", { class: "result__total" }, String(house.total)),
+      h("dd", { class: "result__total" }, fmt(house.total)),
     ),
   );
 
@@ -111,7 +123,7 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
         h(
           "div",
           { class: "result__award-front" },
-          h("span", { class: "result__award-icon" }, AWARD_GLYPH[a.id]),
+          h("span", { class: "result__award-icon" }, PixelIcon(AWARD_GLYPH[a.id], 24)),
           h("strong", {}, a.name),
           h("small", {}, a.criteria),
           h("p", { class: "result__award-winner" }, winnerNames),
@@ -126,7 +138,7 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
       steps.push(
         h(
           "div",
-          { class: "result__step" },
+          { class: "result__step result__step--awards" },
           h("h2", { class: "result__subtitle" }, "Prêmios Surpresa"),
           h("div", { class: "result__awards" }, ...awardCards),
         ),
@@ -146,10 +158,10 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
         return h(
           "div",
           { class: `result__podium-col is-place-${e.place} match__cat--${char.class}` },
-          e.isAlpha ? h("span", { class: "result__alpha-tag" }, "👑 Gato Alfa") : h("span", { class: "result__place-tag" }, `${e.place}º`),
+          e.isAlpha ? h("span", { class: "result__alpha-tag" }, PixelIcon("crown", 20), "Gato Alfa") : h("span", { class: "result__place-tag" }, " "),
           anim.el,
           h("b", { class: "result__podium-name" }, r.players[e.cat] ?? char.name),
-          h("span", { class: "result__podium-pts" }, `${e.highlightTotal} pts`),
+          h("span", { class: "result__podium-pts" }, `${fmt(e.highlightTotal)} pts`),
           h("div", { class: "result__podium-step" }, `${e.place}º`),
         );
       }),
@@ -160,7 +172,7 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
       const st = r.score.byCat[e.cat];
       const rankPts = multiRankPoints({ stars: stars.stars, place: e.place, faints: st?.faints ?? 0 });
       if (e.cat === myCat) myRankGain = rankPts.total;
-      const icons = e.awardsWon.map((id) => h("span", { class: "result__mini-award", title: AWARD_DEFS[id].name }, AWARD_GLYPH[id]));
+      const icons = e.awardsWon.map((id) => h("span", { class: "result__mini-award" }, PixelIcon(AWARD_GLYPH[id], 16, AWARD_DEFS[id].name)));
       return h(
         "tr",
         { class: `result__row match__cat--${char.class}${e.cat === myCat ? " is-me" : ""}` },
@@ -176,9 +188,12 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
     steps.push(
       h(
         "div",
-        { class: "result__step" },
+        { class: "result__step result__step--podium" },
         h("h2", { class: "result__subtitle" }, "Pódio da Noite"),
         podiumEl,
+        h(
+          "div",
+          { class: "result__podium-detail" },
         h(
           "table",
           { class: "result__cats" },
@@ -189,7 +204,8 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
           ),
           h("tbody", {}, ...rows),
         ),
-        h("p", { class: "result__legend" }, "Patente Multi = Base da Casa (estrelas) + Pódio (50/25/10) + Sem desmaio (+15)."),
+        h("p", { class: "result__legend" }, "Patente Multi = Base da Casa (estrelas) + Pódio (50/25/10) + Sem desmaio (+15, com 1★ ou mais)."),
+        ),
       ),
     );
   } else {
@@ -221,17 +237,17 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
     steps.push(
       h(
         "div",
-        { class: "result__step" },
+        { class: "result__step result__step--solo" },
         h("h2", { class: "result__subtitle" }, "Desafios da Noite & Patente Solo"),
         h("ul", { class: "result__whim-list" }, ...whimItems),
         h(
           "dl",
           { class: "result__score" },
-          ...bonusRow(`Base da Casa (${stars.stars}★)`, soloPts.houseBase),
-          ...bonusRow(`Desafios da Noite (${completedCount}/2)`, soloPts.whims),
-          ...bonusRow("Sem desmaios", soloPts.cleanRun),
-          ...bonusRow(`Chineladas (${st?.chineladas ?? 0})`, soloPts.chineladas),
-          ...bonusRow(`Bagunça — ${soloPts.messTier} (${Math.round(r.messPct)}%)`, soloPts.mess),
+          ...bonusRow("Base da Casa", soloPts.houseBase, false, `${stars.stars}★`),
+          ...bonusRow("Desafios da Noite", soloPts.whims, false, `${completedCount}/2`),
+          ...bonusRow("Sem desmaios", soloPts.cleanRun, false, stars.stars === 0 ? "precisa de 1★" : ""),
+          ...bonusRow("Chineladas", soloPts.chineladas, false, `${st?.chineladas ?? 0} × 10`),
+          ...bonusRow(`Bagunça: ${soloPts.messTier}`, soloPts.mess, false, `${Math.round(r.messPct)}%`),
           h("dt", { class: "result__total" }, "Pontos de Patente Solo"),
           h("dd", { class: "result__total" }, `+${soloPts.total}`),
         ),
@@ -245,12 +261,12 @@ export function ResultView(r: MatchResult, onExit: () => void): { el: HTMLElemen
   const rankRes = applyRankGain(beforePts, myRankGain);
   saveLocalRankPoints(queue, rankRes.after);
 
-  steps.push(h("div", { class: "result__step" }, RankProgressBar(queue, rankRes)));
+  steps.push(h("div", { class: "result__step result__step--rank" }, RankProgressBar(queue, rankRes)));
 
   // ---------- Modo em etapas no celular deitado ----------
   let currentStep = 0;
   const isCompactLandscape = typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(max-height: 520px)").matches
+    ? window.matchMedia(COMPACT_LANDSCAPE).matches
     : false;
 
   const nextBtn = Button({

@@ -74,6 +74,98 @@ const PIXEL_ICONS: Record<RankId, string> = {
   `,
 };
 
+/**
+ * Ícones pixel art 12×12 dos Prêmios Surpresa e da coroa do Gato Alfa (fix da spec 024):
+ * substituem os emojis, que fugiam do estilo do app e variavam por sistema.
+ */
+export type PixelGlyph = "shield" | "jump" | "slipper" | "feather" | "spark" | "chaos" | "crown" | "bell";
+
+const PIXEL_GLYPHS: Record<PixelGlyph, string> = {
+  // Escudo (Muralha da Casa)
+  shield: `
+    <rect x="2" y="1" width="8" height="6" fill="#4a90e2"/>
+    <rect x="3" y="7" width="6" height="2" fill="#4a90e2"/>
+    <rect x="4" y="9" width="4" height="1" fill="#4a90e2"/>
+    <rect x="5" y="10" width="2" height="1" fill="#4a90e2"/>
+    <rect x="3" y="2" width="2" height="4" fill="#9fd8ff"/>
+    <rect x="5" y="2" width="2" height="7" fill="#2f6bb0"/>
+  `,
+  // Seta de salto (Acrobata da Sala)
+  jump: `
+    <rect x="5" y="1" width="2" height="1" fill="#f5a623"/>
+    <rect x="4" y="2" width="4" height="1" fill="#f5a623"/>
+    <rect x="3" y="3" width="6" height="1" fill="#f5a623"/>
+    <rect x="5" y="4" width="2" height="4" fill="#f5a623"/>
+    <rect x="2" y="9" width="8" height="1" fill="#9a93b8"/>
+    <rect x="1" y="10" width="10" height="1" fill="#3a3458"/>
+  `,
+  // Chinelo (Mestre do Chinelo)
+  slipper: `
+    <rect x="3" y="1" width="6" height="10" fill="#ff5d73"/>
+    <rect x="4" y="2" width="4" height="8" fill="#f2ecff"/>
+    <rect x="4" y="4" width="4" height="1" fill="#c23a52"/>
+    <rect x="5" y="3" width="2" height="1" fill="#c23a52"/>
+  `,
+  // Pena (Intocável)
+  feather: `
+    <rect x="7" y="1" width="2" height="1" fill="#f2ecff"/>
+    <rect x="6" y="2" width="3" height="2" fill="#f2ecff"/>
+    <rect x="5" y="4" width="3" height="2" fill="#f2ecff"/>
+    <rect x="4" y="6" width="3" height="2" fill="#c9c3e6"/>
+    <rect x="3" y="8" width="2" height="1" fill="#c9c3e6"/>
+    <rect x="2" y="9" width="2" height="2" fill="#9a93b8"/>
+  `,
+  // Faísca de crítico (Golpe de Mestre)
+  spark: `
+    <rect x="5" y="0" width="2" height="12" fill="#ffd166"/>
+    <rect x="0" y="5" width="12" height="2" fill="#ffd166"/>
+    <rect x="4" y="4" width="4" height="4" fill="#ffd166"/>
+    <rect x="5" y="5" width="2" height="2" fill="#f2ecff"/>
+    <rect x="2" y="2" width="1" height="1" fill="#ffd166"/>
+    <rect x="9" y="9" width="1" height="1" fill="#ffd166"/>
+    <rect x="9" y="2" width="1" height="1" fill="#ffd166"/>
+    <rect x="2" y="9" width="1" height="1" fill="#ffd166"/>
+  `,
+  // Caco de vaso quebrado (Agente do Caos)
+  chaos: `
+    <rect x="2" y="6" width="8" height="4" fill="#b07a4c"/>
+    <rect x="3" y="10" width="6" height="1" fill="#6a4a32"/>
+    <rect x="4" y="6" width="1" height="2" fill="#6a4a32"/>
+    <rect x="7" y="7" width="1" height="2" fill="#6a4a32"/>
+    <rect x="2" y="2" width="2" height="2" fill="#b07a4c"/>
+    <rect x="8" y="1" width="2" height="2" fill="#b07a4c"/>
+    <rect x="5" y="3" width="1" height="1" fill="#ff5d73"/>
+    <rect x="10" y="4" width="1" height="1" fill="#ff5d73"/>
+  `,
+  // Guizo Dourado
+  bell: `
+    <rect x="5" y="0" width="2" height="2" fill="#b8860b"/>
+    <rect x="4" y="2" width="4" height="1" fill="#ffd166"/>
+    <rect x="3" y="3" width="6" height="2" fill="#ffd166"/>
+    <rect x="2" y="5" width="8" height="3" fill="#ffd166"/>
+    <rect x="1" y="8" width="10" height="1" fill="#b8860b"/>
+    <rect x="4" y="3" width="1" height="3" fill="#fff4c2"/>
+    <rect x="5" y="9" width="2" height="2" fill="#b8860b"/>
+  `,
+  // Coroa (Gato Alfa)
+  crown: `
+    <rect x="1" y="3" width="1" height="5" fill="#ffd166"/>
+    <rect x="5" y="2" width="2" height="6" fill="#ffd166"/>
+    <rect x="10" y="3" width="1" height="5" fill="#ffd166"/>
+    <rect x="2" y="5" width="8" height="3" fill="#ffd166"/>
+    <rect x="1" y="8" width="10" height="2" fill="#b8860b"/>
+    <rect x="5" y="6" width="2" height="1" fill="#ff5d73"/>
+  `,
+};
+
+export function PixelIcon(id: PixelGlyph, size = 24, title?: string): HTMLElement {
+  const wrap = h("span", { class: `rank-icon pixel-icon pixel-icon--${id}`, "aria-hidden": title ? undefined : "true", title });
+  wrap.style.width = `${size}px`;
+  wrap.style.height = `${size}px`;
+  wrap.innerHTML = `<svg viewBox="0 0 12 12" width="${size}" height="${size}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${PIXEL_GLYPHS[id]}</svg>`;
+  return wrap;
+}
+
 export function RankIcon(id: RankId, size = 32): HTMLElement {
   const wrap = h("span", { class: `rank-icon rank-icon--${id}`, "aria-hidden": "true" });
   wrap.style.width = `${size}px`;
@@ -92,7 +184,8 @@ export function RankProgressBar(queue: RankQueue, res: RankGainResult): HTMLElem
   const oldPct = res.leveledUp ? 0 : res.progressBefore.pct;
   const gainPct = Math.max(0, after.pct - oldPct);
 
-  const rangeText = after.next ? `${after.points} / ${after.next.minPoints}` : `${after.points} (MÁX)`;
+  const fmt = (n: number) => n.toLocaleString("pt-BR");
+  const rangeText = after.next ? `${fmt(after.points)} / ${fmt(after.next.minPoints)}` : `${fmt(after.points)} (MÁX)`;
 
   const bar = h(
     "div",

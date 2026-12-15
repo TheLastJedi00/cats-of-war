@@ -2,6 +2,7 @@ import { getCharacter } from "../data/characters";
 import type { MatchHud } from "../game/MatchScene";
 import type { CatId } from "../net/MatchService";
 import { Button } from "../ui/Button";
+import { PixelIcon } from "../ui/RankBadge";
 import { h } from "../ui/dom";
 
 const PHASE: Record<MatchHud["phase"], string> = { prep: "Anoitecendo", night: "Noite", dawn: "Amanheceu" };
@@ -76,6 +77,13 @@ export function MatchHudView() {
   let hordesKey = "";
   let hlKey = "";
   let whimScoresKey = "";
+  let hlPlaceKey = "";
+
+  /** Fix spec 024: o Destaque fica logo abaixo do painel de Hordas, sem sobrepor. */
+  const placeHighlights = () => {
+    const visible = hordes.isConnected && getComputedStyle(hordes).display !== "none";
+    highlights.style.top = visible ? `${hordes.offsetTop + hordes.offsetHeight + 12}px` : "";
+  };
 
   return {
     els: [top, warn, whim, highlights, bellToast, hordes, faint],
@@ -94,8 +102,10 @@ export function MatchHudView() {
         set(warnSecs, String(s.warning.secs));
       }
 
-      // Faixa do Capricho (oculta se o aviso de horda estiver ativo para não sobrepor)
-      whim.hidden = !s.whim || Boolean(s.warning);
+      // Faixa do Capricho. Fix spec 024: com o aviso de horda na tela, desce para logo
+      // abaixo dele em vez de sumir (o cronômetro e a meta continuam visíveis).
+      whim.hidden = !s.whim;
+      whim.style.top = s.whim && s.warning ? `${warn.offsetTop + warn.offsetHeight + 8}px` : "";
       if (s.whim) {
         const w = s.whim;
         whim.classList.toggle("is-warn", w.phase === "warn");
@@ -131,6 +141,11 @@ export function MatchHudView() {
       highlights.hidden = !showHl;
       if (showHl) {
         const nextHlKey = s.highlights.map((x) => `${x.uid}:${x.points}:${x.hasBell ? 1 : 0}`).join("|");
+        const placeKey = `${hordesKey}|${innerWidth}x${innerHeight}|${hordes.className}`;
+        if (placeKey !== hlPlaceKey) {
+          hlPlaceKey = placeKey;
+          placeHighlights();
+        }
         if (nextHlKey !== hlKey) {
           hlKey = nextHlKey;
           highlightList.replaceChildren(
@@ -145,7 +160,7 @@ export function MatchHudView() {
                   { class: "night__hl-name" },
                   x.username,
                   h("small", {}, ` · ${char.name}`),
-                  x.hasBell ? h("span", { class: "night__bell-dot", title: "Com o Guizo Dourado" }, "●") : "",
+                  x.hasBell ? h("span", { class: "night__bell-dot" }, PixelIcon("bell", 14, "Com o Guizo Dourado")) : "",
                 ),
                 h("b", { class: "night__hl-pts" }, String(x.points)),
               );
