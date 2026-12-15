@@ -19,7 +19,7 @@ Uma branch `feat/023-<fase>` por fase e um commit por task. No fim, merge em `re
 ## 2. Deploy e variáveis na Vercel — `feat/023-vercel-deploy`
 
 - [x] 2.1 Vincular `server/` ao projeto `leno/cats-of-war-api` na Vercel e subir `FIREBASE_SERVICE_ACCOUNT` (*sensitive*) e `FIREBASE_DATABASE_URL` nas variáveis de ambiente (`production`, `preview`, `development`)
-- [ ] 2.2 Publicar em produção (`vercel --prod`) e validar `GET /api/health` retornando `ok: true` e `firebaseConfigured: true`
+- [x] 2.2 Publicar em produção (`vercel --prod`) e validar `GET /api/health` retornando `ok: true` e `firebaseConfigured: true` (`https://cats-of-war-api.vercel.app`)
 
 ## 3. Conexão do front-end — `feat/023-front-client`
 
