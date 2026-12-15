@@ -23,6 +23,7 @@ import { menuScreen } from "./screens/menu";
 import { pickScreen } from "./screens/pick";
 import { playScreen } from "./screens/play";
 import { trainingScreen } from "./screens/training";
+import { usernameScreen } from "./screens/username";
 import { verifyScreen } from "./screens/verify";
 import { friendsScreen } from "./screens/friends";
 import { acceptInvite } from "./screens/acceptInvite";
@@ -55,6 +56,7 @@ bindKeyboardFocus();
 const routes: Record<string, Screen> = {
   "/login": loginScreen,
   "/verify": verifyScreen,
+  "/username": usernameScreen,
   "/auth/callback": callbackScreen,
   "/menu": menuScreen,
   "/play": playScreen,

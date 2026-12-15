@@ -1,8 +1,10 @@
 import { auth } from "../auth";
+import { homeFor } from "../auth/guard";
 import { validateEmail, validatePassword, validateUsername } from "../auth/validation";
 import { navigate, type Screen } from "../router";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
+import { GoogleIcon } from "../ui/GoogleIcon";
 import { h } from "../ui/dom";
 import { Panel } from "../ui/Panel";
 import { Tabs } from "../ui/Tabs";
@@ -15,6 +17,24 @@ export const loginScreen: Screen = (root, route) => {
     return;
   }
   const service = auth;
+
+  // ---------- Continuar com Google (spec 026): entra ou cria a conta, fora das abas ----------
+  const google = Button({ label: "Continuar com Google", variant: "secondary", block: true });
+  google.classList.add("btn--google");
+  google.prepend(GoogleIcon());
+  const googleMsg = h("div", { class: "form__msg", "aria-live": "polite" });
+  google.addEventListener("click", async () => {
+    googleMsg.replaceChildren();
+    google.setLoading(true, "Conectando");
+    const r = await service.signInWithGoogle();
+    google.setLoading(false);
+    // Já tem username: menu; 1º acesso: escolher o username.
+    if (r.ok) return navigate(homeFor(service.status()));
+    // Fechou a janela de propósito: só reabilita o botão.
+    if (r.code === "popup_closed") return;
+    googleMsg.replaceChildren(Alert("error", r.message));
+  });
+  const divider = h("div", { class: "auth__or", role: "separator" }, h("span", {}, "ou"));
 
   // ---------- Entrar ----------
   const inEmail = TextField({ label: "E-mail", name: "email", type: "email", autocomplete: "email", placeholder: "voce@exemplo.com" });
@@ -102,6 +122,9 @@ export const loginScreen: Screen = (root, route) => {
         { class: "auth__panel" },
         notice === "confirmed" ? Alert("success", "E-mail confirmado. Entre com sua senha.") : "",
         service.lastSignOutReason() === "expired" ? Alert("info", "Sua sessão expirou. Entre de novo.") : "",
+        google,
+        googleMsg,
+        divider,
         tabs.el,
       ),
     ),
