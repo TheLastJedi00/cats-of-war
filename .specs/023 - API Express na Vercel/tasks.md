@@ -1,0 +1,34 @@
+# Tasks — Spec 023: API Express na Vercel
+
+Referência: [context.md](./context.md) · depende das specs 003 e 010
+
+Uma branch `feat/023-<fase>` por fase e um commit por task. No fim, merge em `release/023-api-vercel`.
+
+## 0. Validação
+
+- [x] 0.1 Decisões: **Express** em `server/` neste mesmo repositório, projeto independente na Vercel (`cats-of-war-api`), reordenação para vir antes da Spec 024 (pontuação e patentes)
+- [x] 0.2 Revisão deste `context.md` e `tasks.md` por você (porta local `3000` conforme `RULES.md`, rotas `/api/health` e `/api/me`, CORS, TDD com Vitest + Supertest)
+
+## 1. Fundação da API (TDD) — `feat/023-api-base`
+
+- [x] 1.1 Inicializar `server/` (`package.json`, `tsconfig.json`, `vercel.json`, `.gitignore` com `.vercel/`)
+- [ ] 1.2 Escrever testes do backend primeiro (`server/tests/auth.test.ts` e `server/tests/app.test.ts`) cobrindo `/health`, `/api/health`, `/api/me`, CORS, erros de token e `404`
+- [ ] 1.3 Implementar `server/src/firebase.ts` (singleton `firebase-admin` com `FIREBASE_SERVICE_ACCOUNT` e fallback para emuladores) e `server/src/auth.ts` (`requireAuth`)
+- [ ] 1.4 Implementar `server/src/app.ts`, `server/api/index.ts` e `server/src/dev.ts` (porta `3000`), garantindo todos os testes e `tsc --noEmit` passando
+
+## 2. Deploy e variáveis na Vercel — `feat/023-vercel-deploy`
+
+- [ ] 2.1 Vincular `server/` ao projeto `leno/cats-of-war-api` na Vercel e subir `FIREBASE_SERVICE_ACCOUNT` (*sensitive*) e `FIREBASE_DATABASE_URL` nas variáveis de ambiente (`production`, `preview`, `development`)
+- [ ] 2.2 Publicar em produção (`vercel --prod`) e validar `GET /api/health` retornando `ok: true` e `firebaseConfigured: true`
+
+## 3. Conexão do front-end — `feat/023-front-client`
+
+- [ ] 3.1 Adicionar `VITE_API_URL` em `.env.example` e `.env.local` (apontando para a URL da API)
+- [ ] 3.2 Escrever testes de `src/net/apiClient.test.ts` e implementar `src/net/apiClient.ts` (fetch com `VITE_API_URL`, envio de `Authorization: Bearer <idToken>` e `ApiError`)
+
+## 4. Release e testes — `release/023-api-vercel`
+
+- [ ] 4.1 Merge das branches `feat/023-*` em `release/023-api-vercel`
+- [ ] 4.2 Rodar `npm test` (front e `server/`) e `npm run build` sem erros
+- [ ] 4.3 Subir backend (`localhost:3000`) e front (`localhost:4200`), validar no Chrome a comunicação com `/api/health` e `/api/me` autenticado sem erros de CORS (e conferir resposta da URL na Vercel)
+- [ ] 4.4 Marcar entregáveis no `context.md` e abrir o PR
