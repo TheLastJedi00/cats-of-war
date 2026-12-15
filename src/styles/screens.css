@@ -455,6 +455,7 @@
 }
 .account .form {
   width: 100%;
+  text-align: left;
 }
 .account .play-pick__item:disabled {
   cursor: default;
