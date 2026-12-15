@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview — Spec 025 · Perfil de ranking e estatísticas</title>
+<style>
+@font-face { font-family: "Press Start 2P"; src: url("../../public/assets/fonts/press-start-2p.woff2") format("woff2"); }
+@font-face { font-family: "VT323"; src: url("../../public/assets/fonts/vt323.woff2") format("woff2"); }
+:root {
+  --deep:#0b0a14; --bg:#141221; --panel:#1e1b30; --panel-2:#2a2542; --line:#3a3458; --ink:#f2ecff; --muted:#9a93b8;
+  --primary:#ff5d73; --primary-dk:#c23a52; --gold:#ffd166; --gold-dk:#b8860b; --success:#5fd38d; --danger:#f26368;
+  --px:4px; --display:"Press Start 2P", monospace; --body:"VT323", monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{--frame:var(--line);--pb:0 calc(-1*var(--px)) 0 0 var(--frame),0 var(--px) 0 0 var(--frame),calc(-1*var(--px)) 0 0 0 var(--frame),var(--px) 0 0 0 var(--frame)}
+body{margin:0;background:var(--deep);color:var(--ink);font-family:var(--body);font-size:22px;line-height:1.15;-webkit-font-smoothing:none}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.5}
+p{margin:0}
+button{font:inherit;color:inherit}
+.panel{background:var(--panel);box-shadow:var(--pb)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+header.top h1{font-size:14px;color:var(--gold)}
+header.top small{color:var(--muted);font-size:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 24px}
+.tab{font-family:var(--display);font-size:10px;padding:12px 14px;border:0;background:var(--panel-2);color:var(--ink);cursor:pointer;box-shadow:var(--pb)}
+.tab[aria-selected=true]{background:var(--primary);color:var(--deep);--frame:var(--primary-dk)}
+.btn{font-family:var(--display);font-size:9px;padding:10px 12px;border:0;background:var(--panel-2);color:var(--ink);cursor:pointer;box-shadow:var(--pb)}
+.btn--pri{background:var(--primary);color:var(--deep);--frame:var(--primary-dk)}
+.btn--ghost{background:none;box-shadow:none;color:var(--muted)}
+.view{display:none}.view.is-on{display:grid;gap:20px}
+.notes{padding:14px 18px;font-size:20px;color:var(--muted)}
+.notes b{color:var(--ink);font-weight:400}
+.notes ul{margin:6px 0 0;padding-left:20px}
+.notes code{font-family:var(--body);color:var(--gold)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.label{font-family:var(--display);font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.pix{display:inline-block;vertical-align:middle;flex:none}
+.pix svg{display:block}
+
+/* ---------- barra de patente (reaproveita o visual da 024) ---------- */
+.bar{position:relative;height:14px;background:var(--deep);box-shadow:0 0 0 2px var(--line)}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--gold)}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 10px,rgb(11 10 20 / .5) 10px 12px)}
+
+/* ---------- MENU ---------- */
+.device{position:relative;margin:0 auto;overflow:hidden;background:
+  radial-gradient(ellipse at 70% 110%,#2b2240 0 40%,transparent 41%),linear-gradient(#141221,#1b1630);box-shadow:var(--pb)}
+.device.is-desk{width:100%;height:600px}
+.device.is-land{width:780px;max-width:100%;height:360px}
+.device::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:#2a2240;box-shadow:0 -6px 0 #3a2f55}
+.menu{position:relative;z-index:1;height:100%;display:flex;align-items:center;padding:0 8%}
+.menu__col{display:grid;gap:24px;justify-items:start}
+.logo{font-family:var(--display);font-size:34px;line-height:1.2;color:var(--gold);text-shadow:4px 4px 0 var(--primary-dk),8px 8px 0 var(--deep)}
+.logo small{display:block;font-size:12px;color:var(--primary);text-shadow:2px 2px 0 var(--deep);margin-top:6px}
+.menu__list{display:grid;justify-items:start;gap:8px}
+.menu__item{position:relative;border:0;background:none;padding:12px 0 12px 40px;color:var(--muted);font-family:var(--display);font-size:20px;line-height:1;cursor:pointer}
+.menu__item:focus-visible{outline:none}
+.menu__item.is-active{color:var(--gold);text-shadow:4px 4px 0 var(--primary-dk)}
+.menu__item.is-active::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-12px;color:var(--gold);box-shadow:8px 0,16px 0,0 4px,24px 4px,8px 8px,12px 8px,16px 8px,4px 12px,8px 12px,12px 12px,16px 12px,20px 12px,4px 16px,8px 16px,12px 16px,16px 16px,20px 16px,8px 20px,12px 20px,16px 20px;animation:paw .8s steps(2) infinite}
+@keyframes paw{50%{transform:translateX(4px)}}
+.menu__cat{position:absolute;right:10%;bottom:58px;z-index:1;width:96px;height:72px;background:
+  linear-gradient(#f5a623,#f5a623) 16px 24px/64px 40px no-repeat,
+  linear-gradient(#f5a623,#f5a623) 12px 8px/16px 20px no-repeat,
+  linear-gradient(#f5a623,#f5a623) 68px 8px/16px 20px no-repeat;image-rendering:pixelated;filter:drop-shadow(4px 4px 0 var(--deep))}
+
+/* botão de perfil (novo) */
+.mprof{width:min(100%,440px);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ic nm q" "ic rk pts" "ic bar bar";
+  column-gap:14px;row-gap:4px;align-items:center;padding:12px 16px;border:0;text-align:left;cursor:pointer;background:var(--panel);box-shadow:var(--pb);transition:transform .1s steps(2)}
+.mprof:hover{--frame:var(--gold);background:var(--panel-2)}
+.mprof:focus-visible{outline:none;--frame:var(--gold);background:var(--panel-2);box-shadow:var(--pb),0 0 0 8px rgb(255 209 102 / .25)}
+.mprof:active{transform:translateY(2px)}
+.mprof .ic{grid-area:ic;align-self:center}
+.mprof .nm{grid-area:nm;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mprof .q{grid-area:q;justify-self:end;font-family:var(--display);font-size:7px;padding:3px 5px;background:var(--panel-2);color:var(--muted)}
+.mprof:hover .q,.mprof:focus-visible .q{background:var(--deep)}
+.mprof .rk{grid-area:rk;font-family:var(--display);font-size:9px;line-height:1.4}
+.mprof .pts{grid-area:pts;justify-self:end;font-size:18px;color:var(--muted);white-space:nowrap}
+.mprof .bar{grid-area:bar;margin-top:4px}
+.mprof .chev{display:none}
+
+.device.is-land .menu{padding:0 6%;justify-content:center}
+.device.is-land .menu__col{grid-template-columns:auto auto;column-gap:56px;row-gap:8px;align-items:center}
+.device.is-land .menu__col>*{grid-column:1}
+.device.is-land .menu__list{grid-column:2;grid-row:1/span 2;gap:0}
+.device.is-land .logo{font-size:22px;align-self:end}
+.device.is-land .logo small{font-size:9px}
+.device.is-land .menu__item{font-size:13px;min-height:44px;padding-left:36px}
+.device.is-land .mprof{width:300px;padding:8px 10px;column-gap:10px;row-gap:2px;align-self:start}
+.device.is-land .mprof .nm{font-size:20px}
+.device.is-land .mprof .rk{font-size:7px}
+.device.is-land .mprof .pts{font-size:16px}
+.device.is-land .mprof .bar{height:10px;margin-top:2px}
+.device.is-land .menu__cat,.device.is-land::after{display:none}
+
+/* ---------- MODAL ---------- */
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgb(11 10 20 / .78)}
+.ov[hidden]{display:none}
+.modal{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 22px;display:grid;gap:16px;background:var(--panel);box-shadow:var(--pb);animation:pop .25s steps(3)}
+@keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+.m-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.m-head h2{font-size:14px;color:var(--gold)}
+.m-head .kick{font-family:var(--display);font-size:7px;color:var(--muted);display:block;margin-bottom:6px}
+.pres{font-size:20px;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.pres::before{content:"";width:8px;height:8px;background:currentColor}
+.pres.is-online{color:var(--success)}.pres.is-lobby{color:var(--gold)}.pres.is-match{color:var(--primary)}.pres.is-offline{color:var(--muted)}
+.m-sec{display:grid;gap:10px}
+.m-sec>h3{font-size:8px;color:var(--muted);letter-spacing:1px}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.track{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"q q" "ic info" "bar bar" "pts pts";gap:6px 10px;padding:12px;background:var(--panel-2);box-shadow:0 0 0 2px var(--line)}
+.track.is-feat{box-shadow:0 0 0 2px var(--gold)}
+.track .q{grid-area:q;font-family:var(--display);font-size:7px;color:var(--muted);display:flex;justify-content:space-between}
+.track.is-feat .q b{color:var(--gold);font-weight:400}
+.track .ic{grid-area:ic}
+.track .info{grid-area:info;align-self:center;font-family:var(--display);font-size:9px;line-height:1.5}
+.track .bar{grid-area:bar}
+.track .pts{grid-area:pts;font-size:18px;color:var(--muted);text-align:right}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 14px;background:var(--panel-2)}
+.stat .pix{grid-row:span 2}
+.stat b{font-family:var(--display);font-size:18px;font-weight:400;color:var(--ink)}
+.stat span{font-size:18px;color:var(--muted)}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.medal{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 8px 10px;text-align:center;background:var(--panel-2);box-shadow:0 0 0 2px var(--line);cursor:help}
+.medal:hover,.medal:focus-visible{outline:none;box-shadow:0 0 0 2px var(--gold)}
+.medal .mn{font-family:var(--display);font-size:7px;line-height:1.6;min-height:22px;display:grid;place-items:center}
+.medal .mc{position:absolute;top:6px;right:6px;font-family:var(--display);font-size:9px;color:var(--gold)}
+.medal .crit{font-size:16px;color:var(--muted);line-height:1}
+.medal.is-alpha{box-shadow:0 0 0 2px var(--gold-dk)}
+.medal.is-empty{box-shadow:0 0 0 2px var(--line)}
+.medal.is-empty .pix{filter:grayscale(1) brightness(.6);opacity:.5}
+.medal.is-empty .mn,.medal.is-empty .mc{color:var(--muted)}
+.medal.is-empty .mc{opacity:.6}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.m-foot .hint{margin-right:auto;font-size:18px;color:var(--muted)}
+.loading{display:grid;justify-items:center;gap:12px;padding:40px 0;color:var(--muted)}
+.dots{display:flex;gap:8px}.dots i{width:10px;height:10px;background:var(--gold);animation:dot 1s steps(2) infinite}
+.dots i:nth-child(2){animation-delay:.33s}.dots i:nth-child(3){animation-delay:.66s}
+@keyframes dot{50%{opacity:.2}}
+.zero-note{font-size:18px;color:var(--muted);text-align:center;padding:6px;background:var(--deep)}
+
+/* ---------- AMIGOS ---------- */
+.fscreen{display:grid;gap:16px;padding:20px;background:linear-gradient(#141221,#1b1630);box-shadow:var(--pb)}
+.ftop{display:flex;align-items:center;gap:16px}
+.ftop h2{font-size:16px;color:var(--gold)}
+.fbody{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+.fside{display:grid;gap:16px}
+.fbox{padding:14px;display:grid;gap:8px}
+.fbox .l{font-family:var(--display);font-size:7px;color:var(--muted)}
+.fbox .nick{font-size:26px}
+.fbox input{font:inherit;font-size:22px;padding:6px 8px;background:var(--deep);border:0;color:var(--ink);box-shadow:0 0 0 2px var(--line)}
+.flists{display:grid;gap:16px}
+.fblock h3{font-size:10px;margin-bottom:10px}
+.fblock h3 span{color:var(--muted)}
+.flist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.frow{display:flex;align-items:stretch;gap:8px}
+.frow .who{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel)}
+.frow .acts{display:flex;gap:8px;align-items:center}
+.fname{font-size:24px}
+.fstate{font-size:18px;color:var(--muted)}
+.fstate.is-online{color:var(--success)}.fstate.is-lobby{color:var(--gold)}.fstate.is-match{color:var(--primary)}
+/* card clicável (novo) */
+.fcard{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ic nm st" "ic rk st";column-gap:12px;align-items:center;padding:8px 12px;border:0;text-align:left;cursor:pointer;background:var(--panel);box-shadow:var(--pb)}
+.fcard:hover{background:var(--panel-2);--frame:var(--gold)}
+.fcard:focus-visible{outline:none;background:var(--panel-2);--frame:var(--gold)}
+.fcard .pix{grid-area:ic}
+.fcard .fname{grid-area:nm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .frk{grid-area:rk;font-family:var(--display);font-size:7px;line-height:1.6}
+.fcard .fstate{grid-area:st;justify-self:end;display:flex;align-items:center;gap:10px}
+.fcard .fstate::after{content:"›";font-family:var(--display);font-size:12px;color:var(--muted)}
+.fcard:hover .fstate::after,.fcard:focus-visible .fstate::after{color:var(--gold)}
+.frow .rm{align-self:center}
+
+/* ---------- DADOS ---------- */
+.data{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.data .panel{padding:14px 16px;display:grid;gap:10px}
+.data h3{font-size:9px;color:var(--gold)}
+pre{margin:0;font-family:var(--body);font-size:19px;line-height:1.15;white-space:pre-wrap;color:var(--ink);background:var(--deep);padding:10px 12px;box-shadow:0 0 0 2px var(--line)}
+pre .k{color:#9fd8ff}pre .n{color:var(--gold)}pre .up{color:var(--success)}pre .c{color:var(--muted)}
+.rules{display:grid;gap:6px;font-size:20px}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:6px 10px;background:var(--panel-2)}
+.rule .ok{font-family:var(--display);font-size:8px;color:var(--success)}
+.rule .no{font-family:var(--display);font-size:8px;color:var(--danger)}
+
+@media (max-width:760px){
+  .fbody,.data{grid-template-columns:1fr}
+  .mprof{width:100%}
+}
+@media (max-width:560px),(max-height:500px){.tracks{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Spec 025 · Preview do front</h1>
+      <small>Perfil de ranking no menu, modal de detalhes do jogador, card de amigo e documento de stats no Firestore. Dados fictícios, só para validar layout e fluxo.</small>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="menu" aria-selected="true">1 · Tela inicial</button>
+    <button class="tab" role="tab" data-v="modal" aria-selected="false">2 · Modal do jogador</button>
+    <button class="tab" role="tab" data-v="friends" aria-selected="false">3 · Amigos</button>
+    <button class="tab" role="tab" data-v="data" aria-selected="false">4 · Firestore</button>
+  </nav>
+
+  <!-- =================== MENU =================== -->
+  <section class="view is-on" id="v-menu">
+    <div class="controls">
+      <span class="label">Jogador:</span>
+      <button class="btn btn--pri" data-me="multi">Multi em destaque</button>
+      <button class="btn" data-me="solo">Solo em destaque</button>
+      <button class="btn" data-me="zero">Novato (0 × 0)</button>
+      <button class="btn" data-me="max">Faraó (MÁX)</button>
+    </div>
+    <div class="controls">
+      <span class="label">Tela:</span>
+      <button class="btn btn--pri" data-dev="desk">Desktop</button>
+      <button class="btn" data-dev="land">Celular deitado</button>
+    </div>
+    <div class="device is-desk" id="device">
+      <div class="menu">
+        <div class="menu__col">
+          <div class="logo">CATS OF WAR<small>a noite é longa</small></div>
+          <div id="mprofSlot"></div>
+          <nav class="menu__list" aria-label="Menu principal" id="mlist">
+            <button class="menu__item is-active" type="button">Jogar</button>
+            <button class="menu__item" type="button">Dex</button>
+            <button class="menu__item" type="button">Amigos</button>
+            <button class="menu__item" type="button">Opções</button>
+          </nav>
+        </div>
+      </div>
+      <div class="menu__cat" aria-hidden="true"></div>
+    </div>
+    <div class="notes panel">
+      <b>O que validar</b>
+      <ul>
+        <li>O antigo <code>Olá, nome.</code> vira o botão <code>.menu__profile</code>: ícone da patente, nome, fila (<b>MULTI</b>/<b>SOLO</b>), patente na cor da faixa e barra com <code>X / Y pts</code>.</li>
+        <li>A patente em destaque é a de <b>maior pontuação</b>. Em empate (inclusive 0 × 0) aparece a <b>Multi</b>.</li>
+        <li>Clique, Enter ou Espaço abrem o modal. As setas ↑/↓ continuam circulando só por Jogar / Dex / Amigos / Opções (teste: foque um item do menu e use as setas).</li>
+        <li>Celular deitado: botão compacto à esquerda, abaixo do logo, e a lista na coluna da direita.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- =================== MODAL =================== -->
+  <section class="view" id="v-modal">
+    <div class="controls">
+      <span class="label">Abrir como:</span>
+      <button class="btn btn--pri" data-open="me">Meu perfil</button>
+      <button class="btn" data-open="bia">Amiga (Bia · em partida)</button>
+      <button class="btn" data-open="loading">Amigo carregando</button>
+      <button class="btn" data-open="empty">Amigo sem stats</button>
+    </div>
+    <div class="notes panel">
+      <b>Estrutura do modal</b> (<code>src/ui/PlayerProfileModal.ts</code>, sobre <code>Overlay</code>)
+      <ul>
+        <li><b>Cabeçalho:</b> nome e, se for amigo, a presença (Online, No lobby, Em partida, Offline).</li>
+        <li><b>Patentes:</b> as duas trilhas, Multiplayer e Solo, lado a lado (empilhadas em telas estreitas). A trilha em destaque tem borda dourada.</li>
+        <li><b>Combate:</b> baratas derrotadas (kills) e desmaios.</li>
+        <li><b>Medalhas:</b> as 7, com contador <code>×N</code>. As que estão em ×0 ficam apagadas (<code>is-empty</code>). Passe o mouse para ver o critério.</li>
+        <li><b>Fechar:</b> botão, <code>Esc</code> ou clique no fundo. O foco volta para quem abriu.</li>
+        <li>Carregando: indicador discreto. Amigo sem documento de stats: perfil zerado, sem mensagem de erro.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- =================== AMIGOS =================== -->
+  <section class="view" id="v-friends">
+    <div class="fscreen">
+      <div class="ftop"><button class="btn">‹ Voltar</button><h2>Amigos</h2></div>
+      <div class="fbody">
+        <div class="fside">
+          <div class="fbox panel"><span class="l">SEU NICKNAME</span><span class="nick" id="fMe">theo_gato</span><span class="fstate">Mande para quem você quer adicionar.</span></div>
+          <div class="fbox panel"><h3 style="font-size:9px">Adicionar amigo</h3><input placeholder="nickname" aria-label="Nickname" /><button class="btn btn--pri">Enviar pedido</button></div>
+        </div>
+        <div class="flists">
+          <section class="fblock">
+            <h3>Pedidos recebidos <span>(1)</span></h3>
+            <ul class="flist">
+              <li class="frow"><div class="who"><b class="fname" style="font-weight:400">luna_miau</b></div><div class="acts"><button class="btn btn--pri">Aceitar</button><button class="btn">Recusar</button></div></li>
+            </ul>
+          </section>
+          <section class="fblock">
+            <h3>Pedidos enviados <span>(1)</span></h3>
+            <ul class="flist">
+              <li class="frow"><div class="who"><b class="fname" style="font-weight:400">rato_nao</b><span class="fstate">Aguardando</span></div><div class="acts"><button class="btn">Cancelar</button></div></li>
+            </ul>
+          </section>
+          <section class="fblock">
+            <h3>Amigos <span id="fN"></span></h3>
+            <ul class="flist" id="flist"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="notes panel">
+      <b>O que validar</b>
+      <ul>
+        <li>Só os <b>amigos confirmados</b> ganham o card clicável (<code>button.friends__card-btn</code>) com ícone, nickname, patente em destaque e presença. Pedidos e convites continuam como estão hoje.</li>
+        <li><b>Remover</b> fica fora do botão do card, como irmão dentro da <code>li.friends__row</code>, e por isso não abre o modal.</li>
+        <li>Clicar no card abre o mesmo modal da tela inicial, com os dados daquele amigo.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- =================== DADOS =================== -->
+  <section class="view" id="v-data">
+    <div class="controls">
+      <span class="label">Simular fim de partida:</span>
+      <button class="btn btn--pri" data-sim="multi">Noite Multi (1º lugar + 2 Prêmios)</button>
+      <button class="btn" data-sim="solo">Noite Solo</button>
+      <button class="btn" data-sim="reset">Reiniciar (migração do localStorage)</button>
+    </div>
+    <div class="data">
+      <div class="panel">
+        <h3>users/{uid}/stats/summary</h3>
+        <pre id="doc"></pre>
+      </div>
+      <div class="panel">
+        <h3>Delta da partida (ResultView)</h3>
+        <pre id="delta"></pre>
+        <h3>Regras (firestore.rules)</h3>
+        <div class="rules">
+          <div class="rule"><span class="ok">LÊ</span>o próprio dono</div>
+          <div class="rule"><span class="ok">LÊ</span>amigo confirmado (verificado + <code>friendPath</code>)</div>
+          <div class="rule"><span class="no">NEGA</span>quem não é amigo</div>
+          <div class="rule"><span class="no">NEGA</span>chave extra/faltando, número negativo ou não inteiro, <code>updatedAt ≠ request.time</code></div>
+          <div class="rule"><span class="no">NEGA</span>update que diminui qualquer contador (<code>monotonicStats</code>)</div>
+          <div class="rule"><span class="no">NEGA</span>delete</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes panel">
+      <b>Fluxo de gravação</b>
+      <ul>
+        <li>No fim da noite, <code>ResultView</code> calcula o delta do <code>myCat</code>: pontos da fila jogada, <code>killed</code>, <code>faints</code> e, só no Multi, <code>+1 alpha</code> se <code>isAlpha</code> e <code>+1</code> em cada <code>awardsWon</code>.</li>
+        <li><b>Migração:</b> se o documento ainda não existir, a criação parte de <code>cow_rank_points_solo</code> e <code>cow_rank_points_multi</code> do <code>localStorage</code> (spec 024). O botão “Reiniciar” simula isso com 220 Solo / 640 Multi.</li>
+        <li>Sem Firebase ou offline, <code>LocalPlayerStatsService</code> guarda tudo no <code>localStorage</code>.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- overlay do modal -->
+<div class="ov" id="ov" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div>
+</div>
+
+<script>
+// ---------- ícones pixel art (copiados de src/ui/RankBadge.ts) ----------
+const RANK_ICONS={
+ filhote_de_caixa:`<rect x="2" y="3" width="8" height="2" fill="#e0b585"/><rect x="1" y="5" width="10" height="6" fill="#c89f72"/><rect x="2" y="5" width="8" height="5" fill="#b08456"/><rect x="5" y="3" width="2" height="4" fill="#6b4423"/><rect x="1" y="5" width="10" height="1" fill="#6b4423"/>`,
+ gato_de_apartamento:`<rect x="3" y="2" width="6" height="8" fill="#9b8fd6"/><rect x="2" y="3" width="8" height="6" fill="#9b8fd6"/><rect x="3" y="4" width="6" height="1" fill="#f2ecff"/><rect x="4" y="6" width="5" height="1" fill="#5e5199"/><rect x="3" y="8" width="4" height="1" fill="#f2ecff"/><rect x="8" y="9" width="3" height="1" fill="#c7bfff"/>`,
+ sentinela_da_janela:`<rect x="2" y="1" width="8" height="10" fill="#3a3458"/><rect x="3" y="2" width="6" height="8" fill="#1e2a4a"/><rect x="6" y="3" width="2" height="3" fill="#ffd166"/><rect x="5" y="4" width="1" height="1" fill="#ffd166"/><rect x="2" y="5" width="8" height="1" fill="#9a93b8"/><rect x="5" y="1" width="1" height="10" fill="#9a93b8"/>`,
+ malhado_de_quintal:`<rect x="2" y="3" width="8" height="3" fill="#5fd38d"/><rect x="1" y="4" width="10" height="2" fill="#3aa669"/><rect x="5" y="6" width="2" height="1" fill="#ffd166"/><rect x="4" y="7" width="4" height="3" fill="#ffd166"/><rect x="5" y="8" width="2" height="1" fill="#fff4c2"/>`,
+ terror_das_3h:`<rect x="3" y="2" width="6" height="8" fill="#ff5d73"/><rect x="2" y="3" width="8" height="6" fill="#ff5d73"/><rect x="3" y="3" width="6" height="6" fill="#141221"/><rect x="5" y="4" width="1" height="3" fill="#ffd166"/><rect x="5" y="6" width="3" height="1" fill="#ffd166"/><rect x="2" y="1" width="2" height="1" fill="#ffd166"/><rect x="8" y="1" width="2" height="1" fill="#ffd166"/>`,
+ soberano_do_telhado:`<rect x="3" y="2" width="1" height="3" fill="#ffd166"/><rect x="5" y="1" width="2" height="4" fill="#ffd166"/><rect x="8" y="2" width="1" height="3" fill="#ffd166"/><rect x="3" y="4" width="6" height="1" fill="#f5a623"/><rect x="5" y="6" width="2" height="1" fill="#9a93b8"/><rect x="3" y="7" width="6" height="1" fill="#9a93b8"/><rect x="1" y="8" width="10" height="2" fill="#4a426e"/><rect x="2" y="10" width="8" height="1" fill="#2a2542"/>`,
+ farao_felino:`<rect x="2" y="1" width="2" height="3" fill="#ffd166"/><rect x="5" y="1" width="2" height="3" fill="#5fa8e8"/><rect x="8" y="1" width="2" height="3" fill="#ffd166"/><rect x="2" y="4" width="8" height="2" fill="#f5a623"/><rect x="2" y="7" width="8" height="3" fill="#ffd166"/><rect x="3" y="8" width="6" height="1" fill="#0b0a14"/><rect x="5" y="7" width="2" height="3" fill="#0b0a14"/><rect x="5" y="8" width="1" height="1" fill="#5fd38d"/>`,
+};
+const GLYPHS={
+ shield:`<rect x="2" y="1" width="8" height="6" fill="#4a90e2"/><rect x="3" y="7" width="6" height="2" fill="#4a90e2"/><rect x="4" y="9" width="4" height="1" fill="#4a90e2"/><rect x="5" y="10" width="2" height="1" fill="#4a90e2"/><rect x="3" y="2" width="2" height="4" fill="#9fd8ff"/><rect x="5" y="2" width="2" height="7" fill="#2f6bb0"/>`,
+ jump:`<rect x="5" y="1" width="2" height="1" fill="#f5a623"/><rect x="4" y="2" width="4" height="1" fill="#f5a623"/><rect x="3" y="3" width="6" height="1" fill="#f5a623"/><rect x="5" y="4" width="2" height="4" fill="#f5a623"/><rect x="2" y="9" width="8" height="1" fill="#9a93b8"/><rect x="1" y="10" width="10" height="1" fill="#3a3458"/>`,
+ slipper:`<rect x="3" y="1" width="6" height="10" fill="#ff5d73"/><rect x="4" y="2" width="4" height="8" fill="#f2ecff"/><rect x="4" y="4" width="4" height="1" fill="#c23a52"/><rect x="5" y="3" width="2" height="1" fill="#c23a52"/>`,
+ feather:`<rect x="7" y="1" width="2" height="1" fill="#f2ecff"/><rect x="6" y="2" width="3" height="2" fill="#f2ecff"/><rect x="5" y="4" width="3" height="2" fill="#f2ecff"/><rect x="4" y="6" width="3" height="2" fill="#c9c3e6"/><rect x="3" y="8" width="2" height="1" fill="#c9c3e6"/><rect x="2" y="9" width="2" height="2" fill="#9a93b8"/>`,
+ spark:`<rect x="5" y="0" width="2" height="12" fill="#ffd166"/><rect x="0" y="5" width="12" height="2" fill="#ffd166"/><rect x="4" y="4" width="4" height="4" fill="#ffd166"/><rect x="5" y="5" width="2" height="2" fill="#f2ecff"/><rect x="2" y="2" width="1" height="1" fill="#ffd166"/><rect x="9" y="9" width="1" height="1" fill="#ffd166"/><rect x="9" y="2" width="1" height="1" fill="#ffd166"/><rect x="2" y="9" width="1" height="1" fill="#ffd166"/>`,
+ chaos:`<rect x="2" y="6" width="8" height="4" fill="#b07a4c"/><rect x="3" y="10" width="6" height="1" fill="#6a4a32"/><rect x="4" y="6" width="1" height="2" fill="#6a4a32"/><rect x="7" y="7" width="1" height="2" fill="#6a4a32"/><rect x="2" y="2" width="2" height="2" fill="#b07a4c"/><rect x="8" y="1" width="2" height="2" fill="#b07a4c"/><rect x="5" y="3" width="1" height="1" fill="#ff5d73"/><rect x="10" y="4" width="1" height="1" fill="#ff5d73"/>`,
+ crown:`<rect x="1" y="3" width="1" height="5" fill="#ffd166"/><rect x="5" y="2" width="2" height="6" fill="#ffd166"/><rect x="10" y="3" width="1" height="5" fill="#ffd166"/><rect x="2" y="5" width="8" height="3" fill="#ffd166"/><rect x="1" y="8" width="10" height="2" fill="#b8860b"/><rect x="5" y="6" width="2" height="1" fill="#ff5d73"/>`,
+ // ícones de estatística só do preview (proposta): barata e "zzz" de desmaio
+ roach:`<rect x="3" y="3" width="6" height="7" fill="#6a4a32"/><rect x="4" y="2" width="4" height="1" fill="#6a4a32"/><rect x="4" y="4" width="4" height="5" fill="#8a5a36"/><rect x="5" y="4" width="1" height="5" fill="#3d2a1c"/><rect x="2" y="0" width="1" height="2" fill="#9a93b8"/><rect x="9" y="0" width="1" height="2" fill="#9a93b8"/><rect x="1" y="5" width="2" height="1" fill="#3d2a1c"/><rect x="9" y="5" width="2" height="1" fill="#3d2a1c"/><rect x="1" y="8" width="2" height="1" fill="#3d2a1c"/><rect x="9" y="8" width="2" height="1" fill="#3d2a1c"/>`,
+ faint:`<rect x="5" y="1" width="5" height="1" fill="#9fd8ff"/><rect x="8" y="2" width="1" height="1" fill="#9fd8ff"/><rect x="7" y="3" width="1" height="1" fill="#9fd8ff"/><rect x="5" y="4" width="5" height="1" fill="#9fd8ff"/><rect x="1" y="6" width="4" height="1" fill="#c7bfff"/><rect x="3" y="7" width="1" height="1" fill="#c7bfff"/><rect x="2" y="8" width="1" height="1" fill="#c7bfff"/><rect x="1" y="9" width="4" height="1" fill="#c7bfff"/>`,
+};
+const svg=(body,s,t)=>`<span class="pix"${t?` title="${t}"`:' aria-hidden="true"'} style="width:${s}px;height:${s}px"><svg viewBox="0 0 12 12" width="${s}" height="${s}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${body}</svg></span>`;
+const rankIcon=(id,s)=>svg(RANK_ICONS[id],s);
+const glyph=(id,s,t)=>svg(GLYPHS[id],s,t);
+
+// ---------- patentes (src/match/ranks.ts) ----------
+const RANKS=[
+ {id:"filhote_de_caixa",name:"Filhote de Caixa",min:0,color:"#c89f72"},
+ {id:"gato_de_apartamento",name:"Gato de Apartamento",min:300,color:"#9b8fd6"},
+ {id:"sentinela_da_janela",name:"Sentinela da Janela",min:800,color:"#5fa8e8"},
+ {id:"malhado_de_quintal",name:"Malhado de Quintal",min:1600,color:"#5fd38d"},
+ {id:"terror_das_3h",name:"Terror das 3 da Manhã",min:2800,color:"#ff5d73"},
+ {id:"soberano_do_telhado",name:"Soberano do Telhado",min:4500,color:"#f5a623"},
+ {id:"farao_felino",name:"Faraó Felino",min:7000,color:"#ffd166"},
+];
+const fmt=n=>n.toLocaleString("pt-BR");
+function progress(p){let i=0;RANKS.forEach((r,k)=>{if(p>=r.min)i=k});const r=RANKS[i],nx=RANKS[i+1]||null;
+  return{rank:r,next:nx,pct:nx?Math.floor((p-r.min)/(nx.min-r.min)*100):100,text:nx?`${fmt(p)} / ${fmt(nx.min)} pts`:`${fmt(p)} pts · MÁX`}}
+// regra da spec: Solo só se soloPoints > multiPoints; empate → Multi
+const featured=s=>s.soloPoints>s.multiPoints?"solo":"multi";
+
+// ---------- medalhas ----------
+const MEDALS=[
+ {id:"alpha",name:"Gato Alfa",g:"crown",crit:"1º lugar no pódio Multiplayer"},
+ {id:"muralha",name:"Muralha da Casa",g:"shield",crit:"Mais dano absorvido (< 2 desmaios)"},
+ {id:"acrobata",name:"Acrobata da Sala",g:"jump",crit:"Mais esquivas perfeitas no salto"},
+ {id:"chinelo",name:"Mestre do Chinelo",g:"slipper",crit:"Mais baratas esmagadas com chinelo"},
+ {id:"intocavel",name:"Intocável",g:"feather",crit:"Menos dano recebido sem desmaiar"},
+ {id:"critico",name:"Golpe de Mestre",g:"spark",crit:"Mais acertos críticos na noite"},
+ {id:"caos",name:"Agente do Caos",g:"chaos",crit:"Maior % de bagunça causada"},
+];
+const zeroMedals=()=>Object.fromEntries(MEDALS.map(m=>[m.id,0]));
+const emptyStats=()=>({soloPoints:0,multiPoints:0,kills:0,faints:0,medals:zeroMedals()});
+
+// ---------- jogadores fictícios ----------
+const ME={
+ multi:{name:"theo_gato",soloPoints:420,multiPoints:1240,kills:812,faints:37,medals:{alpha:5,muralha:3,acrobata:0,chinelo:7,intocavel:1,critico:2,caos:0}},
+ solo:{name:"theo_gato",soloPoints:2100,multiPoints:640,kills:1530,faints:52,medals:{alpha:1,muralha:0,acrobata:2,chinelo:0,intocavel:0,critico:1,caos:0}},
+ zero:{name:"theo_gato",...emptyStats()},
+ max:{name:"theo_gato",soloPoints:3300,multiPoints:7420,kills:9874,faints:211,medals:{alpha:42,muralha:18,acrobata:11,chinelo:25,intocavel:9,critico:30,caos:14}},
+};
+const FRIENDS=[
+ {key:"bia",name:"bia_nezuko",state:"match",soloPoints:300,multiPoints:2950,kills:2210,faints:64,medals:{alpha:12,muralha:0,acrobata:9,chinelo:2,intocavel:4,critico:6,caos:1}},
+ {key:"davi",name:"davi.neskau",state:"online",soloPoints:980,multiPoints:450,kills:640,faints:41,medals:{alpha:0,muralha:1,acrobata:0,chinelo:3,intocavel:0,critico:0,caos:5}},
+ {key:"mia",name:"mia_ronrona",state:"lobby",soloPoints:4600,multiPoints:4600,kills:4980,faints:88,medals:{alpha:20,muralha:7,acrobata:3,chinelo:10,intocavel:6,critico:12,caos:2}},
+ {key:"empty",name:"novato_rafa",state:"offline",...emptyStats(),noDoc:true},
+];
+const PRES={online:"Online",lobby:"No lobby",match:"Em partida",offline:"Offline"};
+let me=ME.multi;
+
+// ---------- botão de perfil do menu ----------
+function profileButton(s){
+  const q=featured(s),pts=q==="solo"?s.soloPoints:s.multiPoints,p=progress(pts);
+  const b=document.createElement("button");
+  b.type="button";b.className="mprof menu__profile";
+  b.setAttribute("aria-label",`Ver perfil de ${s.name}: ${p.rank.name}, ${p.text}`);
+  b.innerHTML=`<span class="ic">${rankIcon(p.rank.id,36)}</span>
+    <span class="nm">${s.name}</span>
+    <span class="q">${q==="solo"?"SOLO":"MULTI"}</span>
+    <span class="rk" style="color:${p.rank.color}">${p.rank.name}</span>
+    <span class="pts">${p.text}</span>
+    <span class="bar" role="progressbar" aria-valuenow="${p.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></span>`;
+  b.onclick=()=>openModal({...s},b);
+  return b;
+}
+function renderMenu(){const slot=document.getElementById("mprofSlot");slot.replaceChildren(profileButton(me))}
+document.querySelectorAll("[data-me]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-me]").forEach(x=>x.classList.toggle("btn--pri",x===b));me=ME[b.dataset.me];renderMenu()});
+document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-dev]").forEach(x=>x.classList.toggle("btn--pri",x===b));const d=document.getElementById("device");d.classList.toggle("is-desk",b.dataset.dev==="desk");d.classList.toggle("is-land",b.dataset.dev==="land")});
+// setas ↑/↓ só nos itens do menu
+const items=[...document.querySelectorAll("#mlist .menu__item")];
+items.forEach((it,i)=>{
+  it.onmouseenter=it.onfocus=()=>items.forEach(x=>x.classList.toggle("is-active",x===it));
+  it.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const n=items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length];n.focus()}};
+});
+
+// ---------- modal ----------
+const ov=document.getElementById("ov"),modal=document.getElementById("modal");let opener=null;
+function track(label,pts,feat){const p=progress(pts);
+  return`<div class="track${feat?" is-feat":""}"><span class="q">${label}${feat?"<b>EM DESTAQUE</b>":""}</span>
+    <span class="ic">${rankIcon(p.rank.id,40)}</span>
+    <span class="info" style="color:${p.rank.color}">${p.rank.name}</span>
+    <span class="bar" role="progressbar" aria-label="Progresso ${label}" aria-valuenow="${p.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></span>
+    <span class="pts">${p.text}</span></div>`}
+function modalHead(s){
+  return`<div class="m-head"><div><span class="kick">${s.state?"PERFIL DO AMIGO":"SEU PERFIL"}</span><h2 id="mTitle">${s.name}</h2></div>
+    ${s.state?`<span class="pres is-${s.state}">${PRES[s.state]}</span>`:""}</div>`}
+function modalBody(s){
+  const f=featured(s);
+  const medals=MEDALS.map(m=>{const n=s.medals[m.id]||0;
+    return`<div class="medal${n?"":" is-empty"}${m.id==="alpha"?" is-alpha":""}" tabindex="0" title="${m.name}: ${m.crit}">
+      <span class="mc">×${n}</span>${glyph(m.g,36)}<span class="mn">${m.name}</span><span class="crit">${m.crit}</span></div>`}).join("");
+  return`${modalHead(s)}
+    ${s.noDoc?`<p class="zero-note">Ainda sem noites registradas. Bora jogar junto?</p>`:""}
+    <section class="m-sec"><h3>PATENTES</h3><div class="tracks">${track("MULTIPLAYER",s.multiPoints,f==="multi")}${track("SOLO",s.soloPoints,f==="solo")}</div></section>
+    <section class="m-sec"><h3>COMBATE</h3><div class="stats">
+      <div class="stat">${glyph("roach",32)}<b>${fmt(s.kills)}</b><span>Baratas derrotadas</span></div>
+      <div class="stat">${glyph("faint",32)}<b>${fmt(s.faints)}</b><span>Desmaios</span></div></div></section>
+    <section class="m-sec"><h3>MEDALHAS DE DESTAQUE</h3><div class="medals">${medals}</div></section>
+    <div class="m-foot"><span class="hint">Esc fecha</span><button class="btn" id="mClose">Fechar</button></div>`}
+function openModal(s,from,loading){
+  opener=from||document.activeElement;ov.hidden=false;
+  if(loading){
+    modal.innerHTML=`${modalHead(s)}<div class="loading" aria-live="polite"><div class="dots"><i></i><i></i><i></i></div>Carregando perfil…</div><div class="m-foot"><button class="btn" id="mClose">Fechar</button></div>`;
+    setTimeout(()=>{if(!ov.hidden&&modal.querySelector(".loading")){modal.innerHTML=modalBody(s);bindClose()}},1400);
+  } else modal.innerHTML=modalBody(s);
+  bindClose();
+}
+function bindClose(){const c=document.getElementById("mClose");c.onclick=closeModal;c.focus()}
+function closeModal(){ov.hidden=true;opener&&opener.focus&&opener.focus()}
+ov.onclick=e=>{if(e.target===ov)closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!ov.hidden)closeModal()});
+document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.open;
+  if(k==="me")openModal({...me},b);
+  else if(k==="bia")openModal(FRIENDS[0],b);
+  else if(k==="loading")openModal(FRIENDS[1],b,true);
+  else openModal(FRIENDS[3],b);
+});
+
+// ---------- amigos ----------
+function renderFriends(){
+  const ul=document.getElementById("flist");ul.replaceChildren();
+  document.getElementById("fN").textContent=`(${FRIENDS.length})`;
+  FRIENDS.forEach(f=>{
+    const q=featured(f),p=progress(q==="solo"?f.soloPoints:f.multiPoints);
+    const li=document.createElement("li");li.className="frow friends__row";
+    const card=document.createElement("button");card.type="button";card.className="fcard friends__card-btn";
+    card.setAttribute("aria-label",`Ver perfil de ${f.name}: ${p.rank.name}, ${PRES[f.state]}`);
+    card.innerHTML=`${rankIcon(p.rank.id,28)}<span class="fname">${f.name}</span><span class="frk" style="color:${p.rank.color}">${p.rank.name}</span><span class="fstate is-${f.state}">${PRES[f.state]}</span>`;
+    card.onclick=()=>openModal(f,card,f.key==="davi");
+    const rm=document.createElement("button");rm.className="btn rm";rm.textContent="Remover";
+    rm.onclick=()=>{rm.textContent="Removido";rm.disabled=true};
+    li.append(card,rm);ul.append(li);
+  });
+}
+
+// ---------- Firestore (simulação) ----------
+let doc,lastDelta=null;
+function resetDoc(){doc={soloPoints:220,multiPoints:640,kills:0,faints:0,medals:zeroMedals(),updatedAt:"request.time"};lastDelta={migracao:"cow_rank_points_solo=220 · cow_rank_points_multi=640"}}
+function json(o,prev){
+  const line=(k,v,p,ind)=>{const up=p!==undefined&&v>p;return`${ind}<span class="k">${k}</span>: <span class="${up?"up":"n"}">${typeof v==="number"?v:`"${v}"`}</span>${up?` <span class="c">// +${v-p}</span>`:""}`};
+  const top=["soloPoints","multiPoints","kills","faints"].map(k=>line(k,o[k],prev&&prev[k],"  "));
+  const med=MEDALS.map(m=>line(m.id,o.medals[m.id],prev&&prev.medals[m.id],"    "));
+  return`{\n${top.join(",\n")},\n  <span class="k">medals</span>: {\n${med.join(",\n")}\n  },\n${line("updatedAt",o.updatedAt,undefined,"  ")}\n}`}
+function renderData(prev){
+  document.getElementById("doc").innerHTML=json(doc,prev);
+  document.getElementById("delta").innerHTML=lastDelta?JSON.stringify(lastDelta,null,2):"<span class='c'>// nenhuma partida simulada</span>";
+}
+document.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-sim]").forEach(x=>x.classList.toggle("btn--pri",x===b));
+  const prev=JSON.parse(JSON.stringify(doc));
+  if(b.dataset.sim==="reset"){resetDoc();renderData();return}
+  if(b.dataset.sim==="multi"){
+    lastDelta={fila:"multi",multiPoints:215,kills:38,faints:1,medals:{alpha:1,chinelo:1,critico:1}};
+    doc.multiPoints+=215;doc.kills+=38;doc.faints+=1;doc.medals.alpha++;doc.medals.chinelo++;doc.medals.critico++;
+  } else {
+    lastDelta={fila:"solo",soloPoints:170,kills:52,faints:2,medals:"(sem medalhas no Solo)"};
+    doc.soloPoints+=170;doc.kills+=52;doc.faints+=2;
+  }
+  renderData(prev);
+});
+
+// ---------- abas ----------
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("is-on",v.id==="v-"+t.dataset.v));
+});
+
+renderMenu();renderFriends();resetDoc();renderData();
+</script>
+</body>
+</html>
