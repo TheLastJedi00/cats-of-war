@@ -168,7 +168,7 @@ export function ResultView(
           { class: `result__podium-col is-place-${e.place} match__cat--${char.class}` },
           e.isAlpha ? h("span", { class: "result__alpha-tag" }, PixelIcon("crown", 20), "Gato Alfa") : h("span", { class: "result__place-tag" }, " "),
           anim.el,
-          h("b", { class: "result__podium-name" }, r.players[e.cat] ?? char.name),
+          h("b", { class: "result__podium-name", title: r.players[e.cat] ?? char.name }, r.players[e.cat] ?? char.name),
           h("span", { class: "result__podium-pts" }, `${fmt(e.highlightTotal)} pts`),
           h("div", { class: "result__podium-step" }, `${e.place}º`),
         );
@@ -188,12 +188,17 @@ export function ResultView(
       return h(
         "tr",
         { class: `result__row match__cat--${char.class}${e.cat === myCat ? " is-me" : ""}` },
-        h("td", { class: "result__who" }, h("b", {}, `${e.place}º `), r.players[e.cat] ?? char.name, " ", Badge(char.class), ...icons),
-        h("td", {}, `${Math.floor(e.bellSec)}s · ${e.bellPoints}`),
-        h("td", {}, `${e.whimsWon} (${e.whimPoints})`),
-        h("td", {}, String(e.awardPoints)),
-        h("td", {}, h("b", {}, String(e.highlightTotal))),
-        h("td", { class: "result__rank-gain" }, `+${rankPts.total}`),
+        h(
+          "td",
+          { class: "result__who" },
+          h("span", { class: "result__who-inner" }, h("b", {}, `${e.place}º`), r.players[e.cat] ?? char.name, Badge(char.class), ...icons),
+        ),
+        // Fix 024.2: data-label vira o rótulo de cada valor quando a tabela vira cartões no celular.
+        h("td", { class: "result__bell", "data-label": "Guizo" }, `${Math.floor(e.bellSec)}s (+${e.bellPoints})`),
+        h("td", { "data-label": "Caprichos" }, `${e.whimsWon} (${e.whimPoints})`),
+        h("td", { "data-label": "Prêmios" }, String(e.awardPoints)),
+        h("td", { "data-label": "Destaque" }, h("b", {}, String(e.highlightTotal))),
+        h("td", { class: "result__rank-gain", "data-label": "Patente" }, `+${rankPts.total}`),
       );
     });
 
