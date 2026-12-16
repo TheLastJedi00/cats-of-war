@@ -849,6 +849,8 @@ body:has(#app[data-route="training"]) {
 .room__slot--tank { --slot-c: var(--class-tank); }
 .room__slot--stealth { --slot-c: var(--class-stealth); }
 .room__slot--speedster { --slot-c: var(--class-speedster); }
+.room__slot--allrounder { --slot-c: var(--class-allrounder); }
+.room__slot--support { --slot-c: var(--class-support); }
 .room__cat {
   grid-area: cat;
   display: flex;
@@ -1136,6 +1138,8 @@ body:has(#app[data-route="training"]) {
 .match__cat--tank { --c: var(--class-tank); }
 .match__cat--stealth { --c: var(--class-stealth); }
 .match__cat--speedster { --c: var(--class-speedster); }
+.match__cat--allrounder { --c: var(--class-allrounder); }
+.match__cat--support { --c: var(--class-support); }
 .match__name {
   font-family: var(--font-display);
   font-size: var(--text-d-xs);
@@ -2107,6 +2111,8 @@ body:has(#app[data-route="training"]) {
 .pick__player--tank { --slot-c: var(--class-tank); }
 .pick__player--stealth { --slot-c: var(--class-stealth); }
 .pick__player--speedster { --slot-c: var(--class-speedster); }
+.pick__player--allrounder { --slot-c: var(--class-allrounder); }
+.pick__player--support { --slot-c: var(--class-support); }
 .pick__player.is-me .pick__who {
   color: var(--color-gold);
 }
@@ -2853,6 +2859,8 @@ body:has(#app[data-route="training"]) {
 .result__podium-col.match__cat--tank { --class-color: var(--class-tank); }
 .result__podium-col.match__cat--stealth { --class-color: var(--class-stealth); }
 .result__podium-col.match__cat--speedster { --class-color: var(--class-speedster); }
+.result__podium-col.match__cat--allrounder { --class-color: var(--class-allrounder); }
+.result__podium-col.match__cat--support { --class-color: var(--class-support); }
 .result__podium-col.is-place-1 .result__podium-step { height: 72px; font-size: var(--text-d-md); }
 .result__podium-col.is-place-2 .result__podium-step { height: 48px; font-size: var(--text-d-sm); }
 .result__podium-col.is-place-3 .result__podium-step { height: 32px; font-size: var(--text-d-xs); }
