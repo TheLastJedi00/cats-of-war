@@ -33,7 +33,7 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 
 - [x] 4.1 `TrainingScene`: golpes do Cabral (*Garrada Larga*, *Bola de Pelo*, *Bote na Presa*, *Surto Laranja*, Fúria e pouso) com efeitos visuais
 - [x] 4.2 `TrainingScene`: golpes da Coraline (*Patada Protetora*, *Presente da Rua*, *Sopro Protetor*, *Ninhada*), itens no chão, filhotes e *Ronronar* no treino/solo
-- [ ] 4.3 `MatchScene`: itens pela rede, filhotes vistos por todos, *Ronronar* e cura no pouso aplicados pelo próprio jogador a partir da posição da Coraline
+- [x] 4.3 `MatchScene`: itens pela rede, filhotes vistos por todos, *Ronronar* e cura no pouso aplicados pelo próprio jogador a partir da posição da Coraline
 
 ## 5. Telas — `feat/027-telas`
 
