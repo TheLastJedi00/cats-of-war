@@ -49,7 +49,7 @@ describe("a sala (house.json)", () => {
   });
 
   it("gatos nascem no chão, dentro da sala", () => {
-    expect(HOUSE.catSpawn).toHaveLength(3);
+    expect(HOUSE.catSpawn).toHaveLength(5);
     for (const [x, y] of HOUSE.catSpawn) expect(inside(x * TILE, y * TILE)).toBe(true);
   });
 
@@ -82,11 +82,22 @@ describe("a sala (house.json)", () => {
     expect(messLabel(100)).toBe("Destruída");
   });
 
-  it("os 6 golpes físicos estão marcados no moves.json", () => {
+  it("os 8 golpes físicos estão marcados no moves.json", () => {
     const marked = MOVES_DATA.moves.filter((m) => m.physical).map((m) => m.id);
     expect(marked.sort()).toEqual([...HOUSE.physicalMoves.ids].sort());
     expect(isPhysical("barrigada")).toBe(true);
     expect(isPhysical("miado-trovao")).toBe(false);
     expect(isPhysical("patada")).toBe(false);
+    expect(isPhysical("bote-na-presa")).toBe(true);
+    expect(isPhysical("presente-da-rua")).toBe(false);
+  });
+
+  it("os arranhadores do treino (um por gato) ficam no chão, dentro da sala", () => {
+    expect(HOUSE.trainingPosts).toHaveLength(5);
+    for (const [x, y] of HOUSE.trainingPosts) expect(inside(x * TILE, y * TILE)).toBe(true);
+  });
+
+  it("o Cabral, grande como o Chico, não cabe embaixo do sofá (spec 027)", () => {
+    expect(furniture("sofa").under?.[0].blocks).toEqual(["chico", "cabral"]);
   });
 });

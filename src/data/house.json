@@ -24,20 +24,22 @@
     { "id": "cozinha", "name": "Porta da cozinha", "wall": "left", "from": 19, "to": 25, "cats": false, "roachEntry": [1.4, 22], "roachHome": [5, 22] },
     { "id": "corredor", "name": "Corredor", "wall": "bottom", "from": 25, "to": 33, "cats": false, "roachEntry": null, "roachHome": null }
   ],
-  "trainingPosts": [[22, 24], [26, 25.5], [30, 24]],
-  "catSpawn": [[58, 10.8], [59.5, 10.4], [61, 10.8]],
+  "trainingPosts": [[22, 24], [26, 25.5], [30, 24], [18, 25.5], [34, 25.5]],
+  "catSpawn": [[58, 10.8], [59.5, 10.4], [61, 10.8], [56.5, 11.6], [62.5, 11.6]],
 
   "physicalMoves": {
     "tipReach": 16,
-    "ids": ["barrigada", "unhada-na-sombra", "tempestade-de-pelos", "arranque", "miau-miau-miau", "tres-da-manha"],
-    "notPhysical": ["miado-trovao", "muralha-de-pelos", "sumico"],
+    "ids": ["barrigada", "unhada-na-sombra", "tempestade-de-pelos", "arranque", "miau-miau-miau", "tres-da-manha", "bote-na-presa", "surto-laranja"],
+    "notPhysical": ["miado-trovao", "muralha-de-pelos", "sumico", "bola-de-pelo", "presente-da-rua", "sopro-protetor", "ninhada-em-acao"],
     "areas": {
       "barrigada": "a linha da barrigada (largura 24)",
       "unhada-na-sombra": "círculo de 32 px onde a Nezuko reaparece",
       "tempestade-de-pelos": "a nuvem (raio 72), no momento em que surge",
       "arranque": "a linha do arranque (largura 20)",
       "miau-miau-miau": "o cone de 40 px à frente",
-      "tres-da-manha": "durante os 5 s, tudo que o Neskau encosta (20 px)"
+      "tres-da-manha": "durante os 5 s, tudo que o Neskau encosta (20 px)",
+      "bote-na-presa": "o círculo de 48 px onde o Cabral pousa",
+      "surto-laranja": "durante os 10 s, tudo que o Cabral encosta (20 px)"
     }
   },
 
@@ -164,7 +166,7 @@
       "name": "Sofá",
       "rect": [37, 3, 19, 6],
       "top": [{ "rect": [37, 3, 19, 1.5], "level": 2 }, { "rect": [37, 4.5, 19, 4.5], "level": 1 }],
-      "under": [{ "rect": [37, 4.5, 19, 4.5], "blocks": ["chico"] }],
+      "under": [{ "rect": [37, 4.5, 19, 4.5], "blocks": ["chico", "cabral"] }],
       "solid": [[37, 3, 19, 1.5]],
       "mechanic": {
         "id": "almofadas",
