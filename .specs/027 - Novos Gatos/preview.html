@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Novos Gatos (Spec 027)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --c: #e86f2c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2a2350 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  canvas { image-rendering: pixelated; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); padding: 20px; }
+  h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); }
+  h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0 0 14px; }
+  code { color: #ffd23f; }
+
+  /* ---- fichas dos novos gatos ---- */
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { --c: var(--line); display: flex; flex-direction: column; gap: 14px; }
+  .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title b { font-size: 30px; letter-spacing: 3px; text-transform: uppercase; }
+  .badge { display: inline-block; padding: 4px 10px; background: var(--c); color: var(--deep); font-weight: bold; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .num { color: var(--muted); font-size: 13px; }
+  .stage {
+    position: relative; height: 290px; overflow: hidden; border: 3px solid var(--line);
+    display: flex; align-items: flex-end; justify-content: center;
+    background:
+      linear-gradient(180deg, transparent 0 62%, #1b1830 62% 100%),
+      radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--c) 35%, #2e2858) 0%, #221e3e 70%);
+  }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+    background: repeating-linear-gradient(90deg, transparent 0 30px, rgba(255,255,255,.04) 30px 32px); }
+  .shadow { position: absolute; bottom: 36px; width: 170px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(3px); }
+  .stage > canvas.big {
+    position: relative; width: 256px; height: 256px; margin-bottom: 8px;
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c) 45%, transparent));
+  }
+  .run_right .floor, .run_left .floor, .jump_right .floor, .jump_left .floor { animation: scrollX var(--dur, .45s) linear infinite; }
+  .run_left .floor, .jump_left .floor { animation-direction: reverse; }
+  .run_up .floor, .run_down .floor {
+    background: repeating-linear-gradient(0deg, transparent 0 14px, rgba(255,255,255,.05) 14px 16px);
+    animation: scrollY var(--dur, .5s) linear infinite;
+  }
+  .run_down .floor { animation-direction: reverse; }
+  @keyframes scrollX { from { background-position-x: 0; } to { background-position-x: -32px; } }
+  @keyframes scrollY { from { background-position-y: 0; } to { background-position-y: 16px; } }
+  .fl { position: absolute; bottom: 8px; left: 10px; font-size: 11px; color: rgba(255,255,255,.6); letter-spacing: 1px; }
+  .no { position: absolute; top: 10px; left: 12px; font-size: 22px; font-weight: bold; color: rgba(255,255,255,.55); letter-spacing: 2px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 4px 8px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--c); }
+  button.small[aria-pressed="true"] { background: var(--c); color: var(--deep); border-color: var(--c); font-weight: bold; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; }
+  .fact { background: var(--panel2); padding: 8px 10px; border-left: 4px solid var(--c); line-height: 1.45; }
+  .fact b { display: block; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+  .fact.wide { grid-column: 1 / -1; }
+  .swatches { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .swatches i { width: 18px; height: 18px; border: 2px solid var(--deep); display: inline-block; }
+
+  /* ---- spritesheets ---- */
+  .sheets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  .sheetcol { --c: var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: center; background: var(--panel2); padding: 8px 10px; border-left: 4px solid var(--c); }
+  .row .lbl { font-size: 12px; }
+  .row .lbl small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; word-break: break-all; }
+  .row canvas { max-width: 100%; height: auto; background:
+      repeating-conic-gradient(#2c2848 0% 25%, #24203b 0% 50%) 0 0 / 16px 16px; cursor: pointer; justify-self: start; }
+
+  /* ---- elenco ---- */
+  .cast { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .member { --c: var(--line); background: var(--panel2); border-bottom: 4px solid var(--c); padding: 12px 8px 10px; text-align: center; }
+  .member .pair { display: flex; justify-content: center; gap: 2px; }
+  .member canvas { width: 80px; max-width: 48%; aspect-ratio: 1; height: auto; }
+  .member .nm { font-weight: bold; letter-spacing: 1px; margin-top: 6px; }
+  .member .cl { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--c); }
+  .member.new::before { content: "NOVO"; display: block; font-size: 9px; letter-spacing: 2px; color: var(--deep); background: var(--c); width: max-content; margin: -4px auto 6px; padding: 1px 6px; }
+  .scale { margin-top: 16px; background: #1b1830; border: 3px solid var(--line); padding: 14px; display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+  .scale canvas { width: 64px; height: 64px; }
+  .scale .k { width: 32px; height: 32px; }
+  .scale span { font-size: 10px; color: var(--muted); display: block; text-align: center; }
+
+  /* ---- filhotes ---- */
+  .kittens { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+  .kbox { display: flex; flex-direction: column; gap: 10px; }
+  .kstage { --c: #34c78a; height: 200px; }
+  .kstage > canvas.big { width: 160px; height: 160px; margin-bottom: 14px; }
+  .lanes { display: flex; flex-direction: column; gap: 10px; }
+  .lane { --c: var(--line); position: relative; height: 104px; overflow: hidden; border: 3px solid var(--line); border-left: 6px solid var(--c);
+    background: linear-gradient(180deg, #221e3e 0 70%, #1b1830 70% 100%); }
+  .lane .floor { height: 30%; animation: scrollX .45s linear infinite; }
+  .lane .who { position: absolute; top: 6px; left: 10px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .lane .who b { color: var(--c); }
+  .lane .cat { position: absolute; bottom: 4px; left: 52%; width: 96px; height: 96px; }
+  .lane .kit { position: absolute; bottom: 6px; left: calc(52% - 58px); width: 48px; height: 48px; }
+
+  /* ---- itens ---- */
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .item { background: var(--panel2); border-bottom: 4px solid #34c78a; padding: 12px 8px 10px; text-align: center; font-size: 12px; }
+  .item canvas { width: 96px; height: 96px; display: block; margin: 0 auto 6px; }
+  .item small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .isheets { display: flex; gap: 12px; flex-wrap: wrap; }
+  .isheets canvas { height: 64px; cursor: pointer; background: repeating-conic-gradient(#2c2848 0% 25%, #24203b 0% 50%) 0 0 / 16px 16px; }
+  #scene { display: block; width: 100%; max-width: 960px; aspect-ratio: 240 / 72; margin-top: 16px; border: 3px solid var(--line); background: #221e3e; }
+  .fl2 { font-size: 11px; color: var(--muted); margin-top: 6px; letter-spacing: 1px; min-height: 1.2em; }
+
+  @media (max-width: 900px) {
+    .cats, .sheets, .kittens { grid-template-columns: 1fr; }
+    .cast { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .cast { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .facts { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Novos <span>Gatos</span></h1>
+    <div class="sub">Cats of War · Spec 027 · sprites do Cabral (#4), da Coraline (#5) e dos filhotes · preview de revisão</div>
+  </header>
+
+  <section class="cats" id="cats"></section>
+
+  <section class="px">
+    <h2>Spritesheets (32×32)</h2>
+    <p class="note">Os 16 arquivos que entram em <code>public/assets/sprites/</code>, no mesmo padrão da spec 001/005: 4 quadros nas animações base e 5 no salto. Clique numa tira para baixar o PNG.</p>
+    <div class="sheets" id="sheets"></div>
+  </section>
+
+  <section class="px">
+    <h2>Elenco completo</h2>
+    <p class="note">Os 5 gatos lado a lado, sentados e correndo, para checar se Cabral e Coraline combinam com o trio atual (proporções, contorno, leitura das cores).</p>
+    <div class="cast" id="cast"></div>
+    <div class="scale" id="scale"></div>
+  </section>
+
+  <section class="px">
+    <h2>Filhotes da Coraline · <em style="font-style:normal;color:var(--muted)">Ninhada em Ação</em></h2>
+    <p class="note">Sprite compacto de 16×16 (<code>kitten_frajola.png</code>): 4 quadros andando + 2 de patada. Na partida, cada filhote acompanha o gato de um aliado e dá patadas nas baratas num raio de <code>44 px</code>.</p>
+    <div class="kittens">
+      <div class="kbox">
+        <div class="stage kstage" id="kstage">
+          <div class="floor"></div><div class="shadow" style="width:110px;bottom:24px"></div>
+          <div class="fl" id="kfl"></div>
+          <canvas class="big" id="kbig" width="16" height="16"></canvas>
+        </div>
+        <div class="seg" id="kseg"></div>
+        <div class="row" style="--c:#34c78a"><div class="lbl">Sheet<small>kitten_frajola.png</small></div><canvas id="ksheet" title="Baixar PNG"></canvas></div>
+      </div>
+      <div class="lanes" id="lanes"></div>
+    </div>
+  </section>
+
+  <section class="px">
+    <h2>Itens no chão · <em style="font-style:normal;color:var(--muted)">Presente da Rua e Patada Protetora</em></h2>
+    <p class="note">Sprites de 16×16: <code>item_caca.png</code> (lagartixa, mariposa e ratinho de brinquedo, sorteados a cada arremesso) e <code>item_petisco.png</code>. Nos últimos <code>2 s</code> antes de sumir, o item pisca. Abaixo, a Coraline arremessa a caça, fere as baratas no caminho e um aliado passa por cima para comer.</p>
+    <div class="items" id="items"></div>
+    <div class="row" style="--c:#34c78a;margin-top:12px"><div class="lbl">Sheets<small>item_caca.png · item_petisco.png</small></div><div class="isheets" id="isheets"></div></div>
+    <canvas id="scene" width="240" height="72"></canvas>
+    <div class="fl2" id="sceneLabel"></div>
+  </section>
+</div>
+
+<script>
+const DATA = {"attributes":[{"id":"vigor","name":"Vigor","description":"Resistência física. Define o HP máximo.","formula":"HP = 300 + Vigor × 6"},{"id":"garra","name":"Garra","description":"Força dos ataques. Multiplica o dano base das habilidades.","formula":"Dano = DanoBase × (Garra / 60)"},{"id":"pelagem","name":"Pelagem","description":"Defesa. Reduz o dano recebido.","formula":"Redução = Pelagem / (Pelagem + 100)"},{"id":"agilidade","name":"Agilidade","description":"Velocidade de movimento e de recarga da esquiva.","formula":"Velocidade = 80 + Agilidade × 1,2 px/s"},{"id":"furtividade","name":"Furtividade","description":"Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.","formula":"Raio de detecção = 160 − Furtividade × 1,2 px"},{"id":"instinto","name":"Instinto","description":"Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.","formula":"Crítico = Instinto × 0,3% · Percepção = Instinto px"}],"rules":{"scale":"1 a 100","budget":360,"note":"Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."},"classes":{"tank":{"name":"Tank","color":"#4a90e2","mechanic":"Provocação","mechanicDescription":"Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."},"stealth":{"name":"Stealth","color":"#9b6bdf","mechanic":"Camuflagem","mechanicDescription":"Pode ficar invisível. Atacar ou receber dano revela o personagem."},"speedster":{"name":"Speedster","color":"#f5a623","mechanic":"Embalo","mechanicDescription":"Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."}},"matchups":"Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)","characters":[{"id":"chico","number":1,"name":"Chico","breed":"Gato malhado (tigrado cinza)","class":"tank","height":"32 cm","weight":"7,8 kg","favoriteFood":"Sardinha da feira","personality":["Leal","Teimoso","Comilão"],"bio":"Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.","stats":{"vigor":95,"garra":60,"pelagem":90,"agilidade":35,"furtividade":30,"instinto":50},"derived":{"hp":870,"reducao":"47%","velocidade":"122 px/s","deteccao":"124 px","critico":"15%"},"abilities":[{"type":"Passiva","name":"Couro de Rua","cooldown":null,"description":"Com menos de 50% de HP, recebe 15% menos dano."},{"type":"Ativa","name":"Barrigada","cooldown":4,"description":"Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."},{"type":"Ativa","name":"Miado Trovão","cooldown":10,"description":"Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."},{"type":"Especial","name":"Muralha de Pelos","cooldown":40,"description":"Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."}],"strongAgainst":"Neskau: as provocações e a Barrigada interrompem o Embalo.","weakAgainst":"Nezuko: os críticos dela ignoram metade da Pelagem.","palette":"Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"},{"id":"nezuko","number":2,"name":"Nezuko","breed":"Gata persa (marrom)","class":"stealth","height":"25 cm","weight":"4,6 kg","favoriteFood":"Patê de salmão","personality":["Observadora","Sarcástica","Paciente"],"bio":"Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.","stats":{"vigor":50,"garra":75,"pelagem":45,"agilidade":60,"furtividade":95,"instinto":35},"derived":{"hp":600,"reducao":"31%","velocidade":"152 px/s","deteccao":"46 px","critico":"10,5%"},"abilities":[{"type":"Passiva","name":"Pelúcia Silenciosa","cooldown":null,"description":"Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."},{"type":"Ativa","name":"Sumiço","cooldown":8,"description":"Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."},{"type":"Ativa","name":"Unhada na Sombra","cooldown":4,"description":"Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."},{"type":"Especial","name":"Tempestade de Pelos","cooldown":45,"description":"Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."}],"strongAgainst":"Chico: os críticos dela ignoram metade da Pelagem.","weakAgainst":"Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.","palette":"Marrom com juba creme, olhos cobre semicerrados, laço roxo"},{"id":"neskau","number":3,"name":"Neskau","breed":"Gata siamesa (seal point)","class":"speedster","height":"27 cm","weight":"3,9 kg","favoriteFood":"Ração crocante de frango (come em 10 segundos)","personality":["Agitada","Falante","Competitiva"],"bio":"Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.","stats":{"vigor":55,"garra":60,"pelagem":40,"agilidade":95,"furtividade":45,"instinto":65},"derived":{"hp":630,"reducao":"29%","velocidade":"194 px/s","deteccao":"106 px","critico":"19,5%"},"abilities":[{"type":"Passiva","name":"Zoomies","cooldown":null,"description":"Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."},{"type":"Ativa","name":"Arranque","cooldown":4,"description":"Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."},{"type":"Ativa","name":"Miau-Miau-Miau","cooldown":6,"description":"Uma sequência de 5 patadas rápidas no alvo à frente."},{"type":"Especial","name":"Três da Manhã","cooldown":40,"description":"Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."}],"strongAgainst":"Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.","weakAgainst":"Chico: as provocações e a Barrigada interrompem o Embalo.","palette":"Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"}]};
+
+/* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
+// Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
+const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
+
+const CHARS = {
+  chico: {
+    head: { rx: 8, ry: 6.2 }, body: { rx: 9.5, ry: 7.5 },
+    ear: { out: [8, 8.5], tip: [9.5, 3], in: [13.5, 5.5] }, earSide: 4,
+    tailW: 1.7, tailSit: [-6, -54, -96], legW: 1.6,
+    cut: [[9, 3], [10, 3], [9, 4]], // orelha esquerda rasgada
+    pattern: "tabby", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 0.75, stride: 0.85, bob: 1, lift: 1 },    // Tank: pesado, mais lento
+    pal: { ...FUR_GRAY, i: "#e79a9a", e: "#8bd14a", p: "#14200a", w: "#ffffff", n: "#e07a86", c: "#3a7bd5", g: "#ffd23f" }
+  },
+  nezuko: {
+    head: { rx: 8, ry: 6 }, body: { rx: 9, ry: 7 },
+    ear: { out: [8.5, 8], tip: [10, 5], in: [13, 6] }, earSide: 2.2,
+    tailW: 2.2, tailSit: [0, -50, -100], legW: 1.5, fluff: true,
+    pattern: "ruff", eyeY: 11, sleepy: true, acc: "bow",
+    motion: { speed: 1, stride: 1, bob: 0, lift: 0.35, walkLift: 1.1 }, // Stealth: estável e silenciosa, sem quicar (de frente/costas as patas ainda alternam)
+    pal: { ...FUR_BROWN, i: "#c98aa0", e: "#ffa630", p: "#1a0d00", w: "#ffffff", n: "#c9849a", v: "#a66bff", V: "#7440d0" }
+  },
+  neskau: {
+    head: { rx: 7, ry: 6 }, body: { rx: 7.5, ry: 7 },
+    ear: { out: [8.5, 8.5], tip: [8.5, 1.5], in: [13.5, 5.5] }, earSide: 5.5,
+    tailW: 1.3, tailSit: [-6, -50, -90, -125], legW: 1.2,
+    pattern: "points", eyeY: 10, sleepy: false, acc: "scarf",
+    motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
+    pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
+           i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  }
+};
+
+const N = 32, CX = 15.5;
+const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inR = (r, x, y) => !!r && inEll(x, y, r[0], r[1], r[2], r[3]);
+const sgn = (p, a, b) => (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
+function inTri(p, a, b, c) {
+  const d1 = sgn(p, a, b), d2 = sgn(p, b, c), d3 = sgn(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function shrink(t, k) {
+  const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+  return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+}
+const mirrorPts = t => t.map(([x, y]) => [31 - x, y]);
+const shiftPts = (t, dx, dy) => t.map(([x, y]) => [x + dx, y + dy]);
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const grid = v => [...Array(N)].map(() => Array(N).fill(v));
+
+// formas
+const ell = (cx, cy, rx, ry, part, o = {}) => ({ t: "e", cx, cy, rx, ry, part, ...o });
+const tri = (pts, part, o = {}) => ({ t: "t", pts, part, ...o });
+const cap = (pts, w, part, o = {}) => ({ t: "c", pts, w, part, ...o });
+function hit(s, x, y) {
+  if (s.t === "e") return inEll(x, y, s.cx, s.cy, s.rx, s.ry);
+  if (s.t === "t") return inTri([x, y], ...s.pts);
+  for (let i = 0; i < s.pts.length - 1; i++) if (distSeg([x, y], s.pts[i], s.pts[i + 1]) <= s.w) return true;
+  return false;
+}
+
+// cauda: polilinha a partir da base, cada segmento com um ângulo (graus); "sway" balança mais na ponta
+function tailPts(base, angles, len, sway, phase) {
+  const pts = [base]; let [x, y] = base;
+  angles.forEach((a, i) => {
+    const w = (i + 1) / angles.length;
+    const ang = (a + sway * w * Math.sin(phase - i * 0.8)) * Math.PI / 180;
+    x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+    pts.push([x, y]);
+  });
+  return pts;
+}
+
+/* ----- Poses ----- */
+function faceFront(eyeY, noseY, sleepy) {
+  const f = [];
+  [[10, 11, 12], [19, 20, 21]].forEach(xs => {
+    if (sleepy) {
+      xs.forEach(x => f.push([x, eyeY - 1, "o"]));
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"]);
+    } else {
+      f.push([xs[0], eyeY, "e"], [xs[1], eyeY, "p"], [xs[2], eyeY, "w"],
+             [xs[0], eyeY + 1, "e"], [xs[1], eyeY + 1, "p"], [xs[2], eyeY + 1, "e"]);
+    }
+  });
+  f.push([15, noseY, "n"], [16, noseY, "n"], [15, noseY + 1, "m"], [16, noseY + 1, "m"], [14, noseY + 2, "m"], [17, noseY + 2, "m"]);
+  return f;
+}
+
+// cabeça de frente (ou de costas, sem rosto)
+function frontHead(C, dy, back) {
+  const earL = shiftPts([C.ear.out, C.ear.tip, C.ear.in], 0, dy), earR = mirrorPts(earL);
+  const s = [tri(earL, "ear"), tri(earR, "ear")];
+  if (!back) s.push(tri(shrink(earL, 0.5), "ear", { overlay: true, tone: "i" }), tri(shrink(earR, 0.5), "ear", { overlay: true, tone: "i" }));
+  s.push(ell(CX, 11 + dy, C.head.rx, C.head.ry, "head"));
+  if (!back) s.push(ell(CX, 14.5 + dy, 3, 2.2, "head", { overlay: true, tone: "l" }));
+  return s;
+}
+
+function poseSit(C, f) {
+  const ph = f * Math.PI / 2;
+  const tail = tailPts([22, 28], C.tailSit, 4.5, 16, ph);
+  return {
+    view: "front", headC: [CX, 11], cut: C.cut, fluffMinY: 9,
+    shapes: [
+      cap(tail, C.tailW, "tail"),
+      ell(CX, 23, C.body.rx, C.body.ry, "body"),
+      ell(CX, 24, C.body.rx * 0.45, 5, "body", { overlay: true, tone: "l" }),
+      ell(12.5, 28.5, 2.2, 1.6, "paw"), ell(18.5, 28.5, 2.2, 1.6, "paw"),
+      ...frontHead(C, 0, false)
+    ],
+    features: faceFront(C.eyeY, 13, C.sleepy),
+    mask: [CX, 13.5, 4.3, 3.6], chest: [CX, 18.5, 9, 2.6], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17], [25, 17]], tag: [15, 18], bow: [21, 7],
+    scarfEnd: [[7, 18], [6, 19], [7, 19], [5, 20], [6, 20], [4, 21], [5, 21]]
+  };
+}
+
+// vista lateral, olhando para a direita (esquerda = espelho)
+function poseSide(C, f, run) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = run && f % 2 === 1 ? -M.bob : 0;
+  const bx = 13.5, by = 20 + bob, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = run ? 24 : 23.5, hy = (run ? 13.5 : 12.5) + bob, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const A = run ? 3.2 * M.stride : 0;
+  const legs = [
+    { sx: shoulder + 0.8, o: 0, far: false }, { sx: shoulder - 0.8, o: 0.7, far: true },
+    { sx: hip - 0.8, o: Math.PI, far: false }, { sx: hip + 0.8, o: Math.PI + 0.7, far: true }
+  ].map(l => {
+    const fx = l.sx + A * Math.cos(ph + l.o) + (run ? 0 : (l.far ? -0.4 : 0.4));
+    const fy = 29 - (run ? Math.max(0, Math.sin(ph + l.o)) * 2.2 * M.lift : 0);
+    const o = l.far ? { far: true } : {};
+    return [cap([[l.sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  });
+  const tail = run
+    ? tailPts([bx - brx + 1.2, by - 1.5], [-170, -155, -140], 3, 12, ph)
+    : tailPts([bx - brx + 1.2, by - 1.5], [-120, -90, -65], 3, 16, ph);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const wave = f % 2;
+  const scarfEnd = run
+    ? [0, 1, 2, 3, 4, 5].flatMap(i => {
+        const x = Math.round(hx - 5 - i), y = Math.round(hy + 3 - i * 0.35 + (i > 2 ? wave : 0));
+        return i < 3 ? [[x, y], [x, y + 1]] : [[x, y]];
+      })
+    : [[hx - 5, hy + 3], [hx - 6, hy + 4], [hx - 5, hy + 4], [hx - 7, hy + 5], [hx - 6, hy + 5]].map(([x, y]) => [Math.round(x), Math.round(y)]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...legs.filter((_, i) => i % 2 === 1).flat(),
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...legs.filter((_, i) => i % 2 === 0).flat(),
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+
+// andando de frente (para baixo) ou de costas (para cima)
+function poseWalk(C, f, back) {
+  const ph = f * Math.PI / 2;
+  const M = C.motion;
+  const bob = f % 2 === 1 ? -M.bob : 0;
+  const lk = 2 * (M.walkLift ?? M.lift);
+  const liftA = Math.max(0, Math.sin(ph)) * lk, liftB = Math.max(0, -Math.sin(ph)) * lk;
+  const lw = C.legW + 0.3, by = 21 + bob;
+  const leg = (x, y0, lift, o = {}) => [cap([[x, y0], [x, 29 - lift]], lw, "leg", o), ell(x, 29 - lift, 1.8, 1.1, "paw", o)];
+  const nearLegs = [...leg(12.5, by + 2, liftA), ...leg(18.5, by + 2, liftB)];
+  const farLegs = [...leg(9.5, by + 3, liftB, { far: true }), ...leg(21.5, by + 3, liftA, { far: true })];
+  const body = ell(CX, by, C.body.rx * 0.8, 5, "body");
+  let tail, shapes;
+  if (back) {
+    tail = tailPts([CX, 24 + bob], [-90, -70, -40], 3.4, 20, ph);
+    shapes = [...farLegs, body, ...nearLegs, ...frontHead(C, bob, true), cap(tail, C.tailW, "tail")];
+  } else {
+    tail = tailPts([19, 19 + bob], [-30, -70, -100], 3.5, 14, ph);
+    shapes = [...farLegs, cap(tail, C.tailW, "tail"), body,
+      ell(CX, by + 2, C.body.rx * 0.4, 3.5, "body", { overlay: true, tone: "l" }),
+      ...nearLegs, ...frontHead(C, bob, false)];
+  }
+  return {
+    view: back ? "back" : "front", headC: [CX, 11 + bob], fluffMinY: 9 + bob,
+    shapes,
+    features: back ? [] : faceFront(C.eyeY + bob, 13 + bob, C.sleepy),
+    mask: back ? null : [CX, 13.5 + bob, 4.3, 3.6], chest: back ? null : [CX, 18.5 + bob, 9, 2.6],
+    tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[6, 17 + bob], [25, 17 + bob]], tag: back ? null : [15, 18 + bob], bow: [21, 7 + bob],
+    scarfEnd: back ? [[15, 19 + bob], [16, 19 + bob], [15, 20 + bob], [16, 21 + bob]]
+                   : [[9, 19 + bob], [9, 20 + bob], [8, 21 + bob], [9, 21 + bob], [8, 22 + bob]]
+  };
+}
+
+/* ----- Salto (spec 005): 5 quadros de lado, olhando para a direita ----- */
+// by/hy = altura do corpo/cabeça no quadro; f/h = pés da frente/de trás [deslocamento x, y do pé]; tail = ângulos da cauda.
+const JUMP_KEYS = [
+  { label: "Agacha",   by: 22.5, hx: 24.5, hy: 15.5, f: [[1.5, 29], [0.5, 29]],  h: [[-1, 29], [0, 29]],     tail: [-165, -155, -145] },
+  { label: "Impulso",  by: 19,   hx: 25,   hy: 11,   f: [[4, 21.5], [3, 22.5]],  h: [[-5, 29], [-4, 28.5]],  tail: [-178, -172, -165] },
+  { label: "Subindo",  by: 18,   hx: 24,   hy: 11.5, f: [[2.5, 23], [1.5, 23.5]], h: [[1.5, 23.5], [2.5, 24]], tail: [-145, -115, -90] },
+  { label: "Descendo", by: 18.5, hx: 24.5, hy: 12.5, f: [[3.5, 27], [2.5, 26.5]], h: [[-3, 25], [-2, 25.5]],  tail: [-165, -140, -115] },
+  { label: "Pouso",    by: 22,   hx: 24,   hy: 15,   f: [[2, 29], [1, 29]],      h: [[0, 29], [1, 29]],       tail: [-155, -145, -135] }
+];
+function poseJump(C, f) {
+  const K = JUMP_KEYS[f], M = C.motion;
+  const amp = M.stride * (0.6 + 0.4 * Math.min(1, M.lift)); // Nezuko estica menos: pulo contido
+  const bx = 13.5, by = K.by, brx = 5 + C.body.rx * 0.35, bry = C.body.ry * 0.68;
+  const hrx = C.head.rx * 0.72, hry = C.head.ry * 0.85;
+  const hx = K.hx, hy = K.hy, top = hy - hry, E = C.earSide;
+  const shoulder = bx + brx * 0.6, hip = bx - brx * 0.6, lw = C.legW;
+  const leg = (sx, [dx, fy], far) => {
+    const fx = sx + dx * amp, o = far ? { far: true } : {};
+    return [cap([[sx, by + 1], [fx, fy]], lw, "leg", o), ell(fx + 0.6, fy, 1.6, 1, "paw", o)];
+  };
+  const near = [...leg(shoulder + 0.8, K.f[0], false), ...leg(hip - 0.8, K.h[0], false)];
+  const far = [...leg(shoulder - 0.8, K.f[1], true), ...leg(hip + 0.8, K.h[1], true)];
+  const tail = tailPts([bx - brx + 1.2, by - 1.5], K.tail, 3, 6, f);
+  const nearEar = [[hx - 1.5, top + 2], [hx - 0.5, top + 1.5 - E], [hx + 2.5, top + 2.5]];
+  const farEar = [[hx - 4.5, top + 3], [hx - 4, top + 2 - E], [hx - 1, top + 2]];
+  const ex = Math.round(hx + hrx * 0.25), ey = Math.round(hy - 1.5);
+  const nx = Math.round(hx + hrx - 0.3), ny = Math.round(hy + 0.5);
+  const features = C.sleepy
+    ? [[ex, ey, "o"], [ex + 1, ey, "o"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]]
+    : [[ex, ey, "w"], [ex + 1, ey, "p"], [ex, ey + 1, "e"], [ex + 1, ey + 1, "p"]];
+  features.push([nx, ny, "n"], [nx - 1, ny + 2, "m"]);
+  const air = f >= 1 && f <= 3;
+  const scarfEnd = [0, 1, 2, 3, 4].map(i => [Math.round(hx - 5 - i), Math.round(hy + 3 - (air ? i * 0.5 : -i * 0.3))]);
+  return {
+    view: "side", headC: [hx, hy], fluffMinY: Math.round(top + 3),
+    shapes: [
+      ...far,
+      cap(tail, C.tailW, "tail"),
+      ell(bx, by, brx, bry, "body"),
+      ell(bx + 1, by + bry * 0.6, brx * 0.55, 1.8, "body", { overlay: true, tone: "l" }),
+      ...near,
+      tri(farEar, "ear", { far: true }),
+      ell(hx, hy, hrx, hry, "head"),
+      ell(hx + hrx - 1.5, hy + 1.8, 2.3, 1.8, "head", { tone: "l" }),
+      tri(nearEar, "ear"),
+      tri(shrink(nearEar, 0.5), "ear", { overlay: true, tone: "i" })
+    ],
+    features,
+    mask: [hx + hrx * 0.55, hy + 1, 3.2, 3], chest: [bx + brx * 0.75, by - 1, 3, 3.5], tailTip: [...tail.at(-1), 2.6, 2.6],
+    neck: [[hx - 5, hy + 2.5], [hx - 2, hy + 6]], tag: [Math.round(hx - 2), Math.round(hy + 6)],
+    bow: [Math.round(hx - 2.5), Math.round(top + 2)], scarfEnd
+  };
+}
+const ANIMS = {
+  sit:        { label: "Sentado",  frames: 4, fps: 4,  pose: (C, f) => poseSit(C, f) },
+  stand:      { label: "Em pé",    frames: 4, fps: 4,  pose: (C, f) => poseSide(C, f, false) },
+  run_right:  { label: "Direita",  frames: 4, fps: 10, pose: (C, f) => poseSide(C, f, true) },
+  run_left:   { label: "Esquerda", frames: 4, fps: 10, pose: (C, f) => ({ ...poseSide(C, f, true), mirror: true }) },
+  run_up:     { label: "Cima",     frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, true) },
+  run_down:   { label: "Baixo",    frames: 4, fps: 8,  pose: (C, f) => poseWalk(C, f, false) },
+  jump_right: { label: "Salto",    frames: 5, fps: 10, pose: (C, f) => poseJump(C, f) },
+  jump_left:  { label: "Salto ←",  frames: 5, fps: 10, pose: (C, f) => ({ ...poseJump(C, f), mirror: true }) }
+};
+
+/* ----- Padrões de pelagem ----- */
+const PATTERNS = {
+  tabby(x, y, k, c, P) {
+    if (c !== "b") return c;
+    const [hx, hy] = P.headC;
+    if (k === "body") {
+      if (P.view === "side") return (x + (y >> 2)) % 3 === 0 ? "d" : c;
+      if (P.view === "back" && (x === 15 || x === 16)) return "d";
+      return (y + Math.round(Math.abs(x - CX) / 3)) % 3 === 0 ? "d" : c;
+    }
+    if (k === "leg") return y % 3 === 0 ? "d" : c;
+    if (k === "tail") return (x + y) % 3 === 0 ? "d" : c;
+    if (k === "head") {
+      if (P.view === "front") {
+        const rx = x - Math.round(hx - CX), ry = y - Math.round(hy - 11);
+        const M = [[13, 8], [14, 7], [15, 8], [16, 8], [17, 7], [18, 8], [15, 6], [16, 6]];
+        if (M.some(([a, b]) => a === rx && b === ry)) return "d";
+        if ((ry === 12 || ry === 14) && (rx <= 10 || rx >= 21)) return "d";
+      } else if (P.view === "back") {
+        if (y < hy + 2 && Math.abs(x - hx) < 4 && (y - Math.round(hy)) % 2 === 0) return "d";
+      } else {
+        if (y < hy - 1 && (x + y) % 3 === 0) return "d";
+        if (y === Math.round(hy + 1) && x < hx - 1 && x > hx - 4) return "d";
+      }
+    }
+    return c;
+  },
+  ruff(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if ((k === "body" || k === "head") && inR(P.chest, x, y)) return "l";  // juba creme
+    if (k === "tail" && inR(P.tailTip, x, y)) return "d";
+    return c;
+  },
+  points(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
+    if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
+    return c;
+  }
+};
+
+/* ----- Acessórios ----- */
+const NECK_PARTS = new Set(["head", "body"]);
+function band(part, a, b, w, fn) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (NECK_PARTS.has(part[y][x]) && distSeg([x, y], a, b) <= w) fn(x, y);
+}
+const ACCESSORIES = {
+  collar(g, part, P) {
+    band(part, P.neck[0], P.neck[1], 0.55, (x, y) => { g[y][x] = "c"; });
+    if (P.tag) { const [tx, ty] = P.tag; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy]) => { g[ty + dy][tx + dx] = "g"; }); }
+  },
+  bow(g, part, P) {
+    const [cx, cy] = P.bow;
+    [[-2, -1], [-2, 0], [-2, 1], [-1, 0], [1, 0], [2, -1], [2, 0], [2, 1]].forEach(([dx, dy]) => { g[cy + dy][cx + dx] = "v"; });
+    g[cy][cx] = "V";
+  },
+  scarf(g, part, P) {
+    const a = shiftPts(P.neck, 0.5, 0.5);
+    const inBand = new Set();
+    band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
+    inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
+    P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  }
+};
+
+/* ----- Renderização ----- */
+const SHADE = { b: "s", d: "D", l: "L" };
+function buildSprite(C, P) {
+  const part = grid(null), tone = grid(null), far = grid(false);
+  for (let y = 0; y < 30; y++) for (let x = 1; x < 31; x++) {
+    for (const s of P.shapes) {
+      if (!hit(s, x, y)) continue;
+      if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
+      part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
+    }
+  }
+  (P.cut || []).forEach(([x, y]) => { part[y][x] = null; });
+
+  // pelo fofo (persa): expande a silhueta de forma irregular
+  if (C.fluff) {
+    const add = [];
+    for (let y = Math.max(1, P.fluffMinY); y < 30; y++) for (let x = 1; x < 31; x++) {
+      if (part[y][x]) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [part[y + dy]?.[x + dx], far[y + dy]?.[x + dx]]).find(v => v[0]);
+      // patas ficam sem pelo extra para o passo continuar visível
+      if (nb && !["ear", "leg", "paw"].includes(nb[0]) && (x * 13 + y * 7) % 5 < 3) add.push([x, y, nb[0], nb[1]]);
+    }
+    add.forEach(([x, y, k, fr]) => { part[y][x] = k; far[y][x] = fr; });
+  }
+
+  const code = grid(null);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = part[y][x]; if (!k) continue;
+    let c = PATTERNS[C.pattern](x, y, k, tone[y][x] || "b", P);
+    if (far[y][x]) c = SHADE[c] || c;
+    code[y][x] = c;
+  }
+
+  // sombreamento: luz vindo de cima/esquerda
+  const out = code.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = code[y][x], k = part[y][x]; if (!c || !SHADE[c]) continue;
+    const up = part[y - 1]?.[x];
+    const edge = !part[y][x + 1] || !part[y + 1]?.[x];
+    const chin = k !== "head" && k !== "ear" && up === "head";
+    const legTop = (k === "leg" || k === "paw") && up === "body";
+    const tailEdge = k === "body" && part[y][x + 1] === "tail";
+    if (edge || chin || legTop || tailEdge) out[y][x] = SHADE[c];
+  }
+
+  P.features.forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
+  ACCESSORIES[C.acc](out, part, P);
+
+  // contorno
+  let fin = out.map(r => r.slice());
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (out[y][x]) continue;
+    let near = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) near = true;
+    if (near) fin[y][x] = "o";
+  }
+  if (P.mirror) fin = fin.map(r => r.slice().reverse());
+  return fin;
+}
+
+function drawSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(ox, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = grid[y][x]; if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+// todas as animações de todos os personagens, pré-calculadas
+const FRAMES = Object.fromEntries(Object.entries(CHARS).map(([id, C]) => [id,
+  Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(C, A.pose(C, f)))]))
+]));
+
+
+
+/* ---------- Mobs: sprites 32x32 gerados por código (spec 007) ----------
+ * Barata de lado, olhando para a direita; a esquerda é o espelho.
+ * Saída: MOB_FRAMES[id][anim] = lista de grades 32x32 com chaves da paleta (ou null).
+ * Usado pelo preview da spec 007 e pelo scripts/export-sprites.mjs (mesma pasta pai).
+ */
+const MOB_N = 32;
+
+const MOB_PAL = {
+  barata: {
+    o: "#160c07", // contorno
+    d: "#3e2214", // carapaça escura
+    m: "#6b3a1f", // carapaça
+    l: "#9a5a2e", // carapaça clara
+    h: "#d9a066", // brilho
+    p: "#d8b47c", // faixa clara do escudo
+    w: "#2a160c", // emenda das asas
+    k: "#4a2814", // cabeça
+    e: "#050302", // olho
+    g: "#2b1a10", // pernas
+    G: "#1a0f08", // pernas do outro lado
+    a: "#6e4126", // antena
+    A: "#3a2215", // antena do outro lado
+    b: "#b07a4c", // barriga (de costas)
+    f: "#f2ecff"  // piscando (dano)
+  }
+};
+
+function mobBlank() { return Array.from({ length: MOB_N }, () => Array(MOB_N).fill(null)); }
+function mobPut(g, x, y, c) {
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && x < MOB_N && y >= 0 && y < MOB_N) g[y][x] = c;
+}
+function mobLine(g, x0, y0, x1, y1, c) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2));
+  for (let i = 0; i <= n; i++) mobPut(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+}
+/** Elipse girada; shade(nx, ny) escolhe a cor pela posição normalizada (-1 a 1). */
+function mobEllipse(g, cx, cy, rx, ry, rot, shade) {
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const px = x + 0.5 - cx, py = y + 0.5 - cy;
+    const lx = px * cs + py * sn, ly = -px * sn + py * cs;
+    const nx = lx / rx, ny = ly / ry;
+    if (nx * nx + ny * ny <= 1) g[y][x] = shade(nx, ny);
+  }
+}
+/** Contorno por dentro: pixel do corpo com vizinho vazio vira contorno. */
+function mobOutline(g, body) {
+  const edge = [];
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    if (!body.has(g[y][x])) continue;
+    const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !(g[y + dy] && g[y + dy][x + dx]));
+    if (out) edge.push([x, y]);
+  }
+  for (const [x, y] of edge) g[y][x] = "o";
+}
+
+/* Pose da barata:
+ * tilt (rad, negativo = frente para cima), dy, headDx, mand (0 fechada, 1, 2 aberta),
+ * ant/antFar (ângulo da base em graus, 0 = frente, negativo = para cima), bend (curva por segmento),
+ * legs(i, far) -> { swing, lift }, flash */
+function roachGrid(P) {
+  const g = mobBlank();
+  const pivot = [8, 28.5];
+  const OX = -2.5; // corpo um pouco à esquerda: sobra espaço para as antenas
+  const T = (x, y) => {
+    const dx = x - pivot[0], dy = y - pivot[1], c = Math.cos(P.tilt || 0), s = Math.sin(P.tilt || 0);
+    return [pivot[0] + dx * c - dy * s + OX, pivot[1] + dx * s + dy * c + (P.dy || 0)];
+  };
+  const legs = P.legs || (() => ({ swing: 0, lift: 0 }));
+  const hips = [20.5, 16, 11], reach = [6.5, 1.5, -7.5], knee = [1.2, 0.2, -1.6];
+  const drawLegs = (far) => legs && hips.forEach((hx, i) => {
+    const { swing, lift } = legs(i, far);
+    const [x0, y0] = T(hx + (far ? 1.4 : 0), far ? 25.4 : 26.4);
+    const fx = hx + (far ? 1.4 : 0) + reach[i] + swing + OX, fy = (far ? 28.7 : 29.7) - lift;
+    const kx = (x0 + fx) / 2 + knee[i], ky = Math.min(y0, fy) - 2.2;
+    mobLine(g, x0, y0, kx, ky, far ? "G" : "g");
+    mobLine(g, kx, ky, fx, fy, far ? "G" : "g");
+  });
+  const antenna = (base, ang, bend, c) => {
+    let [x, y] = base, a = ang;
+    for (let i = 0; i < 7; i++) {
+      const nx = x + Math.cos(a * Math.PI / 180) * 1.9, ny = y + Math.sin(a * Math.PI / 180) * 1.9;
+      mobLine(g, x, y, nx, ny, c); x = nx; y = ny; a += bend;
+    }
+  };
+  const hd = P.headDx || 0;
+
+  drawLegs(true);
+  antenna(T(26.6 + hd, 23.6), (P.antFar ?? P.ant) + 10, P.bend, "A");
+
+  const body = new Set(["d", "m", "l", "h", "p", "k", "w"]);
+  const [bx, by] = T(14, 24.2);
+  mobEllipse(g, bx, by, 9.6, 4.3, P.tilt || 0, (nx, ny) =>
+    Math.abs(ny + 0.25) < 0.07 && nx < 0.7 && nx > -0.8 ? "w" : ny < -0.5 ? (nx > -0.3 && nx < 0.45 ? "h" : "l") : ny < 0.15 ? "m" : "d");
+  const [px, py] = T(22.4, 23.3);
+  mobEllipse(g, px, py, 3.9, 3.3, P.tilt || 0, (nx, ny) => (Math.hypot(nx, ny) > 0.6 && ny < 0.45 ? "p" : ny > 0.4 ? "m" : "d"));
+  const [hx, hy] = T(26.3 + hd, 25.6);
+  mobEllipse(g, hx, hy, 2.2, 2.5, P.tilt || 0, () => "k");
+  mobOutline(g, body);
+  const [ex, ey] = T(26.9 + hd, 24.6);
+  mobPut(g, ex, ey, "e");
+  if (P.mand) {
+    const [mx, my] = T(28.6 + hd, 26.6);
+    mobPut(g, mx, my, "o");
+    if (P.mand > 1) { mobPut(g, mx + 0.8, my - 0.9, "o"); mobPut(g, mx + 0.8, my + 0.9, "o"); }
+  }
+  const [cx, cy] = T(4.6, 23.4);
+  mobLine(g, cx, cy, cx - 1.8, cy - 1, "g");
+
+  drawLegs(false);
+  antenna(T(27.6 + hd, 23.8), P.ant, P.bend, "a");
+
+  if (P.flash) for (const row of g) row.forEach((c, x) => { if (c && c !== "e") row[x] = "f"; });
+  return g;
+}
+
+/** Barata de costas, pernas para cima mexendo. */
+function roachDead(f) {
+  const g = mobBlank();
+  const body = new Set(["d", "m", "l", "b", "k", "p"]);
+  mobEllipse(g, 15, 26, 9.6, 4, 0, (nx, ny) => (ny < 0.1 ? (Math.floor((nx + 1) * 5) % 2 ? "b" : "l") : "d"));
+  mobEllipse(g, 24, 26.5, 3.6, 3, 0, (nx, ny) => (ny < 0 ? "p" : "d"));
+  mobEllipse(g, 27.6, 27, 2, 2.2, 0, () => "k");
+  mobOutline(g, body);
+  const w = [0, 1, 0, -1][f % 4];
+  [[20, 1], [15, -1], [10, 1]].forEach(([x, s], i) => {
+    const kx = x + (i - 1) * 1.5 + s * w, ky = 18.5;
+    mobLine(g, x, 22.5, kx, ky, "g");
+    mobLine(g, kx, ky, kx + (i - 1) * 1.6 - s * w, 16 + (i % 2), "g");
+    mobLine(g, x + 1.5, 22.5, kx + 1.5, ky + 0.5, "G");
+  });
+  mobLine(g, 29, 26, 31, 28.5, "a");
+  mobLine(g, 29, 27, 31, 30, "A");
+  return g;
+}
+
+const tripod = (f) => (i, far) => {
+  const phase = f * Math.PI / 2 + ((i % 2 === 0) !== far ? 0 : Math.PI);
+  return { swing: 2.2 * Math.sin(phase), lift: Math.max(0, Math.cos(phase)) * 1.3 };
+};
+
+const MOB_ANIMS = {
+  barata: {
+    idle:    { label: "Parada",    frames: 4, fps: 6,  pose: f => roachGrid({ ant: -74 + 8 * Math.sin(f * Math.PI / 2), antFar: -66 + 8 * Math.cos(f * Math.PI / 2), bend: 7 }) },
+    run:     { label: "Correndo",  frames: 4, fps: 14, pose: f => roachGrid({ ant: -58 + (f % 2) * 5, antFar: -50, bend: 5, legs: tripod(f) }) },
+    windup:  { label: "Empinando", frames: 4, fps: 12, pose: f => roachGrid({ tilt: -0.2, ant: f % 2 ? -92 : -62, antFar: f % 2 ? -64 : -90, bend: 7, mand: 1,
+                                                                              legs: (i) => ({ swing: i === 0 ? 1.5 : 0, lift: i === 0 ? 2.2 : 0 }) }) },
+    charge:  { label: "Investida", frames: 2, fps: 16, pose: f => roachGrid({ tilt: 0.05, dy: 0.5, ant: -172, antFar: -176, bend: 2,
+                                                                              legs: (i) => ({ swing: f ? -3.2 : -1.6, lift: 0 }) }) },
+    bite:    { label: "Mordida",   frames: 3, fps: 12, pose: f => roachGrid({ tilt: 0.04, headDx: [1, 2, 0.5][f], mand: [1, 2, 1][f], ant: -66, bend: 7 }) },
+    hurt:    { label: "Dano",      frames: 2, fps: 12, pose: f => roachGrid({ ant: -84, bend: 5, flash: f === 0 }) },
+    dead:    { label: "Derrotada", frames: 4, fps: 8,  pose: f => roachDead(f) }
+  }
+};
+
+const mirrorGrid = (g) => g.map(row => [...row].reverse());
+
+/** MOB_FRAMES[id][anim_right|anim_left] = quadros. */
+const MOB_FRAMES = {};
+for (const [id, anims] of Object.entries(MOB_ANIMS)) {
+  MOB_FRAMES[id] = {};
+  for (const [a, A] of Object.entries(anims)) {
+    const frames = [...Array(A.frames)].map((_, f) => A.pose(f));
+    MOB_FRAMES[id][`${a}_right`] = frames;
+    MOB_FRAMES[id][`${a}_left`] = frames.map(mirrorGrid);
+  }
+}
+
+function drawMobSprite(canvas, grid, pal, ox = 0) {
+  const ctx = canvas.getContext("2d");
+  if (!ox) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < MOB_N; y++) for (let x = 0; x < MOB_N; x++) {
+    const c = grid[y][x];
+    if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff";
+    ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+
+
+/* ---------- Spec 027: Cabral (laranja de barriga branca) e Coraline (frajola) ---------- */
+const NEW_CLASSES = {
+  allrounder: { name: "All-Rounder", color: "#e86f2c", mechanic: "Fúria" },
+  support:    { name: "Support",     color: "#34c78a", mechanic: "Ronronar" }
+};
+const NEW_CATS = [
+  { id: "cabral", number: 4, name: "Cabral", class: "allrounder", breed: "Gato laranja de barriga branca (SRD)",
+    palette: "Pelo laranja com listras mais escuras; focinho, peito, barriga e patinhas brancas; olhos âmbar.",
+    accessory: "Curativo na testa: lembrança das brigas do gato laranja caótico.", pace: 1.05 },
+  { id: "coraline", number: 5, name: "Coraline", class: "support", breed: "Gata frajola (preta e branca)",
+    palette: "Preta de \"smoking\": focinho com risca branca entre os olhos, peito, barriga e patinhas brancas; olhos verde-limão.",
+    accessory: "Coleira rosa com sininho dourado, presente de uma vizinha: avisa o time de onde ela está.", pace: 1.0 }
+];
+
+Object.assign(CHARS, {
+  cabral: {
+    head: { rx: 8.3, ry: 6.4 }, body: { rx: 9.8, ry: 7.6 },
+    ear: { out: [8, 8.5], tip: [9.5, 3.5], in: [13.5, 5.5] }, earSide: 3.8,
+    tailW: 1.8, tailSit: [-4, -58, -100], legW: 1.7,
+    pattern: "orangeWhite", eyeY: 10, sleepy: false, acc: "bandaid",
+    motion: { speed: 1.05, stride: 1.05, bob: 1, lift: 1 },     // All-Rounder: entre o Tank e a Speedster
+    pal: { o: "#2a140a", b: "#e8883a", s: "#c86a24", d: "#a9521a", D: "#8a4012", l: "#fff6ea", L: "#e3d2bd", m: "#2a140a",
+           i: "#f0a0a0", e: "#f5b324", p: "#2a1400", w: "#ffffff", n: "#e07a86", t: "#f1d3a4", T: "#c9a070" }
+  },
+  coraline: {
+    head: { rx: 7.5, ry: 6 }, body: { rx: 8.5, ry: 7 },
+    ear: { out: [8.5, 8], tip: [9, 2.5], in: [13.5, 5.5] }, earSide: 4.5,
+    tailW: 1.6, tailSit: [-10, -60, -100], legW: 1.4,
+    pattern: "tuxedo", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 1, stride: 0.95, bob: 1, lift: 0.85 },      // Support: ritmo neutro, pisada leve
+    pal: { o: "#07060c", b: "#34334a", s: "#25243a", d: "#34334a", D: "#25243a", l: "#f7f5ff", L: "#d4cfe6", m: "#07060c",
+           i: "#e48aa8", e: "#b6e04a", p: "#0c1400", w: "#ffffff", n: "#f08aa8", c: "#e85a9a", g: "#ffd23f" }
+  }
+});
+
+// peitinho branco ("babador"): mais estreito que a faixa do pescoço usada pela juba da Nezuko
+const bibOf = P => P.view === "front" ? [P.headC[0], P.headC[1] + 8, 3.4, 3] : P.chest;
+Object.assign(PATTERNS, {
+  orangeWhite(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if (k === "paw") return "l";
+    if ((k === "body" || k === "head") && P.view !== "back" && inR(bibOf(P), x, y)) return "l";
+    return PATTERNS.tabby(x, y, k, c, P);
+  },
+  tuxedo(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "paw") return "l";
+    if (P.view === "back") return c === "l" ? "b" : c;
+    if ((k === "body" || k === "head") && inR(bibOf(P), x, y)) return "l";
+    if (k === "head") {
+      const [hx, hy] = P.headC;
+      if (P.mask && inR(P.mask, x, y) && y >= hy + 1) return "l";                       // focinho branco
+      if (P.view === "front" && (x === 15 || x === 16) && y >= hy - 3 && y <= hy + 1) return "l"; // risca entre os olhos
+    }
+    return c;
+  }
+});
+ACCESSORIES.bandaid = (g, part, P) => {
+  if (P.view === "back") return;
+  const [cx, cy] = P.bow, ox = P.view === "side" ? cx - 2 : cx - 3, oy = cy + 1;
+  [["t", "T", "T", "t"], ["t", "T", "T", "t"]].forEach((r, dy) => r.forEach((c, dx) => {
+    const x = ox + dx, y = oy + dy;
+    if (part[y]?.[x] === "head") g[y][x] = c;
+  }));
+};
+
+for (const id of ["cabral", "coraline"])
+  FRAMES[id] = Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(CHARS[id], A.pose(CHARS[id], f)))]));
+
+/* ---------- Filhote frajola 16x16 ---------- */
+const KN = 16;
+const KPAL = { ...CHARS.coraline.pal, x: "#fffbe0" };
+function kittenSprite(f, mode) {
+  const walk = mode === "walk", ph = f * Math.PI / 2;
+  const bob = walk && f % 2 === 1 ? -0.6 : 0, lean = !walk && f === 1 ? 0.6 : 0;
+  const bx = 7 + lean, by = 10.5 + bob, hx = 11.3 + lean, hy = 7.3 + bob;
+  const legs = [
+    { sx: bx + 2.3, o: 0, far: false, front: true }, { sx: bx + 1.5, o: 0.7, far: true },
+    { sx: bx - 2, o: Math.PI, far: false }, { sx: bx - 1.2, o: Math.PI + 0.7, far: true }
+  ].map(l => {
+    let fx = l.sx + (walk ? 1.4 * Math.cos(ph + l.o) : 0), fy = 14 - (walk ? Math.max(0, Math.sin(ph + l.o)) : 0);
+    if (!walk && l.front) { fx = f === 0 ? bx + 4 : bx + 6.6; fy = f === 0 ? 8.6 : 10; } // patada
+    const o = l.far ? { far: true } : {};
+    return [cap([[l.sx, by + 0.5], [fx, fy]], 0.75, "leg", o), ell(fx + 0.3, fy, 0.9, 0.6, "paw", o)];
+  });
+  const tail = tailPts([bx - 3.2, by - 1], walk ? [-150, -120, -95] : [-120, -95, -70], 1.6, 16, ph);
+  const nearEar = [[hx - 0.5, hy - 2], [hx + 0.4, hy - 5], [hx + 2.3, hy - 2.1]];
+  const farEar = [[hx - 3, hy - 1.6], [hx - 2.6, hy - 4.6], [hx - 0.8, hy - 2.4]];
+  const shapes = [
+    ...legs.filter((_, i) => i % 2 === 1).flat(),
+    cap(tail, 0.7, "tail"),
+    ell(bx, by, 3.6, 2.4, "body"),
+    ell(bx + 2.6, by, 1.3, 1.7, "body", { overlay: true, tone: "l" }),
+    ell(bx + 0.5, by + 1.7, 2, 0.8, "body", { overlay: true, tone: "l" }),
+    ...legs.filter((_, i) => i % 2 === 0).flat(),
+    tri(farEar, "ear", { far: true }),
+    ell(hx, hy, 3.2, 2.9, "head"),
+    ell(hx + 2, hy + 1.3, 1.5, 1.1, "head", { overlay: true, tone: "l" }),
+    tri(nearEar, "ear"),
+    tri(shrink(nearEar, 0.45), "ear", { overlay: true, tone: "i" })
+  ];
+  const kg = v => [...Array(KN)].map(() => Array(KN).fill(v));
+  const part = kg(null), tone = kg(null), far = kg(false);
+  for (let y = 0; y < 15; y++) for (let x = 1; x < 15; x++) for (const s of shapes) {
+    if (!hit(s, x, y)) continue;
+    if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
+    part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
+  }
+  const out = kg(null);
+  for (let y = 0; y < KN; y++) for (let x = 0; x < KN; x++) {
+    const k = part[y][x]; if (!k) continue;
+    let c = k === "paw" ? "l" : (tone[y][x] || "b");
+    if (far[y][x]) c = SHADE[c] || c;
+    else if (SHADE[c] && (!part[y][x + 1] || !part[y + 1]?.[x])) c = SHADE[c];
+    out[y][x] = c;
+  }
+  const ex = Math.round(hx + 1), ey = Math.round(hy - 0.6);
+  [[ex, ey, "e"], [ex, ey + 1, "e"], [Math.round(hx + 3), Math.round(hy + 0.7), "n"]].forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
+  const fin = out.map(r => r.slice());
+  for (let y = 0; y < KN; y++) for (let x = 0; x < KN; x++) {
+    if (out[y][x]) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) fin[y][x] = "o";
+  }
+  if (!walk && f === 1) [[14, 6], [15, 7], [15, 8], [15, 9], [14, 10]].forEach(([x, y]) => { if (!fin[y][x] || fin[y][x] === "o") fin[y][x] = "x"; });
+  return fin;
+}
+const flip = g => g.map(r => r.slice().reverse());
+const KIT = {
+  walk_right:   [0, 1, 2, 3].map(f => kittenSprite(f, "walk")),
+  attack_right: [0, 1].map(f => kittenSprite(f, "attack"))
+};
+KIT.walk_left = KIT.walk_right.map(flip);
+KIT.attack_left = KIT.attack_right.map(flip);
+const KANIMS = { walk_right: { label: "Andando", fps: 8 }, attack_right: { label: "Patada", fps: 5 },
+                 walk_left: { label: "Andando ←", fps: 8 }, attack_left: { label: "Patada ←", fps: 5 } };
+
+/* ---------- desenho genérico ---------- */
+function paint(canvas, g, pal, ox = 0) {
+  const n = g.length, ctx = canvas.getContext("2d");
+  ctx.clearRect(ox, 0, n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = g[y][x]; if (!c) continue;
+    ctx.fillStyle = pal[c] || "#ff00ff"; ctx.fillRect(ox + x, y, 1, 1);
+  }
+}
+function stripCanvas(frames, pal) {
+  const n = frames[0].length, c = document.createElement("canvas");
+  c.width = n * frames.length; c.height = n;
+  frames.forEach((g, i) => paint(c, g, pal, i * n));
+  return c;
+}
+function download(canvas, name) {
+  const a = document.createElement("a");
+  a.download = name; a.href = canvas.toDataURL("image/png"); a.click();
+}
+
+// laço único de animação: cada item troca de quadro no próprio ritmo
+const live = [];
+function animate(canvas, get, pal, onFrame) {
+  const item = { canvas, get, pal, onFrame, last: -1, t0: performance.now() };
+  live.push(item); return item;
+}
+function tick(now) {
+  for (const it of live) {
+    const { frames, fps } = it.get(now);
+    const f = Math.floor(Math.max(0, now - it.t0) / 1000 * fps) % frames.length;
+    if (f !== it.last || frames !== it.lastFrames) {
+      paint(it.canvas, frames[f], it.pal);
+      it.onFrame?.(f, frames.length, fps);
+      it.last = f; it.lastFrames = frames;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fpsOf = (id, a) => +(ANIMS[a].fps * CHARS[id].motion.speed).toFixed(1);
+const ORDER = ["sit", "stand", "run_right", "run_left", "run_up", "run_down", "jump_right", "jump_left"];
+const CAST = [...DATA.characters.map(c => ({ ...c, color: DATA.classes[c.class].color, className: DATA.classes[c.class].name })),
+              ...NEW_CATS.map(c => ({ ...c, color: NEW_CLASSES[c.class].color, className: NEW_CLASSES[c.class].name, isNew: true }))];
+
+/* ---------- fichas ---------- */
+function renderCats() {
+  const root = document.getElementById("cats");
+  NEW_CATS.forEach(cat => {
+    const cl = NEW_CLASSES[cat.class], C = CHARS[cat.id];
+    const card = document.createElement("article");
+    card.className = "card px"; card.style.setProperty("--c", cl.color);
+    const sw = ["b", "d", "l", "e", "n", cat.id === "cabral" ? "t" : "c", cat.id === "cabral" ? "o" : "g"];
+    card.innerHTML = `
+      <div><div class="num">#${String(cat.number).padStart(3, "0")}</div>
+        <div class="title"><b>${esc(cat.name)}</b><span class="badge">${esc(cl.name)}</span></div>
+        <div class="num">${esc(cat.breed)}</div></div>
+      <div class="stage"><div class="floor"></div><div class="shadow"></div>
+        <div class="no">#${String(cat.number).padStart(3, "0")}</div><div class="fl"></div>
+        <canvas class="big" width="32" height="32"></canvas></div>
+      <div class="seg">${ORDER.map(a => `<button class="small" data-a="${a}">${esc(ANIMS[a].label)}</button>`).join("")}</div>
+      <div class="facts">
+        <div class="fact wide"><b>Pelagem</b>${esc(cat.palette)}
+          <div class="swatches">${sw.map(k => `<i title="${k}: ${C.pal[k]}" style="background:${C.pal[k]}"></i>`).join("")}</div></div>
+        <div class="fact wide"><b>Acessório</b>${esc(cat.accessory)}</div>
+        <div class="fact"><b>Ritmo (ANIM_PACE)</b>${cat.pace.toFixed(2)}× · corrida ${fpsOf(cat.id, "run_right")} fps</div>
+        <div class="fact"><b>Mecânica</b>${esc(cl.mechanic)}</div>
+      </div>`;
+    root.appendChild(card);
+    const stage = card.querySelector(".stage"), big = card.querySelector("canvas.big"), fl = card.querySelector(".fl");
+    let anim = "sit";
+    const set = a => {
+      anim = a; item.t0 = performance.now(); item.lastFrames = null;
+      stage.className = "stage " + a;
+      stage.style.setProperty("--dur", ((a === "run_up" || a === "run_down" ? 0.5 : 0.45) / C.motion.speed) + "s");
+      card.querySelectorAll("[data-a]").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+    };
+    const item = animate(big, () => ({ frames: FRAMES[cat.id][anim], fps: fpsOf(cat.id, anim) }), C.pal,
+      (f, n, fps) => { fl.textContent = `${ANIMS[anim].label} · ${f + 1}/${n} · ${fps} fps`; });
+    card.querySelectorAll("[data-a]").forEach(b => { b.onclick = () => set(b.dataset.a); });
+    set("sit");
+  });
+}
+
+/* ---------- spritesheets ---------- */
+function renderSheets() {
+  const root = document.getElementById("sheets");
+  NEW_CATS.forEach(cat => {
+    const col = document.createElement("div");
+    col.className = "sheetcol"; col.style.setProperty("--c", NEW_CLASSES[cat.class].color);
+    col.innerHTML = `<h3>${esc(cat.name)}</h3>`;
+    ORDER.forEach(a => {
+      const frames = FRAMES[cat.id][a], file = `${cat.id}_${a}.png`;
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<div class="lbl">${esc(ANIMS[a].label)}<small>${file} · ${frames.length}×32</small></div>`;
+      const c = stripCanvas(frames, CHARS[cat.id].pal);
+      c.style.width = (frames.length * 64) + "px"; c.title = "Baixar " + file;
+      c.onclick = () => download(c, file);
+      row.appendChild(c); col.appendChild(row);
+    });
+    root.appendChild(col);
+  });
+}
+
+/* ---------- elenco ---------- */
+function renderCast() {
+  const root = document.getElementById("cast"), scale = document.getElementById("scale");
+  CAST.forEach(cat => {
+    const m = document.createElement("div");
+    m.className = "member" + (cat.isNew ? " new" : ""); m.style.setProperty("--c", cat.color);
+    m.innerHTML = `<div class="pair"><canvas width="32" height="32"></canvas><canvas width="32" height="32"></canvas></div>
+      <div class="nm">#${cat.number} ${esc(cat.name)}</div><div class="cl">${esc(cat.className)}</div>`;
+    const [a, b] = m.querySelectorAll("canvas");
+    animate(a, () => ({ frames: FRAMES[cat.id].sit, fps: fpsOf(cat.id, "sit") }), CHARS[cat.id].pal);
+    animate(b, () => ({ frames: FRAMES[cat.id].run_right, fps: fpsOf(cat.id, "run_right") }), CHARS[cat.id].pal);
+    root.appendChild(m);
+
+    const s = document.createElement("div");
+    s.innerHTML = `<canvas width="32" height="32"></canvas><span>${esc(cat.name)}</span>`;
+    animate(s.querySelector("canvas"), () => ({ frames: FRAMES[cat.id].stand, fps: fpsOf(cat.id, "stand") }), CHARS[cat.id].pal);
+    scale.appendChild(s);
+  });
+  const k = document.createElement("div");
+  k.innerHTML = `<canvas class="k" width="16" height="16"></canvas><span>Filhote</span>`;
+  animate(k.querySelector("canvas"), () => ({ frames: KIT.walk_right, fps: 8 }), KPAL);
+  scale.appendChild(k);
+  const note = document.createElement("span");
+  note.style.cssText = "align-self:center;text-align:left;max-width:180px";
+  note.textContent = "Escala 2× (como no jogo): gatos em 32 px, filhote em 16 px.";
+  scale.appendChild(note);
+}
+
+/* ---------- filhotes ---------- */
+function renderKittens() {
+  let anim = "walk_right";
+  const stage = document.getElementById("kstage"), fl = document.getElementById("kfl"), seg = document.getElementById("kseg");
+  const item = animate(document.getElementById("kbig"), () => ({ frames: KIT[anim], fps: KANIMS[anim].fps }), KPAL,
+    (f, n, fps) => { fl.textContent = `${KANIMS[anim].label} · ${f + 1}/${n} · ${fps} fps`; });
+  const set = a => {
+    anim = a; item.t0 = performance.now(); item.lastFrames = null;
+    stage.className = "stage kstage " + (a.startsWith("walk") ? a.replace("walk", "run") : "");
+    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+  };
+  seg.innerHTML = Object.entries(KANIMS).map(([a, A]) => `<button class="small" data-a="${a}">${esc(A.label)}</button>`).join("");
+  seg.querySelectorAll("button").forEach(b => { b.onclick = () => set(b.dataset.a); });
+  set("walk_right");
+
+  const sheet = document.getElementById("ksheet"), full = stripCanvas([...KIT.walk_right, ...KIT.attack_right], KPAL);
+  sheet.width = full.width; sheet.height = full.height;
+  sheet.getContext("2d").drawImage(full, 0, 0);
+  sheet.style.width = (full.width * 4) + "px";
+  sheet.onclick = () => download(full, "kitten_frajola.png");
+
+  // cada filhote forma par com o gato de um aliado e, de tempos em tempos, dá a patada
+  const lanes = document.getElementById("lanes");
+  CAST.filter(c => c.id !== "coraline").forEach((cat, i) => {
+    const lane = document.createElement("div");
+    lane.className = "lane"; lane.style.setProperty("--c", cat.color);
+    lane.innerHTML = `<div class="floor"></div><div class="who">filhote + <b>${esc(cat.name)}</b></div>
+      <canvas class="kit" width="16" height="16"></canvas><canvas class="cat" width="32" height="32"></canvas>`;
+    lane.querySelector(".floor").style.animationDuration = (0.45 / CHARS[cat.id].motion.speed) + "s";
+    const period = 3000, off = i * 700;
+    animate(lane.querySelector(".cat"), () => ({ frames: FRAMES[cat.id].run_right, fps: fpsOf(cat.id, "run_right") }), CHARS[cat.id].pal);
+    animate(lane.querySelector(".kit"), now => ((now + off) % period) > period - 800
+      ? { frames: KIT.attack_right, fps: 5 } : { frames: KIT.walk_right, fps: 8 * CHARS[cat.id].motion.speed }, KPAL);
+    lanes.appendChild(lane);
+  });
+}
+
+/* ---------- Itens no chão (caças e petisco), 16x16 ---------- */
+const ITEM_ART = {
+  lagartixa: { name: "Lagartixa", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#1a2410", G: "#7fae4a", L: "#b8d97a", E: "#0d0d0d" },
+    rows: ["", "", "", "", "", "....oo....oo....", "...oGGo..oGGo...", "....oGoooooGooo.", ".oooGGGGGGGGGGEo",
+           "oGGGGLLLLLLGGGGo", ".oooGGGGGGGGGGGo", "....oGoooooGooo.", "...oGGo..oGGo...", "....oo....oo...."] },
+  mariposa: { name: "Mariposa", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#2b2016", W: "#d8c7a0", w: "#7a6248", b: "#8a7458", a: "#5a4630" },
+    rows: ["", "", "", "......a..a......", ".......aa.......", ".oooo..bb..oooo.", "oWWWWo.bb.oWWWWo", "oWwWWWobboWWWwWo",
+           "oWWWWWobboWWWWWo", ".oWWWWobboWWWWo.", "..oWWoobbooWWo..", "..oWWo.bb.oWWo..", "...oo..oo..oo..."] },
+  ratinho: { name: "Ratinho de brinquedo", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#1c1b26", M: "#9a98b0", P: "#f0a0b4", E: "#0d0d0d", n: "#f08aa8", t: "#e07a86" },
+    rows: ["", "", "", "", "", "..........oo....", ".........oPPo...", "......oooooPoo..", "....ooMMMMMMMMo.",
+           "...oMMMMMMMMMEMo", "..oMMMMMMMMMMMMn", "t.oMMMMMMMMMMMo.", ".tooooooooooooo."] },
+  petisco: { name: "Petisco", kind: "Patada Protetora", heal: "25 HP", life: 6,
+    pal: { o: "#3a1e08", F: "#e8a65a", h: "#ffd59a", e: "#2a1400" },
+    rows: ["", "", "", "", "", "....oooooo...oo.", "...oFhhhhFo.oFo.", "..oFFeFFFFFooFFo", "..oFFFFFFFFFFFo.",
+           "...oFFFFFFo.oFo.", "....oooooo...oo."] }
+};
+const RAW = new Proxy({}, { get: (_, k) => k });              // grades já com a cor final
+const ITEMS = Object.fromEntries(Object.entries(ITEM_ART).map(([id, A]) => [id,
+  [...Array(16)].map((_, y) => [...Array(16)].map((_, x) => { const c = (A.rows[y] || "")[x]; return c && c !== "." ? A.pal[c] : null; }))]));
+const CACAS = ["lagartixa", "mariposa", "ratinho"];
+
+function drawGrid(ctx, g, pal, x0, y0, alpha = 1) {
+  ctx.globalAlpha = alpha;
+  g.forEach((row, y) => row.forEach((c, x) => { if (c) { ctx.fillStyle = pal[c] || "#ff00ff"; ctx.fillRect(Math.round(x0) + x, Math.round(y0) + y, 1, 1); } }));
+  ctx.globalAlpha = 1;
+}
+
+function renderItems() {
+  const root = document.getElementById("items");
+  Object.entries(ITEM_ART).forEach(([id, A]) => {
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = `<canvas width="16" height="16"></canvas><b>${esc(A.name)}</b><small>${esc(A.kind)} · cura ${esc(A.heal)}</small><small class="st"></small>`;
+    const ctx = el.querySelector("canvas").getContext("2d"), st = el.querySelector(".st");
+    // ciclo: tempo de vida normal, depois pisca nos últimos 2 s
+    const frame = now => {
+      const t = (now / 1000) % A.life, blinking = t > A.life - 2, on = !blinking || Math.floor(t * 8) % 2 === 0;
+      ctx.clearRect(0, 0, 16, 16);
+      drawGrid(ctx, ITEMS[id], RAW, 0, 0, on ? 1 : 0.25);
+      st.textContent = blinking ? `piscando · some em ${(A.life - t).toFixed(1)} s` : `no chão · ${Math.ceil(A.life - t)} s`;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    root.appendChild(el);
+  });
+
+  const sheets = document.getElementById("isheets");
+  [["item_caca.png", CACAS.map(id => ITEMS[id])], ["item_petisco.png", [ITEMS.petisco]]].forEach(([file, frames]) => {
+    const c = stripCanvas(frames, RAW);
+    c.style.width = (frames.length * 64) + "px"; c.title = "Baixar " + file;
+    c.onclick = () => download(c, file);
+    sheets.appendChild(c);
+  });
+}
+
+/* ---------- Cena: arremesso, dano no caminho e um aliado comendo ---------- */
+function renderScene() {
+  const canvas = document.getElementById("scene"), ctx = canvas.getContext("2d"), label = document.getElementById("sceneLabel");
+  const W = 240, FLOOR = 66, LOOP = 6.5, ALLIES = ["chico", "nezuko", "neskau", "cabral"];
+  const roachF = MOB_FRAMES.barata, roachPal = MOB_PAL.barata;
+  const THROW = [0.6, 1.0], FROM = 44, TO = 176, ROACHES = [96, 134];
+  const at = (frames, fps, t) => frames[Math.floor(Math.max(0, t) * fps) % frames.length];
+  const t0 = performance.now();
+  function frame(now) {
+    const T = (now - t0) / 1000, cycle = Math.floor(T / LOOP), t = T % LOOP;
+    const caca = CACAS[cycle % 3], ally = ALLIES[cycle % ALLIES.length];
+    ctx.clearRect(0, 0, W, 72);
+    ctx.fillStyle = "#1b1830"; ctx.fillRect(0, FLOOR - 6, W, 12);
+    ctx.fillStyle = "rgba(255,255,255,.05)"; for (let x = 0; x < W; x += 16) ctx.fillRect(x, FLOOR - 6, 1, 12);
+
+    // Coraline: em pé, e corre um passo no arremesso
+    const throwing = t >= THROW[0] - 0.25 && t < THROW[1];
+    drawGrid(ctx, throwing ? at(FRAMES.coraline.run_right, 10, t) : at(FRAMES.coraline.stand, 4, t), CHARS.coraline.pal, 8, FLOOR - 32);
+
+    // caça em voo (linha reta, leve arco) e no chão
+    const p = (t - THROW[0]) / (THROW[1] - THROW[0]);
+    const cx = FROM + (TO - FROM) * Math.min(1, Math.max(0, p));
+    const eatAt = 4.2, eaten = t >= eatAt;
+    if (p >= 0 && p < 1) drawGrid(ctx, ITEMS[caca], RAW, cx, FLOOR - 26 - Math.sin(p * Math.PI) * 8);
+    else if (p >= 1 && !eaten) drawGrid(ctx, ITEMS[caca], RAW, TO, FLOOR - 15);
+
+    // baratas: tomam o golpe quando a caça passa, recuam um pouco
+    ROACHES.forEach((rx, i) => {
+      const hitT = THROW[0] + ((rx + 8 - FROM) / (TO - FROM)) * (THROW[1] - THROW[0]);
+      const dt = t - hitT, hurt = dt >= 0 && dt < 0.35, push = dt >= 0 ? Math.min(1, dt / 0.2) * 6 : 0;
+      drawGrid(ctx, hurt ? at(roachF.hurt_left, 12, dt) : at(roachF.idle_left, 6, t + i * 0.3), roachPal, rx + push, FLOOR - 30);
+      if (hurt) { ctx.fillStyle = "#ffd23f"; ctx.font = "bold 7px monospace"; ctx.fillText("-35", rx + push + 10, FLOOR - 30 - dt * 20); }
+    });
+
+    // aliado entra pela direita, passa por cima da caça e come
+    const runIn = [2.4, eatAt], ax = t < runIn[0] ? W + 4 : t < runIn[1] ? W + 4 - (W + 4 - (TO - 6)) * (t - runIn[0]) / (runIn[1] - runIn[0]) : TO - 6;
+    const moving = t >= runIn[0] && t < runIn[1];
+    drawGrid(ctx, moving ? at(FRAMES[ally].run_left, 10 * CHARS[ally].motion.speed, t) : at(FRAMES[ally].sit, 4, t), CHARS[ally].pal, ax, FLOOR - 32);
+    if (eaten && t < eatAt + 1.2) {
+      ctx.fillStyle = "#6fdc8c"; ctx.font = "bold 8px monospace";
+      ctx.fillText("+12%", TO, FLOOR - 36 - (t - eatAt) * 12);
+    }
+
+    label.textContent = t < THROW[0] ? "Coraline mira…"
+      : t < THROW[1] ? `Presente da Rua: ${ITEM_ART[caca].name.toLowerCase()} atravessa as baratas`
+      : !eaten ? `${ITEM_ART[caca].name} no chão (some em 8 s)`
+      : `${CAST.find(c => c.id === ally).name} come e recupera 12% do HP · Coraline ganha +4 de Energia`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+renderCats();
+renderSheets();
+renderCast();
+renderKittens();
+renderItems();
+renderScene();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
