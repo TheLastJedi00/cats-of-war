@@ -1250,6 +1250,9 @@ body:has(#app[data-route="training"]) {
 .training__pips i.is-on {
   background: var(--class-speedster);
 }
+.training__pips--fury i.is-on {
+  background: var(--class-allrounder);
+}
 .training__pips.is-hyper i.is-on {
   background: var(--color-gold);
 }
@@ -1259,6 +1262,9 @@ body:has(#app[data-route="training"]) {
 }
 .training__camo.is-on {
   color: var(--class-stealth);
+}
+.training__camo--support.is-on {
+  color: var(--class-support);
 }
 .training__log {
   position: absolute;

@@ -51,8 +51,9 @@ export interface TrainingStatus {
   /** Cabral (spec 027): acúmulos de Fúria e Surto Laranja ativo. */
   fury: number;
   surto: boolean;
-  /** Coraline (spec 027): filhotes em campo. */
+  /** Coraline (spec 027): filhotes em campo e itens no chão. */
   kittens: number;
+  items: number;
 }
 
 export interface SlotView extends CooldownView {
@@ -356,6 +357,7 @@ export class TrainingScene extends Phaser.Scene {
       fury: f.fury(now),
       surto: f.surging(now),
       kittens: this.litters.filter((l) => l.litter.owner === this.ownerUid()).reduce((n, l) => n + l.litter.kittens.length, 0),
+      items: this.items.list().filter((i) => !i.by && i.owner === this.ownerUid()).length,
     };
   }
 
