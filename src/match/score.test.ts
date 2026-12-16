@@ -103,6 +103,23 @@ describe("placar por gato e bônus da Casa (spec 024)", () => {
     expect(highlightPointsBase(st)).toBe(12 * 3 + 40 + 60);
   });
 
+  it("fix 024.2: soma o tempo do Guizo quadro a quadro sem zerar", () => {
+    const s = new Scoreboard();
+    for (let i = 0; i < 600; i++) s.addBellTime("chico", 1 / 60);
+    expect(s.byCat.chico.bellSec).toBeCloseTo(10, 1);
+    expect(highlightPointsBase(s.byCat.chico)).toBe(30);
+    for (let i = 0; i < 1440; i++) s.addBellTime("nezuko", 1 / 144);
+    expect(s.byCat.nezuko.bellSec).toBeCloseTo(10, 1);
+  });
+
+  it("fix 024.2: envia o tempo do Guizo com no máximo 2 casas", () => {
+    const s = new Scoreboard();
+    for (let i = 0; i < 7; i++) s.addBellTime("chico", 1 / 60);
+    const sent = s.toJSON().byCat.chico.bellSec;
+    expect(sent).toBe(Math.round(sent * 100) / 100);
+    expect(sent).toBeCloseTo(7 / 60, 2);
+  });
+
   it("vai e volta pela rede sem perder nada", () => {
     const s = new Scoreboard();
     s.kill("chico");

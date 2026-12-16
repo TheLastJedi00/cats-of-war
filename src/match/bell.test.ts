@@ -92,4 +92,22 @@ describe("Guizo Dourado (spec 024)", () => {
     const restored = GoldenBell.from(JSON.parse(JSON.stringify(bell.toJSON())));
     expect(restored.toJSON()).toEqual(bell.toJSON());
   });
+
+  it("fix 024.2: conta o tempo segurado igual ao tempo real em qualquer taxa de quadros", () => {
+    for (const fps of [30, 60, 144]) {
+      const bell = new GoldenBell();
+      const c1 = cat("u1", "chico", BELL_SPAWN_POS.x, BELL_SPAWN_POS.y, 2);
+      const dt = 1 / fps;
+      let t = BELL_SPAWN_S;
+      let credited = 0;
+      for (let i = 0; i < fps * 10; i++) {
+        credited += bell.step(t, dt, [c1]).creditedSec;
+        t += dt;
+      }
+      expect(bell.heldSec.u1).toBeCloseTo(10, 1);
+      expect(credited).toBeCloseTo(10, 1);
+      const sent = bell.toJSON().heldSec.u1;
+      expect(sent).toBe(Math.round(sent * 100) / 100);
+    }
+  });
 });

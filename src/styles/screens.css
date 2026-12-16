@@ -1865,70 +1865,20 @@ body:has(#app[data-route="training"]) {
   height: 32px;
 }
 
-/* Celular deitado (spec 014): placar e botão à esquerda, gatos à direita, sem rolar. */
+/* Celular deitado (spec 014). A grade de duas colunas do cartão antigo saiu no fix 024.2:
+   o cartão em etapas (spec 024) tem layout próprio no fim deste arquivo. */
 @media (max-height: 500px) {
   .result {
     padding: calc(var(--safe-t) + var(--space-2)) calc(var(--safe-r) + var(--space-3)) calc(var(--safe-b) + var(--space-2)) calc(var(--safe-l) + var(--space-3));
   }
   .result__card {
-    width: min(100%, 820px);
     padding: var(--space-3) var(--space-5);
-    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-    grid-template-areas:
-      "dawn  cats"
-      "stars cats"
-      "title cats"
-      "score cats"
-      "back  cats";
-    column-gap: var(--space-6);
-    row-gap: var(--space-2);
-    align-items: center;
-  }
-  .result__dawn {
-    grid-area: dawn;
   }
   .result__stars {
-    grid-area: stars;
     font-size: 36px;
-  }
-  .result__title {
-    grid-area: title;
-  }
-  .result__score {
-    grid-area: score;
-    width: 100%;
-  }
-  .result__cats {
-    grid-area: cats;
-    align-self: center;
-  }
-  .result__card > .btn {
-    grid-area: back;
-    white-space: nowrap;
-    padding-inline: var(--space-3);
   }
   .result__score {
     font-size: var(--text-sm);
-  }
-  .result__cats th,
-  .result__cats td {
-    padding-inline: 2px;
-  }
-}
-@media (max-height: 500px) and (max-width: 760px) {
-  .result__card {
-    grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
-    column-gap: var(--space-4);
-    padding-inline: var(--space-3);
-  }
-  .result__who .badge {
-    display: none;
-  }
-  .result__card > .btn {
-    white-space: normal;
-  }
-  .result__who {
-    gap: var(--space-1);
   }
 }
 
@@ -2856,11 +2806,13 @@ body:has(#app[data-route="training"]) {
 .result__podium {
   width: min(100%, 520px);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Fix 024.2: minmax(0, …) deixa os degraus encolherem; nomes longos viram reticências. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: var(--space-2);
 }
 .result__podium-col {
+  min-width: 0;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -2877,6 +2829,10 @@ body:has(#app[data-route="training"]) {
   min-height: 20px;
 }
 .result__podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-md);
   font-weight: normal;
   color: var(--class-color, var(--color-ink));
@@ -2906,6 +2862,57 @@ body:has(#app[data-route="training"]) {
   gap: var(--space-2);
 }
 .result__row.is-me { background: var(--color-panel-2); }
+/* Fix 024.2: o flex fica num span interno; um td com display: flex deixa de ser célula. */
+.result__who-inner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.result__bell { white-space: nowrap; }
+/* Fix 024.2: no celular a tabela vira uma lista de cartões, um por gato, com rótulos. */
+@media (max-width: 480px), (max-height: 500px) {
+  .result__cats,
+  .result__cats tbody {
+    display: block;
+    width: 100%;
+  }
+  .result__cats thead { display: none; }
+  .result__cats .result__row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px var(--space-1);
+    padding: var(--space-1) var(--space-2);
+  }
+  .result__cats .result__row + .result__row { border-top: 2px solid var(--color-line); }
+  .result__cats td {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 0;
+    text-align: center;
+  }
+  .result__cats td::before {
+    content: attr(data-label);
+    font-family: var(--font-display);
+    font-size: var(--text-d-xs);
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+  .result__cats td.result__who {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .result__cats td.result__who::before { content: none; }
+  .result__cats .badge { display: none; }
+}
+/* Celular em pé: 3 valores por linha (Guizo, Caprichos, Prêmios / Destaque, Patente). */
+@media (max-width: 480px) {
+  .result__cats .result__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--space-1);
+  }
+}
 .result__mini-award { display: inline-flex; margin-left: var(--space-1); vertical-align: middle; }
 .result__rank-gain { color: var(--color-success); }
 .result__legend {
@@ -3059,14 +3066,8 @@ body:has(#app[data-route="training"]) {
   .result__card.result__card--v2 {
     width: min(100%, 760px);
     max-height: 100%;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: none;
     gap: var(--space-3);
     align-content: start;
-  }
-  .result__card--v2 > *,
-  .result__card--v2 .result__step > * {
-    grid-area: auto;
   }
   .result.is-stepped .result__step + .result__step {
     padding-top: 0;
@@ -3091,7 +3092,7 @@ body:has(#app[data-route="training"]) {
   .result.is-stepped .result__step--house .result__score { grid-area: score; }
   /* Etapa do pódio: degraus à esquerda, tabela à direita. */
   .result.is-stepped .result__step--podium {
-    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
     grid-template-areas:
       "title  title"
       "podium detail";

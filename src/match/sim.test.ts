@@ -197,6 +197,16 @@ describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
     expect(sim.bell?.holder).toBe("u2");
   });
 
+  it("fix 024.2: credita no placar o tempo do Guizo com passos de quadro", () => {
+    const sim = new MatchSim(PLAN);
+    const c1 = cat({ uid: "u1", cat: "chico", x: 736, y: 448, level: 2 });
+    run(sim, 0, H0 + 15, [c1]);
+    expect(sim.bell?.holder).toBe("u1");
+    run(sim, H0 + 15, H0 + 25, [c1]);
+    expect(sim.score.byCat.chico.bellSec).toBeGreaterThan(9.5);
+    expect(sim.score.byCat.chico.bellSec).toBeLessThan(10.5);
+  });
+
   it("spec 024: no modo Solo não cria Guizo Dourado e registra mess_pts", () => {
     const sim = new MatchSim(PLAN, -Infinity, undefined, { solo: true });
     expect(sim.bell).toBeNull();
