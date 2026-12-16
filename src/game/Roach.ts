@@ -190,6 +190,10 @@ export class Roach implements Target {
     if (this.alive) this.ai.push(dx, dy, px);
   }
 
+  has(s: TargetStatus, now: number): boolean {
+    return (this.until.get(s) ?? 0) > now;
+  }
+
   flag(s: TargetStatus, secs: number, now: number): void {
     if (!this.alive) return;
     this.until.set(s, Math.max(this.until.get(s) ?? 0, now + secs));

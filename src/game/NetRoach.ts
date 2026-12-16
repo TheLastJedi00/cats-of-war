@@ -142,6 +142,10 @@ export class NetRoach implements Target {
     this.view.y += (dy / k) * px;
   }
 
+  has(s: TargetStatus, now: number): boolean {
+    return (this.until.get(s) ?? 0) > now;
+  }
+
   flag(s: TargetStatus, secs: number, now: number): void {
     if (!this.alive) return;
     this.until.set(s, Math.max(this.until.get(s) ?? 0, now + secs));

@@ -30,6 +30,8 @@ export interface Target {
   damage(amount: number, now: number): boolean;
   push(dx: number, dy: number, px: number): void;
   flag(s: TargetStatus, secs: number, now: number): void;
+  /** Status ativo agora (o Bote na Presa bate mais em quem está com Lentidão). */
+  has(s: TargetStatus, now: number): boolean;
   startBleed(now: number): void;
 }
 
