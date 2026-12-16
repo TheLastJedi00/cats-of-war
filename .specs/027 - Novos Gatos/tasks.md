@@ -11,15 +11,15 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 1. Dados e sprites — `feat/027-dados-sprites`
 
-- [ ] 1.1 `src/data/characters.json` + `characters.ts`: classes `allrounder`/`support`, fichas do Cabral e da Coraline (atributos, `derived`, `abilities`, forte/fraco), `matchups` e `ANIM_PACE`; `--class-allrounder`/`--class-support` nos tokens; testes de dados
-- [ ] 1.2 `src/data/moves.json` + `moves.ts`: `FighterId` com os 5 gatos, os 8 golpes novos, `energySources`, `jump.cats` e `basic.boosted`; `moves.test.ts`/`dex.test.ts`
-- [ ] 1.3 `src/data/house.json`: `catSpawn` e `trainingPosts` com 5 posições, Cabral bloqueado embaixo do móvel do Chico e `physicalMoves` (*Bote na Presa* e *Surto Laranja*); `house.test.ts`
-- [ ] 1.4 Sprites: pelagens `orangeWhite`/`tuxedo` e acessório `bandaid` no gerador da spec 001, filhote e itens em `scripts/sprites/`; `scripts/export-sprites.mjs` exporta os PNGs; `sprites.test.ts`
+- [x] 1.1 `src/data/characters.json` + `characters.ts`: classes `allrounder`/`support`, fichas do Cabral e da Coraline (atributos, `derived`, `abilities`, forte/fraco), `matchups` e `ANIM_PACE`; `--class-allrounder`/`--class-support` nos tokens; testes de dados
+- [x] 1.2 `src/data/moves.json` + `moves.ts`: `FighterId` com os 5 gatos, os 8 golpes novos, `energySources`, `jump.cats` e `basic.boosted`; `moves.test.ts`/`dex.test.ts`
+- [x] 1.3 `src/data/house.json`: `catSpawn` e `trainingPosts` com 5 posições, Cabral bloqueado embaixo do móvel do Chico e `physicalMoves` (*Bote na Presa* e *Surto Laranja*); `house.test.ts`
+- [x] 1.4 Sprites: pelagens `orangeWhite`/`tuxedo` e acessório `bandaid` no gerador da spec 001, filhote e itens em `scripts/sprites/`; `scripts/export-sprites.mjs` exporta os PNGs; `sprites.test.ts`
 
 ## 2. Combate, itens e filhotes — `feat/027-combate`
 
-- [ ] 2.1 Status `slow` (−35% de velocidade): `src/combat/roach.ts`, `SimStatus`, alvos (`Target`, arranhador, barata local e de rede) e ícone; testes
-- [ ] 2.2 `src/combat/CatFighter.ts`: Fúria (acúmulos, `+4%`, cura de `15%` com 5, travada no *Surto*), Energia por golpe (Cabral e Coraline), *Surto Laranja* e *Ninhada* de `10 s`, *Ronronar* e cura por item; `CatFighter.test.ts`
+- [x] 2.1 Status `slow` (−35% de velocidade): `src/combat/roach.ts`, `SimStatus`, alvos (`Target`, arranhador, barata local e de rede) e ícone; testes
+- [x] 2.2 `src/combat/CatFighter.ts`: Fúria (acúmulos, `+4%`, cura de `15%` com 5, travada no *Surto*), Energia por golpe (Cabral e Coraline), *Surto Laranja* e *Ninhada* de `10 s`, *Ronronar* e cura por item; `CatFighter.test.ts`
 - [ ] 2.3 `src/combat/items.ts` (puro): caças e petiscos (vida útil, limite de 3, quem pegou, cura); `items.test.ts`
 - [ ] 2.4 `src/match/kittens.ts` (puro) + `MatchSim`: divisão 1 por aliado (solo `2`), troca de parceiro ao desmaiar/sair, máx. 3, patadas a cada `0,6 s` com os atributos da Coraline e crédito para ela; ação `summon`; `kittens.test.ts`/`sim.test.ts`
 

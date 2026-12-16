@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getCharacter } from "../data/characters";
-import { moveIn } from "../data/moves";
-import { CatFighter } from "./CatFighter";
+import { moveIn, type FighterId } from "../data/moves";
+import { CatFighter, FURY_MAX, FURY_S, NINHADA_S, RONRONAR_HPS, SURTO_S } from "./CatFighter";
 
-const make = (id: "chico" | "nezuko" | "neskau") => new CatFighter(getCharacter(id));
+const make = (id: FighterId) => new CatFighter(getCharacter(id));
 const noCrit = () => 0.99;
 const always = () => 0;
 const target = { reduction: 0 };
@@ -271,5 +271,126 @@ describe("desmaio (partida, spec 009)", () => {
     expect(c.shield).toBe(0);
     expect(c.fainted).toBe(false);
     expect(c.holding).toBeNull();
+  });
+});
+
+describe("Cabeça Dura: Fúria do Cabral (spec 027)", () => {
+  it("cada golpe que acerta dá 1 acúmulo, até 5", () => {
+    const c = make("cabral");
+    for (let i = 0; i < 7; i++) c.landed("patada", i * 0.5);
+    expect(c.fury(3)).toBe(FURY_MAX);
+  });
+
+  it("some depois de 4 s sem bater", () => {
+    const c = make("cabral");
+    c.landed("patada", 0);
+    c.landed("habilidade", 1);
+    expect(c.fury(1 + FURY_S - 0.1)).toBe(2);
+    expect(c.fury(1 + FURY_S + 0.1)).toBe(0);
+  });
+
+  it("+4% de dano por acúmulo", () => {
+    const c = make("cabral");
+    const base = c.hit(target, 100, 0, {}, noCrit).damage;
+    for (let i = 0; i < 3; i++) c.landed("patada", 0);
+    expect(c.hit(target, 100, 0, {}, noCrit).damage).toBe(Math.round(100 * c.stats.damageMul * 1.12));
+    expect(base).toBe(Math.round(100 * c.stats.damageMul));
+  });
+
+  it("com 5 acúmulos, a patada cura 15% do dano causado", () => {
+    const c = make("cabral");
+    c.hp = 100;
+    expect(c.lifesteal(80, 0)).toBe(0);
+    for (let i = 0; i < 5; i++) c.landed("patada", 0);
+    expect(c.lifesteal(80, 0)).toBe(12);
+    expect(c.hp).toBe(112);
+  });
+
+  it("o pouso renova os 4 s sem somar acúmulo", () => {
+    const c = make("cabral");
+    c.landed("patada", 0);
+    c.landed("patada", 0);
+    c.landedJump(3.5);
+    expect(c.fury(3.5 + FURY_S - 0.1)).toBe(2);
+  });
+
+  it("os outros gatos não acumulam Fúria", () => {
+    const c = make("chico");
+    c.landed("patada", 0);
+    expect(c.fury(0)).toBe(0);
+  });
+});
+
+describe("Surto Laranja (spec 027)", () => {
+  it("dura 10 s com a Fúria travada no máximo", () => {
+    const c = make("cabral");
+    c.confirm(moveIn("cabral", "especial"), 0);
+    expect(c.surging(SURTO_S - 0.1)).toBe(true);
+    expect(c.surging(SURTO_S + 0.1)).toBe(false);
+    expect(c.fury(9)).toBe(FURY_MAX);
+  });
+
+  it("não ganha Energia enquanto dura, nem por segundo nem batendo", () => {
+    const c = make("cabral");
+    c.confirm(moveIn("cabral", "especial"), 0);
+    const e = c.energy;
+    c.tick(1, 1, 0);
+    c.landed("patada", 1);
+    c.landed("habilidade", 1);
+    expect(c.energy).toBe(e);
+  });
+});
+
+describe("Energia por golpe (spec 027)", () => {
+  it("All-Rounder: +2 por patada e +5 por habilidade que acerta", () => {
+    const c = make("cabral");
+    c.landed("patada", 0);
+    c.landed("habilidade", 0);
+    expect(c.energy).toBe(7);
+  });
+
+  it("Support: +2 por habilidade que acerta e +4 quando comem um item dela", () => {
+    const c = make("coraline");
+    c.landed("patada", 0);
+    c.landed("habilidade", 0);
+    c.fedAlly();
+    expect(c.energy).toBe(6);
+  });
+
+  it("os outros gatos não ganham Energia por golpe", () => {
+    const c = make("neskau");
+    c.landed("habilidade", 0);
+    c.fedAlly();
+    expect(c.energy).toBe(0);
+  });
+});
+
+describe("cura: itens e Ronronar (spec 027)", () => {
+  it("cura até o máximo e não levanta quem desmaiou", () => {
+    const c = make("coraline");
+    c.hp = c.stats.hp - 10;
+    expect(c.heal(25)).toBe(10);
+    expect(c.hp).toBe(c.stats.hp);
+    c.minHp = 0;
+    c.hp = 0;
+    expect(c.heal(25)).toBe(0);
+    expect(c.fainted).toBe(true);
+  });
+
+  it("Ronronar: 3 HP por segundo dentro da aura, em HP inteiro", () => {
+    const c = make("chico");
+    c.hp = 100;
+    for (let i = 0; i < 60; i++) c.purr(1 / 60);
+    expect(c.hp).toBe(100 + RONRONAR_HPS);
+    expect(Number.isInteger(c.hp)).toBe(true);
+  });
+});
+
+describe("Ninhada em Ação (spec 027)", () => {
+  it("fica ativa por 10 s", () => {
+    const c = make("coraline");
+    c.confirm(moveIn("coraline", "especial"), 0);
+    expect(c.nesting(NINHADA_S - 0.1)).toBe(true);
+    expect(c.nesting(NINHADA_S + 0.1)).toBe(false);
   });
 });
