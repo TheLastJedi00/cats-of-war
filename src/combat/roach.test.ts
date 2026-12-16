@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getMob, mobAttack } from "../data/mobs";
-import { RoachAI, type CatView, type RoachEvent } from "./roach";
+import { RoachAI, SLOW_PCT, type CatView, type RoachEvent } from "./roach";
 
 const MOB = getMob("barata");
 const BITE = mobAttack(MOB, "mordida");
@@ -62,6 +62,22 @@ describe("RoachAI: perceber e perseguir", () => {
     const far = cat(HOME.x + 200);
     run(ai, 0, 0.5, far);
     expect(ai.x - HOME.x).toBeCloseTo(MOB.stats.chaseSpeed * 0.5, -1);
+  });
+
+  it("com Lentidão (spec 027) persegue 35% mais devagar", () => {
+    const ai = fresh();
+    ai.damage(1, 0);
+    ai.flag("slow", 2, 0);
+    expect(ai.has("slow", 0.1)).toBe(true);
+    run(ai, 0, 0.5, cat(HOME.x + 200));
+    expect(ai.x - HOME.x).toBeCloseTo(MOB.stats.chaseSpeed * 0.5 * (1 - SLOW_PCT), -1);
+  });
+
+  it("a Lentidão acaba no tempo dela", () => {
+    const ai = fresh();
+    ai.flag("slow", 2, 0);
+    expect(ai.has("slow", 1.9)).toBe(true);
+    expect(ai.has("slow", 2.1)).toBe(false);
   });
 
   it("desiste se o gato ficar longe por 3 s", () => {

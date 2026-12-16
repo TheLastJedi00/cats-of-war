@@ -75,6 +75,15 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     expect(sim.score.byCat.chico).toMatchObject({ killed: 1, chineladas: 1 });
   });
 
+  it("status: Lentidão (spec 027) chega na IA da barata", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    sim.apply({ type: "status", uid: "u1", cat: "chico", roach: r.id, status: "slow", secs: 2 }, H0 + 0.1);
+    expect(sim.roach(r.id)?.has("slow", H0 + 1)).toBe(true);
+    expect(sim.roach(r.id)?.has("slow", H0 + 2.2)).toBe(false);
+  });
+
   it("status: atordoada para; provocada vai atrás de quem provocou, mesmo longe", () => {
     const sim = new MatchSim(PLAN);
     run(sim, 0, H0 + 0.05);

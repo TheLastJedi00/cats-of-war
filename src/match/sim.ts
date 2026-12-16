@@ -38,7 +38,7 @@ export interface SimCat {
   inPlant?: boolean;
 }
 
-export type SimStatus = "stun" | "blind" | "taunt";
+export type SimStatus = "stun" | "blind" | "taunt" | "slow";
 
 /** Ações que os jogadores mandam ao anfitrião. */
 export type SimAction =

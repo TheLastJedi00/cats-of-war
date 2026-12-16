@@ -72,7 +72,10 @@ export type RoachEvent =
   | { type: "gone" };
 
 export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "leave" | "dead" | "gone";
-export type RoachStatus = "stun" | "blind" | "taunt";
+/** Lentidão (spec 027): Bola de Pelo e Sopro Protetor. */
+export type RoachStatus = "stun" | "blind" | "taunt" | "slow";
+/** Quanto a Lentidão tira da velocidade. */
+export const SLOW_PCT = 0.35;
 
 export interface Lane {
   from: Point;
@@ -447,6 +450,7 @@ export class RoachAI {
     if (px <= 0) return;
     const w = this.world;
     if (this.level === 0 && w.puddle(this.x, this.y)) px *= PUDDLE_SPEED;
+    if (this.has("slow", this.lastNow)) px *= 1 - SLOW_PCT;
     const nx = this.x + dir.x * px;
     const ny = this.y + dir.y * px;
     this.face(dir.x);
