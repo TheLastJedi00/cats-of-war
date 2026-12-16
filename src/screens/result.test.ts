@@ -38,6 +38,31 @@ describe("ResultView (spec 024)", () => {
     view.destroy();
   });
 
+  it("fix 024.2: detalhamento do pódio tem rótulos por valor e Guizo no formato Ns (+pts)", () => {
+    const s = new Scoreboard();
+    for (let i = 0; i < 40; i++) s.kill("chico");
+    s.addBellTime("chico", 32);
+    const view = ResultView(
+      {
+        score: s.toJSON(),
+        players: { chico: "Gato_Um", nezuko: "Gato_Dois", neskau: "Gato_Tres" },
+        messPct: 0,
+        solo: false,
+        myCat: "chico",
+        seed: 1,
+      },
+      vi.fn(),
+    );
+    const rows = [...view.el.querySelectorAll<HTMLTableRowElement>(".result__cats tbody tr")];
+    expect(rows.length).toBe(3);
+    for (const row of rows) {
+      const cells = [...row.querySelectorAll("td")].slice(1);
+      expect(cells.map((td) => td.dataset.label)).toEqual(["Guizo", "Caprichos", "Prêmios", "Destaque", "Patente"]);
+    }
+    expect(view.el.querySelector(".result__bell")?.textContent).toBe("32s (+96)");
+    view.destroy();
+  });
+
   it("no modo Solo inclui Bagunça e Desafios da Noite na Patente Solo", () => {
     const s = new Scoreboard();
     for (let i = 0; i < 96; i++) s.kill("nezuko");
