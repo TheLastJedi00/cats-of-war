@@ -1,12 +1,13 @@
 import { OPEN_WORLD, RoachAI, type CatView, type RoachState, type RoachWorld } from "../combat/roach";
 import type { Point } from "../combat/shapes";
 import { FLOOR_BOUNDS, ROACH_ENTRIES, type Level, type RoachEntry } from "../data/house";
-import { getMob, type MobSide } from "../data/mobs";
+import { getMob, mobReduction, type MobSide } from "../data/mobs";
 import type { CatId } from "../net/MatchService";
 import { hordes, HOUR_S, NIGHT_S, phaseAt, PREP_S, schedule, spawnsBetween, type EntryId, type NightPlan } from "./night";
 import { BELL_DETECTION_BONUS, GoldenBell, type BellEvent, type BellState } from "./bell";
 import { Scoreboard, type ScoreJSON } from "./score";
 import { WhimTracker, type WhimSummary } from "./whims";
+import { kittenDamage, Litter } from "./kittens";
 
 /**
  * Simulação da noite no navegador do anfitrião (spec 009), sem Phaser e sem rede:
@@ -16,6 +17,7 @@ import { WhimTracker, type WhimSummary } from "./whims";
  */
 
 const MOB = getMob("barata");
+const MOB_REDUCTION = mobReduction(MOB);
 /** Depois de amanhecer, a noite acaba mesmo que alguma barata se enrosque, s. */
 const DAWN_GRACE_S = 20;
 /** Diferença mínima de posição para mandar de novo, px. */
@@ -38,7 +40,7 @@ export interface SimCat {
   inPlant?: boolean;
 }
 
-export type SimStatus = "stun" | "blind" | "taunt";
+export type SimStatus = "stun" | "blind" | "taunt" | "slow";
 
 /** Ações que os jogadores mandam ao anfitrião. */
 export type SimAction =
@@ -48,7 +50,9 @@ export type SimAction =
   | { type: "faint"; uid: string; cat: CatId }
   | { type: "tag"; uid: string; cat: CatId }
   | { type: "slipper_hit"; uid: string; cat: CatId; targetUid: string }
-  | { type: "mess_pts"; uid: string; cat: CatId; pct: number };
+  | { type: "mess_pts"; uid: string; cat: CatId; pct: number }
+  /** Ninhada em Ação (spec 027): os filhotes nascem no anfitrião, que aplica as patadas. */
+  | { type: "summon"; uid: string; cat: CatId };
 
 /** Ataque de barata num gato: o próprio gato aplica o dano. */
 export interface Bite {
@@ -134,6 +138,8 @@ export class MatchSim {
   private lastCats: SimCat[] = [];
   private readonly hordeCleared = new Set<number>();
   private readonly hordeEndSpawns: number[];
+  /** Ninhadas ativas por uid da dona, com o gato que leva o crédito. */
+  private readonly litters = new Map<string, { litter: Litter; cat: CatId }>();
 
   constructor(
     readonly plan: NightPlan,
@@ -196,6 +202,11 @@ export class MatchSim {
 
   roaches(): { id: string; x: number; y: number; hp: number; level: Level }[] {
     return [...this.list.values()].map((r) => ({ id: r.id, x: r.ai.x, y: r.ai.y, hp: r.ai.hp, level: r.ai.level }));
+  }
+
+  /** Ninhada ativa de um jogador (spec 027). */
+  litter(uid: string): Litter | undefined {
+    return this.litters.get(uid)?.litter;
   }
 
   roach(id: string): RoachAI | undefined {
@@ -270,6 +281,7 @@ export class MatchSim {
       r.ai.y = clamp(r.ai.y, FLOOR_BOUNDS.y0, FLOOR_BOUNDS.y1);
     }
     for (const id of gone) this.remove(id);
+    this.stepLitters(t, cats);
 
     // Limpeza rápida de horda (+2/s restante antes da próxima hora)
     if (!this.dawn && this.list.size === 0 && t >= PREP_S) {
@@ -300,6 +312,22 @@ export class MatchSim {
     }
 
     return { bites, gone, bellEvents, whimFinished: wRes.finished };
+  }
+
+  /** Patadas dos filhotes: dano com os atributos da Coraline e crédito para ela. */
+  private stepLitters(t: number, cats: SimCat[]): void {
+    if (!this.litters.size) return;
+    const targets = [...this.list.values()].filter((r) => r.ai.alive).map((r) => ({ id: r.id, x: r.ai.x, y: r.ai.y, level: r.ai.level }));
+    for (const [uid, { litter, cat }] of this.litters) {
+      if (litter.done(t)) {
+        this.litters.delete(uid);
+        continue;
+      }
+      for (const s of litter.step(t, cats, targets)) {
+        const { damage, crit } = kittenDamage(MOB_REDUCTION);
+        this.apply({ type: "hit", uid, cat, roach: s.target, dmg: damage, crit }, t);
+      }
+    }
   }
 
   /** Gato que esta barata enxerga: o provocador, o alvo atual ou o mais perto que dá para perceber. */
@@ -336,6 +364,10 @@ export class MatchSim {
     }
     if (a.type === "mess_pts") {
       this.score.addMess(a.cat, a.pct);
+      return;
+    }
+    if (a.type === "summon") {
+      this.litters.set(a.uid, { litter: new Litter(a.uid, now, this.lastCats), cat: a.cat });
       return;
     }
     const r = this.list.get(a.roach);

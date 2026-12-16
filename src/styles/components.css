@@ -283,6 +283,12 @@
 .badge--speedster {
   --badge-c: var(--class-speedster);
 }
+.badge--allrounder {
+  --badge-c: var(--class-allrounder);
+}
+.badge--support {
+  --badge-c: var(--class-support);
+}
 
 /* ---------- StatBar ---------- */
 .stat {
@@ -336,6 +342,12 @@
 }
 .char-card--speedster {
   --class-c: var(--class-speedster);
+}
+.char-card--allrounder {
+  --class-c: var(--class-allrounder);
+}
+.char-card--support {
+  --class-c: var(--class-support);
 }
 .char-card:hover {
   background: var(--color-panel-2);

@@ -5,7 +5,7 @@ import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type Mob
 import { LEVEL_Z, type Level } from "../data/house";
 import type { HouseMap } from "./HouseMap";
 import { puff } from "./scene";
-import { Bleed, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
+import { Bleed, isAiStatus, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
 const sheet = (id: string, anim: MobAnim, side: MobSide) => `mob:${id}:${anim}:${side}`;
 const SIDES: MobSide[] = ["right", "left"];
@@ -190,10 +190,14 @@ export class Roach implements Target {
     if (this.alive) this.ai.push(dx, dy, px);
   }
 
+  has(s: TargetStatus, now: number): boolean {
+    return (this.until.get(s) ?? 0) > now;
+  }
+
   flag(s: TargetStatus, secs: number, now: number): void {
     if (!this.alive) return;
     this.until.set(s, Math.max(this.until.get(s) ?? 0, now + secs));
-    if (s === "stun" || s === "blind" || s === "taunt") this.ai.flag(s, secs, now);
+    if (isAiStatus(s)) this.ai.flag(s, secs, now);
   }
 
   startBleed(now: number): void {

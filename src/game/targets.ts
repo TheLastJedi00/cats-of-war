@@ -1,5 +1,9 @@
-export type TargetStatus = "stun" | "taunt" | "blind" | "reveal" | "bleed";
-export const TARGET_STATUSES: TargetStatus[] = ["stun", "taunt", "blind", "reveal", "bleed"];
+export type TargetStatus = "stun" | "taunt" | "blind" | "reveal" | "bleed" | "slow";
+export const TARGET_STATUSES: TargetStatus[] = ["stun", "taunt", "blind", "reveal", "bleed", "slow"];
+/** Status que mudam a IA da barata (o resto é só visual ou dano). */
+export const AI_STATUSES = ["stun", "blind", "taunt", "slow"] as const;
+export type AiStatus = (typeof AI_STATUSES)[number];
+export const isAiStatus = (s: TargetStatus): s is AiStatus => (AI_STATUSES as readonly string[]).includes(s);
 
 /** Dano do sangramento (Arranhão da Nezuko): 15 por segundo, por 2 s. */
 export const BLEED_TICK = 15;
@@ -26,6 +30,8 @@ export interface Target {
   damage(amount: number, now: number): boolean;
   push(dx: number, dy: number, px: number): void;
   flag(s: TargetStatus, secs: number, now: number): void;
+  /** Status ativo agora (o Bote na Presa bate mais em quem está com Lentidão). */
+  has(s: TargetStatus, now: number): boolean;
   startBleed(now: number): void;
 }
 

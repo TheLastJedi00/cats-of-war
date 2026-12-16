@@ -1,6 +1,6 @@
 import raw from "./characters.json";
 
-export type ClassId = "tank" | "stealth" | "speedster";
+export type ClassId = "tank" | "stealth" | "speedster" | "allrounder" | "support";
 export type StatId = "vigor" | "garra" | "pelagem" | "agilidade" | "furtividade" | "instinto";
 export type AnimId = "sit" | "stand" | "run_right" | "run_left" | "run_up" | "run_down" | "jump_right" | "jump_left";
 
@@ -55,8 +55,8 @@ export const ATTRIBUTE_RULES = data.rules;
 export const CLASSES = data.classes;
 export const CHARACTERS = data.characters;
 
-/** Ritmo das animações por classe (spec 001): Tank 0,75×, Speedster 1,4×. */
-export const ANIM_PACE: Record<ClassId, number> = { tank: 0.75, stealth: 1, speedster: 1.4 };
+/** Ritmo das animações por classe (spec 001; 027): Tank 0,75×, All-Rounder 1,05×, Speedster 1,4×. */
+export const ANIM_PACE: Record<ClassId, number> = { tank: 0.75, stealth: 1, speedster: 1.4, allrounder: 1.05, support: 1 };
 
 /** FPS base de cada animação (spec 001), antes do ritmo da classe. */
 export const ANIM_FPS: Record<AnimId, number> = {

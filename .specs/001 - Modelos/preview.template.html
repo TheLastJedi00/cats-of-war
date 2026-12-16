@@ -163,6 +163,7 @@ const DATA = __DATA__;
 
 /* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
 // Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+// Spec 027: Cabral = laranja tigrado de barriga branca · Coraline = frajola (preta e branca)
 const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
 const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
 
@@ -192,6 +193,24 @@ const CHARS = {
     motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
     pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
            i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  },
+  cabral: {
+    head: { rx: 8.3, ry: 6.4 }, body: { rx: 9.8, ry: 7.6 },
+    ear: { out: [8, 8.5], tip: [9.5, 3.5], in: [13.5, 5.5] }, earSide: 3.8,
+    tailW: 1.8, tailSit: [-4, -58, -100], legW: 1.7,
+    pattern: "orangeWhite", eyeY: 10, sleepy: false, acc: "bandaid",
+    motion: { speed: 1.05, stride: 1.05, bob: 1, lift: 1 },     // All-Rounder: entre o Tank e a Speedster
+    pal: { o: "#2a140a", b: "#e8883a", s: "#c86a24", d: "#a9521a", D: "#8a4012", l: "#fff6ea", L: "#e3d2bd", m: "#2a140a",
+           i: "#f0a0a0", e: "#f5b324", p: "#2a1400", w: "#ffffff", n: "#e07a86", t: "#f1d3a4", T: "#c9a070" }
+  },
+  coraline: {
+    head: { rx: 7.5, ry: 6 }, body: { rx: 8.5, ry: 7 },
+    ear: { out: [8.5, 8], tip: [9, 2.5], in: [13.5, 5.5] }, earSide: 4.5,
+    tailW: 1.6, tailSit: [-10, -60, -100], legW: 1.4,
+    pattern: "tuxedo", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 1, stride: 0.95, bob: 1, lift: 0.85 },      // Support: ritmo neutro, pisada leve
+    pal: { o: "#07060c", b: "#34334a", s: "#25243a", d: "#34334a", D: "#25243a", l: "#f7f5ff", L: "#d4cfe6", m: "#07060c",
+           i: "#e48aa8", e: "#b6e04a", p: "#0c1400", w: "#ffffff", n: "#f08aa8", c: "#e85a9a", g: "#ffd23f" }
   }
 };
 
@@ -441,6 +460,8 @@ const ANIMS = {
 };
 
 /* ----- Padrões de pelagem ----- */
+// peitinho branco ("babador"): mais estreito que a faixa do pescoço usada pela juba da Nezuko
+const bibOf = P => P.view === "front" ? [P.headC[0], P.headC[1] + 8, 3.4, 3] : P.chest;
 const PATTERNS = {
   tabby(x, y, k, c, P) {
     if (c !== "b") return c;
@@ -478,6 +499,24 @@ const PATTERNS = {
     if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
     if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
     return c;
+  },
+  orangeWhite(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if (k === "paw") return "l";
+    if ((k === "body" || k === "head") && P.view !== "back" && inR(bibOf(P), x, y)) return "l";
+    return PATTERNS.tabby(x, y, k, c, P);
+  },
+  tuxedo(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "paw") return "l";
+    if (P.view === "back") return c === "l" ? "b" : c;
+    if ((k === "body" || k === "head") && inR(bibOf(P), x, y)) return "l";
+    if (k === "head") {
+      const [hx, hy] = P.headC;
+      if (P.mask && inR(P.mask, x, y) && y >= hy + 1) return "l";                       // focinho branco
+      if (P.view === "front" && (x === 15 || x === 16) && y >= hy - 3 && y <= hy + 1) return "l"; // risca entre os olhos
+    }
+    return c;
   }
 };
 
@@ -503,6 +542,14 @@ const ACCESSORIES = {
     band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
     inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
     P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  },
+  bandaid(g, part, P) {
+    if (P.view === "back") return;
+    const [cx, cy] = P.bow, ox = P.view === "side" ? cx - 2 : cx - 3, oy = cy + 1;
+    [["t", "T", "T", "t"], ["t", "T", "T", "t"]].forEach((r, dy) => r.forEach((c, dx) => {
+      const x = ox + dx, y = oy + dy;
+      if (part[y]?.[x] === "head") g[y][x] = c;
+    }));
   }
 };
 
@@ -605,7 +652,7 @@ function renderList() {
   });
   const h = document.createElement("div");
   h.className = "hint";
-  h.innerHTML = "Teclas:<br>1–3 troca o personagem<br>← ↑ ↓ → corre<br>Espaço: sentado / em pé";
+  h.innerHTML = "Teclas:<br>1–5 troca o personagem<br>← ↑ ↓ → corre<br>Espaço: sentado / em pé";
   list.appendChild(h);
 }
 

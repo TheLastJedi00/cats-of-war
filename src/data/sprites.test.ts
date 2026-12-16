@@ -22,6 +22,17 @@ describe("spritesheets exportadas", () => {
   });
 });
 
+describe("filhote e itens da Coraline (spec 027)", () => {
+  it("filhote frajola: 16 px por quadro, 4 andando + 2 de patada", () => {
+    expect(pngWidth(join(process.cwd(), "public/assets/sprites/kitten_frajola.png"))).toBe(6 * 16);
+  });
+
+  it("caças (lagartixa, mariposa, ratinho) e petisco em 16 px", () => {
+    expect(pngWidth(join(process.cwd(), "public/assets/sprites/item_caca.png"))).toBe(3 * 16);
+    expect(pngWidth(join(process.cwd(), "public/assets/sprites/item_petisco.png"))).toBe(16);
+  });
+});
+
 describe("spritesheets dos mobs", () => {
   it.each(MOBS.map((m) => m.id))("%s tem as 7 animações, para os dois lados", (id) => {
     for (const anim of MOB_ANIM_IDS)

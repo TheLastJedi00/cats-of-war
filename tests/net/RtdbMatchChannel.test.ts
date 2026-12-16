@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makePlan } from "../../src/match/night";
 import { emptyCatStats, type ScoreJSON } from "../../src/match/score";
 import type { RoachSnap, SimAction, Bite } from "../../src/match/sim";
-import type { NetMess, NetSfx } from "../../src/net/MatchChannel";
+import type { NetItem, NetMess, NetSfx } from "../../src/net/MatchChannel";
 import { RtdbMatchChannel } from "../../src/net/RtdbMatchChannel";
 import { RtdbMatchService } from "../../src/net/RtdbMatchService";
 import { clearDatabase, verifiedClient, type EmulatorClient } from "../helpers/emulator-app";
@@ -92,7 +92,7 @@ describe("RtdbMatchChannel", () => {
     expect(await gone).toEqual(["h0-porta-0", null]);
     expect(await b.loadRoaches()).toEqual({ t: 11.4, roaches: {} });
 
-    await a.sendScore({ killed: 1, byCat: { chico: { ...emptyCatStats(), killed: 1, damage: 60 }, nezuko: emptyCatStats(), neskau: emptyCatStats() } });
+    await a.sendScore({ killed: 1, byCat: { chico: { ...emptyCatStats(), killed: 1, damage: 60 }, nezuko: emptyCatStats(), neskau: emptyCatStats(), cabral: emptyCatStats(), coraline: emptyCatStats() } });
     expect((await next<ScoreJSON | null>((cb) => b.onScore(cb), (s) => s !== null))?.killed).toBe(1);
   });
 
@@ -126,6 +126,23 @@ describe("RtdbMatchChannel", () => {
     a.sendSfx("atk_barrigada", 12.34);
     expect(await got).toMatchObject({ s: "atk_barrigada", t: 12.3 });
     expect(mine).toEqual([]);
+  });
+
+  it("itens da Coraline (spec 027): chegam a todos, só um come e quem largou tira do chão", async () => {
+    const { a, b } = await room();
+    const item = { id: "i1", k: "caca" as const, v: 2, x: 300, y: 200, l: 0 as const, t: 40 };
+    const seenB = next<[string, NetItem | null]>((cb) => b.onItems((id, i) => cb([id, i])));
+    const seenA = next<[string, NetItem | null]>((cb) => a.onItems((id, i) => cb([id, i])));
+    a.sendItem(item);
+    expect(await seenB).toEqual(["i1", { ...item, uid: a.uid }]);
+    expect((await seenA)[1]).toMatchObject({ id: "i1" });
+    const eaten = next<[string, NetItem | null]>((cb) => a.onItems((id, i) => cb([id, i])), ([, i]) => !!i?.by);
+    expect(await b.takeItem("i1")).toBe(true);
+    expect(await a.takeItem("i1")).toBe(false);
+    expect((await eaten)[1]?.by).toBe(b.uid);
+    const gone = next<[string, NetItem | null]>((cb) => b.onItems((id, i) => cb([id, i])), ([, i]) => i === null);
+    a.removeItem("i1");
+    expect(await gone).toEqual(["i1", null]);
   });
 
   it("fim da noite", async () => {

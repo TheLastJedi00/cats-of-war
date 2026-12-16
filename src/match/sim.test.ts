@@ -75,6 +75,32 @@ describe("simulação do anfitrião: ações dos gatos", () => {
     expect(sim.score.byCat.chico).toMatchObject({ killed: 1, chineladas: 1 });
   });
 
+  it("Ninhada (spec 027): os filhotes batem nas baratas perto do parceiro e o crédito vai para quem invocou", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    // A dona longe; o aliado em cima da barata (que fica atordoada para não sair do lugar).
+    const cats = [cat({ uid: "cora", cat: "neskau", x: 5000, y: 5000 }), cat({ uid: "u2", cat: "chico", x: r.x + 18, y: r.y - 8 })];
+    sim.apply({ type: "status", uid: "u2", cat: "chico", roach: r.id, status: "stun", secs: 5 }, H0 + 0.05);
+    run(sim, H0 + 0.05, H0 + 0.1, cats);
+    sim.apply({ type: "summon", uid: "cora", cat: "neskau" }, H0 + 0.1);
+    expect(sim.litter("cora")?.kittens.map((k) => k.partner)).toEqual(["u2"]);
+    run(sim, H0 + 0.1, H0 + 2, cats);
+    expect(sim.score.byCat.neskau.damage).toBeGreaterThan(0);
+    expect(sim.score.byCat.chico.damage).toBe(0);
+    run(sim, H0 + 2, H0 + 10.5, cats);
+    expect(sim.litter("cora")).toBeUndefined();
+  });
+
+  it("status: Lentidão (spec 027) chega na IA da barata", () => {
+    const sim = new MatchSim(PLAN);
+    run(sim, 0, H0 + 0.05);
+    const [r] = sim.roaches();
+    sim.apply({ type: "status", uid: "u1", cat: "chico", roach: r.id, status: "slow", secs: 2 }, H0 + 0.1);
+    expect(sim.roach(r.id)?.has("slow", H0 + 1)).toBe(true);
+    expect(sim.roach(r.id)?.has("slow", H0 + 2.2)).toBe(false);
+  });
+
   it("status: atordoada para; provocada vai atrás de quem provocou, mesmo longe", () => {
     const sim = new MatchSim(PLAN);
     run(sim, 0, H0 + 0.05);

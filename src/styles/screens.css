@@ -630,16 +630,19 @@
     height: 100%;
   }
   .play__cards {
-    padding-top: var(--space-2);
+    padding: var(--space-2) var(--px);
     gap: var(--space-2);
     align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .play__cards .char-card {
     padding: var(--space-2) var(--space-1) var(--space-3);
     gap: var(--space-1);
   }
   .play__cards .char-card .char-card__stage {
-    height: 72px;
+    height: 64px;
   }
   /* Sprite a 2× (inteiro, sem borrar) no lugar de 3×. */
   .play__cards .char-card__stage canvas {
@@ -849,6 +852,8 @@ body:has(#app[data-route="training"]) {
 .room__slot--tank { --slot-c: var(--class-tank); }
 .room__slot--stealth { --slot-c: var(--class-stealth); }
 .room__slot--speedster { --slot-c: var(--class-speedster); }
+.room__slot--allrounder { --slot-c: var(--class-allrounder); }
+.room__slot--support { --slot-c: var(--class-support); }
 .room__cat {
   grid-area: cat;
   display: flex;
@@ -931,7 +936,7 @@ body:has(#app[data-route="training"]) {
 
 /* Trocar gato */
 .overlay__panel.picker {
-  width: min(100%, 640px);
+  width: min(100%, 680px);
 }
 .picker__cards {
   display: grid;
@@ -956,6 +961,9 @@ body:has(#app[data-route="training"]) {
 /* Spec 016: celular deitado (915×360, 740×360, 667×375). O modal inteiro cabe na tela. */
 @media (max-height: 500px) {
   .overlay__panel.picker {
+    width: min(100%, 760px);
+    max-height: calc(100dvh - var(--space-4));
+    overflow-y: auto;
     padding: var(--space-4) var(--space-5);
     gap: var(--space-2);
   }
@@ -966,8 +974,12 @@ body:has(#app[data-route="training"]) {
     font-size: var(--text-sm);
     white-space: nowrap;
   }
+  .picker__cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
   .picker__cards .char-card {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-1);
     gap: var(--space-1);
   }
   .picker__cards .char-card__stage {
@@ -1136,6 +1148,8 @@ body:has(#app[data-route="training"]) {
 .match__cat--tank { --c: var(--class-tank); }
 .match__cat--stealth { --c: var(--class-stealth); }
 .match__cat--speedster { --c: var(--class-speedster); }
+.match__cat--allrounder { --c: var(--class-allrounder); }
+.match__cat--support { --c: var(--class-support); }
 .match__name {
   font-family: var(--font-display);
   font-size: var(--text-d-xs);
@@ -1236,6 +1250,9 @@ body:has(#app[data-route="training"]) {
 .training__pips i.is-on {
   background: var(--class-speedster);
 }
+.training__pips--fury i.is-on {
+  background: var(--class-allrounder);
+}
 .training__pips.is-hyper i.is-on {
   background: var(--color-gold);
 }
@@ -1245,6 +1262,9 @@ body:has(#app[data-route="training"]) {
 }
 .training__camo.is-on {
   color: var(--class-stealth);
+}
+.training__camo--support.is-on {
+  color: var(--class-support);
 }
 .training__log {
   position: absolute;
@@ -2107,6 +2127,8 @@ body:has(#app[data-route="training"]) {
 .pick__player--tank { --slot-c: var(--class-tank); }
 .pick__player--stealth { --slot-c: var(--class-stealth); }
 .pick__player--speedster { --slot-c: var(--class-speedster); }
+.pick__player--allrounder { --slot-c: var(--class-allrounder); }
+.pick__player--support { --slot-c: var(--class-support); }
 .pick__player.is-me .pick__who {
   color: var(--color-gold);
 }
@@ -2853,6 +2875,8 @@ body:has(#app[data-route="training"]) {
 .result__podium-col.match__cat--tank { --class-color: var(--class-tank); }
 .result__podium-col.match__cat--stealth { --class-color: var(--class-stealth); }
 .result__podium-col.match__cat--speedster { --class-color: var(--class-speedster); }
+.result__podium-col.match__cat--allrounder { --class-color: var(--class-allrounder); }
+.result__podium-col.match__cat--support { --class-color: var(--class-support); }
 .result__podium-col.is-place-1 .result__podium-step { height: 72px; font-size: var(--text-d-md); }
 .result__podium-col.is-place-2 .result__podium-step { height: 48px; font-size: var(--text-d-sm); }
 .result__podium-col.is-place-3 .result__podium-step { height: 32px; font-size: var(--text-d-xs); }

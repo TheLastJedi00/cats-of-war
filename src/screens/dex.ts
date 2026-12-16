@@ -28,7 +28,7 @@ const plural = (n: number) => `${n} ${n === 1 ? "catalogado" : "catalogados"}`;
 
 export const dexScreen: Screen = (root) => {
   const top = DexTop("Dex", "/menu");
-  const cats = CHARACTERS.map((c) => SpriteAnimator(c.id, "sit", 3));
+  const cats = CHARACTERS.map((c) => SpriteAnimator(c.id, "sit", 2));
   const mobs = dexMobs();
 
   const cards = [

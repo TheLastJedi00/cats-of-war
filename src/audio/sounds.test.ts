@@ -71,6 +71,14 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("atk_tres_da_manha")).toBeGreaterThanOrEqual(1.4);
   });
 
+  it("spec 027: comer item tem som próprio, curto e audível, e vai pela rede", () => {
+    expect(NET_SFX_IDS).toContain("item_comer");
+    expect(soundDuration("item_comer")).toBeGreaterThanOrEqual(0.35);
+    expect(soundDuration("item_comer")).toBeLessThanOrEqual(0.8);
+    expect(soundDuration("atk_surto_laranja")).toBeGreaterThanOrEqual(0.8);
+    expect(soundDuration("atk_ninhada_em_acao")).toBeGreaterThanOrEqual(0.8);
+  });
+
   it("contagem (spec 016): bip cabe no segundo de cada número, Já! e cancelar não são curtos demais", () => {
     expect(soundDuration("countdown_bip")).toBeGreaterThanOrEqual(0.3);
     expect(soundDuration("countdown_bip")).toBeLessThanOrEqual(0.8);

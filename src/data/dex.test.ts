@@ -64,4 +64,11 @@ describe("dex", () => {
     const nezuko = catDerived(CHARACTERS.find((c) => c.id === "nezuko")!);
     expect(nezuko.detection).toBe(46);
   });
+
+  it("calcula os valores derivados do Cabral e da Coraline (spec 027)", () => {
+    const cabral = catDerived(CHARACTERS.find((c) => c.id === "cabral")!);
+    expect(cabral).toMatchObject({ hp: 690, reduction: 38, speed: 158, detection: 124, crit: 16.5 });
+    const coraline = catDerived(CHARACTERS.find((c) => c.id === "coraline")!);
+    expect(coraline).toMatchObject({ hp: 720, reduction: 38, speed: 152, detection: 106, crit: 24 });
+  });
 });

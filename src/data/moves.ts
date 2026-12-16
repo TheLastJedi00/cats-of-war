@@ -1,9 +1,10 @@
+import type { ClassId } from "./characters";
 import raw from "./moves.json";
 
 export type Slot = "padrao" | "golpe1" | "golpe2" | "especial";
 export type RechargeType = "ataque" | "recarga" | "segurar" | "cargas" | "ao_sair" | "energia";
 export type Shape = "melee" | "line" | "circle_self" | "circle_target" | "cone" | "target_blink" | "self";
-export type FighterId = "chico" | "nezuko" | "neskau";
+export type FighterId = "chico" | "nezuko" | "neskau" | "cabral" | "coraline";
 
 export interface Recharge {
   type: RechargeType;
@@ -31,7 +32,7 @@ export interface Move {
   /** Abertura do cone, em graus. */
   angle?: number;
   damageBase: number | [number, number];
-  /** Tempestade de Pelos: quantas vezes causa dano. */
+  /** Tempestade de Pelos e Surto Laranja: quantas vezes causa dano. */
   ticks?: number;
   /** Miau-Miau-Miau: quantas patadas. */
   hits?: number;
@@ -64,7 +65,7 @@ export interface EnergySource {
 interface MovesData {
   rules: Record<string, unknown> & { keys: Record<"move" | Slot | "salto", string> };
   recharge: Record<RechargeType, string>;
-  energySources: Record<"tank" | "stealth" | "speedster", EnergySource>;
+  energySources: Record<ClassId, EnergySource>;
   jump: { name: string; description: string; formula: string; frames: string; cats: Record<FighterId, JumpStats> };
   basic: BasicMove;
   moves: Move[];

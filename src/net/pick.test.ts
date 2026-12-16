@@ -18,8 +18,9 @@ describe("initialHighlight", () => {
 describe("stepHighlight", () => {
   it("←/→ passam pelos gatos livres, dando a volta", () => {
     expect(stepHighlight("chico", 1, [])).toBe("nezuko");
-    expect(stepHighlight("neskau", 1, [])).toBe("chico");
-    expect(stepHighlight("chico", -1, [])).toBe("neskau");
+    expect(stepHighlight("neskau", 1, [])).toBe("cabral");
+    expect(stepHighlight("coraline", 1, [])).toBe("chico");
+    expect(stepHighlight("chico", -1, [])).toBe("coraline");
   });
 
   it("pula os travados", () => {
@@ -28,7 +29,7 @@ describe("stepHighlight", () => {
   });
 
   it("um só livre: fica nele", () => {
-    expect(stepHighlight("neskau", 1, ["chico", "nezuko"])).toBe("neskau");
+    expect(stepHighlight("neskau", 1, ["chico", "nezuko", "cabral", "coraline"])).toBe("neskau");
   });
 });
 
@@ -36,7 +37,8 @@ describe("gato destacado travado por outro", () => {
   it("o destaque passa para o próximo livre", () => {
     expect(autoPick("chico", ["chico"])).toBe("nezuko");
     expect(autoPick("nezuko", ["nezuko"])).toBe("neskau");
-    expect(autoPick("neskau", ["neskau"])).toBe("chico");
+    expect(autoPick("neskau", ["neskau"])).toBe("cabral");
+    expect(autoPick("coraline", ["coraline"])).toBe("chico");
   });
 
   it("livre: continua nele", () => {
@@ -44,7 +46,7 @@ describe("gato destacado travado por outro", () => {
   });
 
   it("nenhum livre: null", () => {
-    expect(autoPick("chico", ["chico", "nezuko", "neskau"])).toBeNull();
+    expect(autoPick("chico", ["chico", "nezuko", "neskau", "cabral", "coraline"])).toBeNull();
   });
 });
 
