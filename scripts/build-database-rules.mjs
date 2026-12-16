@@ -4,7 +4,8 @@
 // Gerar: npm run rules:build   Conferir se o JSON está em dia: node scripts/build-database-rules.mjs --check
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const CATS = ["chico", "nezuko", "neskau"];
+// Spec 027: Cabral e Coraline.
+const CATS = ["chico", "nezuko", "neskau", "cabral", "coraline"];
 // Spec 022: vagas da sala (entra-se sem gato; o gato é travado depois).
 const SEATS = ["0", "1", "2"];
 const PRESENCE = ["online", "room", "match"];
@@ -14,8 +15,11 @@ const MAX_Z = 32;
 // Spec 009: partida.
 const ENTRIES = ["porta", "janela", "cozinha"];
 const ROACH_STATES = ["wander", "chase", "bite_windup", "windup", "charge", "recover", "climb", "investigate", "leave", "dead", "gone"];
-const ACTIONS = ["hit", "status", "push", "faint", "tag", "slipper_hit", "mess_pts"];
-const STATUSES = ["stun", "blind", "taunt"];
+// Spec 027: "summon" (Ninhada em Ação) e a Lentidão.
+const ACTIONS = ["hit", "status", "push", "faint", "tag", "slipper_hit", "mess_pts", "summon"];
+const STATUSES = ["stun", "blind", "taunt", "slow"];
+// Spec 027: itens no chão da Coraline.
+const ITEM_KINDS = ["caca", "petisco"];
 const BITES = ["bite", "charge", "dodge"];
 const MESS = ["fall", "kick", "tip", "chin", "tv"];
 // Spec 011: sons sincronizados de outros gatos na partida.
@@ -36,6 +40,16 @@ const SFX = [
   "atk_arranque",
   "atk_miau_miau_miau",
   "atk_tres_da_manha",
+  // Spec 027
+  "atk_patada_cabral",
+  "atk_patada_coraline",
+  "atk_bola_de_pelo",
+  "atk_bote_na_presa",
+  "atk_surto_laranja",
+  "atk_presente_da_rua",
+  "atk_sopro_protetor",
+  "atk_ninhada_em_acao",
+  "item_comer",
 ];
 
 const or = (...xs) => xs.map((x) => `(${x})`).join(" || ");
@@ -363,6 +377,31 @@ const rules = {
             y: number,
             dir: { ".validate": "newData.val() == 1 || newData.val() == -1" },
             rot: number,
+            $other: deny,
+          },
+        },
+        // Itens no chão da Coraline (spec 027): quem largou publica e apaga; quem come marca `by` uma vez.
+        items: {
+          $id: {
+            ".write": and(
+              MEMBER,
+              or(
+                "!data.exists() && newData.exists() && newData.child('uid').val() == auth.uid && !newData.child('by').exists()",
+                "data.exists() && !newData.exists() && data.child('uid').val() == auth.uid",
+              ),
+            ),
+            ".validate": "newData.hasChildren(['uid', 'k', 'v', 'x', 'y', 'l', 't'])",
+            uid: string,
+            k: { ".validate": oneOf("newData.val()", ITEM_KINDS) },
+            v: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
+            x: number,
+            y: number,
+            l: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
+            t: number,
+            by: {
+              ".write": and(MEMBER, "!data.exists() && newData.exists()"),
+              ".validate": "newData.isString() && newData.val() == auth.uid",
+            },
             $other: deny,
           },
         },

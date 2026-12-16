@@ -3,10 +3,10 @@ import firebase from "firebase/compat/app";
 import "firebase/compat/database";
 import { verified } from "./rules-env";
 
-export type Cat = "chico" | "nezuko" | "neskau";
-const CATS: Cat[] = ["chico", "nezuko", "neskau"];
-/** Vaga padrão de um gato nos testes (spec 022): chico 0, nezuko 1, neskau 2. */
-export const seatOf = (cat: Cat) => String(CATS.indexOf(cat));
+export type Cat = "chico" | "nezuko" | "neskau" | "cabral" | "coraline";
+/** Vaga padrão de um gato nos testes (spec 022): chico 0, nezuko 1, neskau 2; spec 027: cabral 0, coraline 1. */
+const SEAT: Record<Cat, string> = { chico: "0", nezuko: "1", neskau: "2", cabral: "0", coraline: "1" };
+export const seatOf = (cat: Cat) => SEAT[cat];
 export const TS = () => firebase.database.ServerValue.TIMESTAMP;
 
 export interface RoomSeed {

@@ -25,7 +25,7 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 3. Rede, regras e sons — `feat/027-rede`
 
-- [ ] 3.1 Regras RTDB (TDD): testes em `tests/rules/` para os 5 gatos, `slow`, `summon`, itens (`by` gravado uma vez) e sons novos; `scripts/build-database-rules.mjs` + `database.rules.json`
+- [x] 3.1 Regras RTDB (TDD): testes em `tests/rules/` para os 5 gatos, `slow`, `summon`, itens (`by` gravado uma vez) e sons novos; `scripts/build-database-rules.mjs` + `database.rules.json`
 - [ ] 3.2 `CATS` em `MatchService`, placar `byCat` dos 5 gatos, itens no `MatchChannel` (`sendItem`/`onItems`/`takeItem`) em `RtdbMatchChannel` e `LocalMatchChannel`; testes
 - [ ] 3.3 `src/audio/sounds.ts`: 9 sons novos (golpes, patadas e `item_comer`) + zumbido/fim dos 2 especiais, 8-bit no estilo Game Boy; `specialSound.ts`; testes de som
 
