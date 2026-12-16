@@ -21,7 +21,7 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 - [x] 2.1 Status `slow` (−35% de velocidade): `src/combat/roach.ts`, `SimStatus`, alvos (`Target`, arranhador, barata local e de rede) e ícone; testes
 - [x] 2.2 `src/combat/CatFighter.ts`: Fúria (acúmulos, `+4%`, cura de `15%` com 5, travada no *Surto*), Energia por golpe (Cabral e Coraline), *Surto Laranja* e *Ninhada* de `10 s`, *Ronronar* e cura por item; `CatFighter.test.ts`
 - [x] 2.3 `src/combat/items.ts` (puro): caças e petiscos (vida útil, limite de 3, quem pegou, cura); `items.test.ts`
-- [ ] 2.4 `src/match/kittens.ts` (puro) + `MatchSim`: divisão 1 por aliado (solo `2`), troca de parceiro ao desmaiar/sair, máx. 3, patadas a cada `0,6 s` com os atributos da Coraline e crédito para ela; ação `summon`; `kittens.test.ts`/`sim.test.ts`
+- [x] 2.4 `src/match/kittens.ts` (puro) + `MatchSim`: divisão 1 por aliado (solo `2`), troca de parceiro ao desmaiar/sair, máx. 3, patadas a cada `0,6 s` com os atributos da Coraline e crédito para ela; ação `summon`; `kittens.test.ts`/`sim.test.ts`
 
 ## 3. Rede, regras e sons — `feat/027-rede`
 
