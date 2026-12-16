@@ -6,6 +6,8 @@ export const SPECIAL_SOUNDS: Record<string, { open: SoundId; loop: SoundId; end:
   "muralha-de-pelos": { open: "atk_muralha_de_pelos", loop: "atk_muralha_de_pelos_loop", end: "atk_muralha_de_pelos_fim" },
   "tempestade-de-pelos": { open: "atk_tempestade_de_pelos", loop: "atk_tempestade_de_pelos_loop", end: "atk_tempestade_de_pelos_fim" },
   "tres-da-manha": { open: "atk_tres_da_manha", loop: "atk_tres_da_manha_loop", end: "atk_tres_da_manha_fim" },
+  "surto-laranja": { open: "atk_surto_laranja", loop: "atk_surto_laranja_loop", end: "atk_surto_laranja_fim" },
+  "ninhada-em-acao": { open: "atk_ninhada_em_acao", loop: "atk_ninhada_em_acao_loop", end: "atk_ninhada_em_acao_fim" },
 };
 
 /** Golpe do especial cujo som de abertura é este (os aliados só recebem a abertura pela rede). */

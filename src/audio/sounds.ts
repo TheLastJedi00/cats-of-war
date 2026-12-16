@@ -226,6 +226,87 @@ const RECIPES = {
     noise: { mode: "short", steps: [[60000, 10, 2], [null, 0, 2], [90000, 9, 2], [null, 0, 3], [70000, 8, 2], [null, 0, 3], [100000, 6, 4, undefined, 0]] },
   },
 
+  // ---------- 3ª patada: Cabral e Coraline (spec 027) ----------
+  // Garrada Larga: o arco de 120° é um "swish" de ruído que varre de grave a agudo, com o rosnado do gato laranja por baixo.
+  atk_patada_cabral: {
+    priority: P.attack,
+    cooldownMs: 80,
+    noise: { steps: [[8000, 9, 6, 40000, 14], [40000, 14, 4, 20000, 9], [20000, 9, 12, 6000, 0]] },
+    pulse1: { duty: 0.25, steps: [["G3", 10, 6, "D4", 12], ["D4", 12, 6, "A3", 8], ["A3", 8, 12, "E3", 0]] },
+    wave: { table: "growl", delay: 2, steps: [["D2", 13, 10, "A1", 9], ["A1", 9, 12, "E1", 0]] },
+  },
+  // Patada Protetora: patinha macia e o petisco caindo com o "plim" do sininho da coleira.
+  atk_patada_coraline: {
+    priority: P.attack,
+    cooldownMs: 80,
+    pulse1: { duty: 0.5, steps: [["A4", 11, 4, "E4", 7], ["E4", 7, 4, "C4", 0]] },
+    noise: { steps: [[18000, 10, 2], [10000, 6, 4, undefined, 0]] },
+    pulse2: { duty: 0.125, delay: 9, vibrato: { depth: 0.3, rate: 14 }, steps: [["E7", 12, 3], ["B6", 10, 3], ["E7", 8, 14, "E7", 0]] },
+  },
+
+  // ---------- Golpes: Cabral (spec 027) ----------
+  // Bola de Pelo: duas tossidas ("hack, hack") e a bola cuspida descendo em linha reta.
+  atk_bola_de_pelo: {
+    priority: P.attack,
+    cooldownMs: 120,
+    noise: { steps: [[12000, 12, 3], [8000, 8, 3, undefined, 0], [null, 0, 4], [14000, 13, 3], [9000, 9, 3, undefined, 0], [null, 0, 2], [30000, 11, 4, 8000, 0]] },
+    pulse1: { duty: 0.5, steps: [["C4", 8, 6, "A3", 0], [null, 0, 4], ["D4", 9, 6, "B3", 0], [null, 0, 2], ["G5", 13, 4], ["G5", 12, 16, "C4", 0]] },
+    pulse2: { duty: 0.125, delay: 18, vol: 0.5, steps: [["D6", 8, 14, "G4", 0]] },
+  },
+  // Bote na Presa: o salto subindo (slide até o agudo), um instante no ar e a pancada das duas patas no chão.
+  atk_bote_na_presa: {
+    priority: P.attack,
+    cooldownMs: 120,
+    pulse1: { duty: 0.25, steps: [["C4", 12, 10, "G5", 12], ["G5", 10, 4], [null, 0, 2], ["G3", 14, 4, "C3", 8], ["C3", 8, 12, "G2", 0]] },
+    pulse2: { duty: 0.125, delay: 2, vol: 0.5, steps: [["G4", 9, 10, "D6", 6], ["D6", 4, 4, "D6", 0]] },
+    noise: { delay: 16, steps: [[9000, 15, 3], [6000, 12, 5], [4000, 8, 14, 2500, 0]] },
+    wave: { table: "hollow", delay: 16, steps: [["C2", 14, 6, "G1", 8], ["G1", 8, 10, "D1", 0]] },
+  },
+  // Surto Laranja: o gato surta — miado esganiçado em arpejo "maluco", patadas em rajada e rosnado grave.
+  atk_surto_laranja: {
+    priority: P.attack,
+    cooldownMs: 150,
+    pulse1: { duty: 0.25, arp: [0, 6, 1, 7], vibrato: { depth: 0.8, rate: 11 }, steps: [["A4", 12, 10, "E5", 14], ["E5", 14, 14, "A5", 12], ["A5", 12, 16, "D5", 9], ["D5", 9, 14, "A4", 0]] },
+    pulse2: { duty: 0.125, delay: 6, arp: [0, 12], steps: [["E5", 9, 12, "B5", 11], ["B5", 11, 16, "E5", 6], ["E5", 6, 14, "E5", 0]] },
+    noise: { steps: rep(7, [[30000, 13, 2], [12000, 8, 3], [null, 0, 3]]) },
+    wave: { table: "growl", steps: [["E2", 12, 20, "A1", 13], ["A1", 13, 20, "E2", 10], ["E2", 10, 14, "A1", 0]] },
+  },
+
+  // ---------- Golpes: Coraline (spec 027) ----------
+  // Presente da Rua: o arremesso (ruído varrendo para cima) e o "mrrp!" orgulhoso de quem trouxe a caça.
+  atk_presente_da_rua: {
+    priority: P.attack,
+    cooldownMs: 120,
+    noise: { steps: [[6000, 8, 8, 50000, 13], [50000, 13, 3], [30000, 7, 8, 12000, 0]] },
+    pulse1: { duty: 0.25, delay: 6, steps: [["C5", 11, 4, "G5", 12], ["G5", 12, 4, "E5", 10], ["E5", 10, 10, "C6", 9], ["C6", 9, 6, "C6", 0]] },
+    pulse2: { duty: 0.125, delay: 9, vol: 0.5, steps: [["G5", 8, 4, "D6", 8], ["D6", 8, 14, "D6", 0]] },
+  },
+  // Sopro Protetor: o "fsss!" firme (ruído agudo que vai perdendo força) com um rosnadinho por baixo.
+  atk_sopro_protetor: {
+    priority: P.attack,
+    cooldownMs: 120,
+    noise: { steps: [[120000, 9, 3, 160000, 14], [160000, 14, 10], [160000, 12, 10, 110000, 6], [110000, 6, 8, 90000, 0]] },
+    pulse1: { duty: 0.125, vibrato: { depth: 0.4, rate: 18 }, steps: [["F#3", 8, 18, "D3", 6], ["D3", 6, 10, "C3", 0]] },
+    wave: { table: "growl", delay: 4, steps: [["D2", 8, 20, "A1", 0]] },
+  },
+  // Ninhada em Ação: três miadinhos de filhote em sequência (cada um mais agudo) e o sininho da mãe.
+  atk_ninhada_em_acao: {
+    priority: P.attack,
+    cooldownMs: 150,
+    pulse1: { duty: 0.25, steps: [["E6", 11, 4, "A6", 11], ["A6", 11, 6, "F6", 0], [null, 0, 4], ["G6", 11, 4, "C7", 11], ["C7", 11, 6, "A6", 0], [null, 0, 4], ["A6", 12, 4, "E7", 12], ["E7", 12, 10, "C7", 0]] },
+    pulse2: { duty: 0.125, delay: 6, vol: 0.5, steps: [["C6", 7, 8, "E6", 0], [null, 0, 6], ["E6", 7, 8, "G6", 0], [null, 0, 6], ["G6", 7, 12, "C7", 0]] },
+    wave: { table: "tri", delay: 38, steps: [["C4", 10, 6], ["E4", 10, 6], ["G4", 10, 6], ["C5", 10, 16, "C5", 0]] },
+    noise: { mode: "short", delay: 38, steps: rep(3, [[110000, 7, 2], [null, 0, 6]]) },
+  },
+  // Comer item: "nhac nhac" e a cura subindo num arpejo de Dó maior, como um item de cura de RPG de bolso.
+  item_comer: {
+    priority: P.attack,
+    cooldownMs: 120,
+    noise: { mode: "short", steps: [[40000, 10, 2], [null, 0, 4], [45000, 10, 2], [null, 0, 4]] },
+    pulse1: { duty: 0.5, delay: 12, steps: [["C5", 10, 3], ["E5", 10, 3], ["G5", 11, 3], ["C6", 12, 14, "C6", 0]] },
+    pulse2: { duty: 0.25, delay: 14, vol: 0.5, steps: [["E5", 8, 3], ["G5", 8, 3], ["C6", 9, 3], ["E6", 9, 12, "E6", 0]] },
+  },
+
   // ---------- Golpes: Chico ----------
   atk_barrigada_carga: {
     priority: P.attack,
@@ -373,6 +454,36 @@ const RECIPES = {
     wave: { table: "tri", steps: [["C4", 10, 8, "C3", 8], ["C3", 8, 50, "C2", 0]] },
   },
 
+  // ---------- Surto Laranja (Cabral, spec 027) ----------
+  // Zumbido: patadas em rajada a cada 0,35 s (o raio que acerta sozinho) e o rosnado do surto pulsando.
+  atk_surto_laranja_loop: {
+    priority: P.mob,
+    noise: { steps: rep(LOOPS * 3, [[28000, 6, 2], [14000, 4, 3], [null, 0, 15]]) },
+    wave: { table: "growl", steps: rep(LOOPS, [["E2", 5, 30, "A1", 7], ["A1", 7, 30, "E2", 5]]) },
+    pulse1: { duty: 0.125, vol: 0.5, arp: [0, 6], vibrato: { depth: 0.6, rate: 9 }, steps: rep(LOOPS, [["E5", 2, 60]]) },
+  },
+  // Fim: o surto passa — um miado longo descendo e o gato ofegando (três respiradas no ruído).
+  atk_surto_laranja_fim: {
+    priority: P.attack,
+    pulse1: { duty: 0.25, vibrato: { depth: 0.5, rate: 6 }, steps: [["A5", 11, 10, "E5", 10], ["E5", 10, 20, "A4", 0]] },
+    wave: { table: "growl", steps: [["A1", 9, 24, "E1", 0]] },
+    noise: { delay: 26, steps: rep(3, [[9000, 7, 6, 5000, 0], [null, 0, 6]]) },
+  },
+
+  // ---------- Ninhada em Ação (Coraline, spec 027) ----------
+  // Zumbido: patinhas correndo baixinho (ruído curto) e um miadinho de filhote a cada segundo, alternando o tom.
+  atk_ninhada_em_acao_loop: {
+    priority: P.mob,
+    noise: { mode: "short", steps: rep(LOOPS * 4, [[120000, 3, 1], [null, 0, 6], [120000, 2, 1], [null, 0, 7]]) },
+    pulse1: { duty: 0.25, vol: 0.6, steps: rep(LOOPS / 2, [["E6", 4, 4, "A6", 4], ["A6", 4, 6, "F6", 0], [null, 0, 50], ["G6", 4, 4, "C7", 4], ["C7", 4, 6, "A6", 0], [null, 0, 50]]) },
+  },
+  // Fim: os filhotes voltam para perto da mãe — três miadinhos descendo e o sininho.
+  atk_ninhada_em_acao_fim: {
+    priority: P.attack,
+    pulse1: { duty: 0.25, steps: [["A6", 10, 4, "E7", 10], ["E7", 10, 6, "C7", 0], [null, 0, 3], ["G6", 9, 4, "C7", 9], ["C7", 9, 6, "A6", 0], [null, 0, 3], ["E6", 8, 4, "A6", 8], ["A6", 8, 8, "E6", 0]] },
+    pulse2: { duty: 0.125, delay: 34, vibrato: { depth: 0.3, rate: 14 }, steps: [["E7", 9, 3], ["B6", 8, 3], ["E7", 7, 16, "E7", 0]] },
+  },
+
   // ---------- Golpes: Barata ----------
   atk_barata_mordida: {
     priority: P.mob,
@@ -410,6 +521,16 @@ export const NET_SFX_IDS = [
   "atk_arranque",
   "atk_miau_miau_miau",
   "atk_tres_da_manha",
+  // Spec 027
+  "atk_patada_cabral",
+  "atk_patada_coraline",
+  "atk_bola_de_pelo",
+  "atk_bote_na_presa",
+  "atk_surto_laranja",
+  "atk_presente_da_rua",
+  "atk_sopro_protetor",
+  "atk_ninhada_em_acao",
+  "item_comer",
 ] as const satisfies readonly SoundId[];
 
 export type NetSfxId = (typeof NET_SFX_IDS)[number];
@@ -425,6 +546,12 @@ export const MOVE_SOUNDS: Record<string, NetSfxId> = {
   arranque: "atk_arranque",
   "miau-miau-miau": "atk_miau_miau_miau",
   "tres-da-manha": "atk_tres_da_manha",
+  "bola-de-pelo": "atk_bola_de_pelo",
+  "bote-na-presa": "atk_bote_na_presa",
+  "surto-laranja": "atk_surto_laranja",
+  "presente-da-rua": "atk_presente_da_rua",
+  "sopro-protetor": "atk_sopro_protetor",
+  "ninhada-em-acao": "atk_ninhada_em_acao",
 };
 
 /** Som que toca enquanto o golpe de segurar carrega (só local). */
@@ -437,6 +564,8 @@ export const BOOSTED_PATADA_SOUNDS: Record<FighterId, NetSfxId> = {
   chico: "atk_patada_chico",
   nezuko: "atk_patada_nezuko",
   neskau: "atk_patada_neskau",
+  cabral: "atk_patada_cabral",
+  coraline: "atk_patada_coraline",
 };
 
 /** Mapeamento exclusivo 1:1 de cada ataque de mob (`${mobId}:${attackId}`) para seu som dedicado. */
