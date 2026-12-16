@@ -187,6 +187,8 @@ const DATA = __CHARS__;
 
 /*__MOBS__*/
 
+/*__EXTRAS__*/
+
 /* ---------- Spec 027: Cabral (laranja de barriga branca) e Coraline (frajola) ---------- */
 const NEW_CLASSES = {
   allrounder: { name: "All-Rounder", color: "#e86f2c", mechanic: "Fúria" },
@@ -201,125 +203,8 @@ const NEW_CATS = [
     accessory: "Coleira rosa com sininho dourado, presente de uma vizinha: avisa o time de onde ela está.", pace: 1.0 }
 ];
 
-Object.assign(CHARS, {
-  cabral: {
-    head: { rx: 8.3, ry: 6.4 }, body: { rx: 9.8, ry: 7.6 },
-    ear: { out: [8, 8.5], tip: [9.5, 3.5], in: [13.5, 5.5] }, earSide: 3.8,
-    tailW: 1.8, tailSit: [-4, -58, -100], legW: 1.7,
-    pattern: "orangeWhite", eyeY: 10, sleepy: false, acc: "bandaid",
-    motion: { speed: 1.05, stride: 1.05, bob: 1, lift: 1 },     // All-Rounder: entre o Tank e a Speedster
-    pal: { o: "#2a140a", b: "#e8883a", s: "#c86a24", d: "#a9521a", D: "#8a4012", l: "#fff6ea", L: "#e3d2bd", m: "#2a140a",
-           i: "#f0a0a0", e: "#f5b324", p: "#2a1400", w: "#ffffff", n: "#e07a86", t: "#f1d3a4", T: "#c9a070" }
-  },
-  coraline: {
-    head: { rx: 7.5, ry: 6 }, body: { rx: 8.5, ry: 7 },
-    ear: { out: [8.5, 8], tip: [9, 2.5], in: [13.5, 5.5] }, earSide: 4.5,
-    tailW: 1.6, tailSit: [-10, -60, -100], legW: 1.4,
-    pattern: "tuxedo", eyeY: 10, sleepy: false, acc: "collar",
-    motion: { speed: 1, stride: 0.95, bob: 1, lift: 0.85 },      // Support: ritmo neutro, pisada leve
-    pal: { o: "#07060c", b: "#34334a", s: "#25243a", d: "#34334a", D: "#25243a", l: "#f7f5ff", L: "#d4cfe6", m: "#07060c",
-           i: "#e48aa8", e: "#b6e04a", p: "#0c1400", w: "#ffffff", n: "#f08aa8", c: "#e85a9a", g: "#ffd23f" }
-  }
-});
-
-// peitinho branco ("babador"): mais estreito que a faixa do pescoço usada pela juba da Nezuko
-const bibOf = P => P.view === "front" ? [P.headC[0], P.headC[1] + 8, 3.4, 3] : P.chest;
-Object.assign(PATTERNS, {
-  orangeWhite(x, y, k, c, P) {
-    if (c !== "b") return c;
-    if (k === "paw") return "l";
-    if ((k === "body" || k === "head") && P.view !== "back" && inR(bibOf(P), x, y)) return "l";
-    return PATTERNS.tabby(x, y, k, c, P);
-  },
-  tuxedo(x, y, k, c, P) {
-    if (c === "i") return c;
-    if (k === "paw") return "l";
-    if (P.view === "back") return c === "l" ? "b" : c;
-    if ((k === "body" || k === "head") && inR(bibOf(P), x, y)) return "l";
-    if (k === "head") {
-      const [hx, hy] = P.headC;
-      if (P.mask && inR(P.mask, x, y) && y >= hy + 1) return "l";                       // focinho branco
-      if (P.view === "front" && (x === 15 || x === 16) && y >= hy - 3 && y <= hy + 1) return "l"; // risca entre os olhos
-    }
-    return c;
-  }
-});
-ACCESSORIES.bandaid = (g, part, P) => {
-  if (P.view === "back") return;
-  const [cx, cy] = P.bow, ox = P.view === "side" ? cx - 2 : cx - 3, oy = cy + 1;
-  [["t", "T", "T", "t"], ["t", "T", "T", "t"]].forEach((r, dy) => r.forEach((c, dx) => {
-    const x = ox + dx, y = oy + dy;
-    if (part[y]?.[x] === "head") g[y][x] = c;
-  }));
-};
-
-for (const id of ["cabral", "coraline"])
-  FRAMES[id] = Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(CHARS[id], A.pose(CHARS[id], f)))]));
-
-/* ---------- Filhote frajola 16x16 ---------- */
-const KN = 16;
-const KPAL = { ...CHARS.coraline.pal, x: "#fffbe0" };
-function kittenSprite(f, mode) {
-  const walk = mode === "walk", ph = f * Math.PI / 2;
-  const bob = walk && f % 2 === 1 ? -0.6 : 0, lean = !walk && f === 1 ? 0.6 : 0;
-  const bx = 7 + lean, by = 10.5 + bob, hx = 11.3 + lean, hy = 7.3 + bob;
-  const legs = [
-    { sx: bx + 2.3, o: 0, far: false, front: true }, { sx: bx + 1.5, o: 0.7, far: true },
-    { sx: bx - 2, o: Math.PI, far: false }, { sx: bx - 1.2, o: Math.PI + 0.7, far: true }
-  ].map(l => {
-    let fx = l.sx + (walk ? 1.4 * Math.cos(ph + l.o) : 0), fy = 14 - (walk ? Math.max(0, Math.sin(ph + l.o)) : 0);
-    if (!walk && l.front) { fx = f === 0 ? bx + 4 : bx + 6.6; fy = f === 0 ? 8.6 : 10; } // patada
-    const o = l.far ? { far: true } : {};
-    return [cap([[l.sx, by + 0.5], [fx, fy]], 0.75, "leg", o), ell(fx + 0.3, fy, 0.9, 0.6, "paw", o)];
-  });
-  const tail = tailPts([bx - 3.2, by - 1], walk ? [-150, -120, -95] : [-120, -95, -70], 1.6, 16, ph);
-  const nearEar = [[hx - 0.5, hy - 2], [hx + 0.4, hy - 5], [hx + 2.3, hy - 2.1]];
-  const farEar = [[hx - 3, hy - 1.6], [hx - 2.6, hy - 4.6], [hx - 0.8, hy - 2.4]];
-  const shapes = [
-    ...legs.filter((_, i) => i % 2 === 1).flat(),
-    cap(tail, 0.7, "tail"),
-    ell(bx, by, 3.6, 2.4, "body"),
-    ell(bx + 2.6, by, 1.3, 1.7, "body", { overlay: true, tone: "l" }),
-    ell(bx + 0.5, by + 1.7, 2, 0.8, "body", { overlay: true, tone: "l" }),
-    ...legs.filter((_, i) => i % 2 === 0).flat(),
-    tri(farEar, "ear", { far: true }),
-    ell(hx, hy, 3.2, 2.9, "head"),
-    ell(hx + 2, hy + 1.3, 1.5, 1.1, "head", { overlay: true, tone: "l" }),
-    tri(nearEar, "ear"),
-    tri(shrink(nearEar, 0.45), "ear", { overlay: true, tone: "i" })
-  ];
-  const kg = v => [...Array(KN)].map(() => Array(KN).fill(v));
-  const part = kg(null), tone = kg(null), far = kg(false);
-  for (let y = 0; y < 15; y++) for (let x = 1; x < 15; x++) for (const s of shapes) {
-    if (!hit(s, x, y)) continue;
-    if (s.overlay) { if (part[y][x] === s.part) tone[y][x] = s.tone; continue; }
-    part[y][x] = s.part; tone[y][x] = s.tone || null; far[y][x] = !!s.far;
-  }
-  const out = kg(null);
-  for (let y = 0; y < KN; y++) for (let x = 0; x < KN; x++) {
-    const k = part[y][x]; if (!k) continue;
-    let c = k === "paw" ? "l" : (tone[y][x] || "b");
-    if (far[y][x]) c = SHADE[c] || c;
-    else if (SHADE[c] && (!part[y][x + 1] || !part[y + 1]?.[x])) c = SHADE[c];
-    out[y][x] = c;
-  }
-  const ex = Math.round(hx + 1), ey = Math.round(hy - 0.6);
-  [[ex, ey, "e"], [ex, ey + 1, "e"], [Math.round(hx + 3), Math.round(hy + 0.7), "n"]].forEach(([x, y, c]) => { if (out[y]) out[y][x] = c; });
-  const fin = out.map(r => r.slice());
-  for (let y = 0; y < KN; y++) for (let x = 0; x < KN; x++) {
-    if (out[y][x]) continue;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (out[y + dy]?.[x + dx]) fin[y][x] = "o";
-  }
-  if (!walk && f === 1) [[14, 6], [15, 7], [15, 8], [15, 9], [14, 10]].forEach(([x, y]) => { if (!fin[y][x] || fin[y][x] === "o") fin[y][x] = "x"; });
-  return fin;
-}
-const flip = g => g.map(r => r.slice().reverse());
-const KIT = {
-  walk_right:   [0, 1, 2, 3].map(f => kittenSprite(f, "walk")),
-  attack_right: [0, 1].map(f => kittenSprite(f, "attack"))
-};
-KIT.walk_left = KIT.walk_right.map(flip);
-KIT.attack_left = KIT.attack_right.map(flip);
+// Pelagens, acessórios e movimento do Cabral e da Coraline vivem no gerador da spec 001;
+// o filhote (KIT, KPAL) e os itens vêm de scripts/sprites/extras.js.
 const KANIMS = { walk_right: { label: "Andando", fps: 8 }, attack_right: { label: "Patada", fps: 5 },
                  walk_left: { label: "Andando ←", fps: 8 }, attack_left: { label: "Patada ←", fps: 5 } };
 
@@ -493,29 +378,7 @@ function renderKittens() {
   });
 }
 
-/* ---------- Itens no chão (caças e petisco), 16x16 ---------- */
-const ITEM_ART = {
-  lagartixa: { name: "Lagartixa", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#1a2410", G: "#7fae4a", L: "#b8d97a", E: "#0d0d0d" },
-    rows: ["", "", "", "", "", "....oo....oo....", "...oGGo..oGGo...", "....oGoooooGooo.", ".oooGGGGGGGGGGEo",
-           "oGGGGLLLLLLGGGGo", ".oooGGGGGGGGGGGo", "....oGoooooGooo.", "...oGGo..oGGo...", "....oo....oo...."] },
-  mariposa: { name: "Mariposa", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#2b2016", W: "#d8c7a0", w: "#7a6248", b: "#8a7458", a: "#5a4630" },
-    rows: ["", "", "", "......a..a......", ".......aa.......", ".oooo..bb..oooo.", "oWWWWo.bb.oWWWWo", "oWwWWWobboWWWwWo",
-           "oWWWWWobboWWWWWo", ".oWWWWobboWWWWo.", "..oWWoobbooWWo..", "..oWWo.bb.oWWo..", "...oo..oo..oo..."] },
-  ratinho: { name: "Ratinho de brinquedo", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#1c1b26", M: "#9a98b0", P: "#f0a0b4", E: "#0d0d0d", n: "#f08aa8", t: "#e07a86" },
-    rows: ["", "", "", "", "", "..........oo....", ".........oPPo...", "......oooooPoo..", "....ooMMMMMMMMo.",
-           "...oMMMMMMMMMEMo", "..oMMMMMMMMMMMMn", "t.oMMMMMMMMMMMo.", ".tooooooooooooo."] },
-  petisco: { name: "Petisco", kind: "Patada Protetora", heal: "25 HP", life: 6,
-    pal: { o: "#3a1e08", F: "#e8a65a", h: "#ffd59a", e: "#2a1400" },
-    rows: ["", "", "", "", "", "....oooooo...oo.", "...oFhhhhFo.oFo.", "..oFFeFFFFFooFFo", "..oFFFFFFFFFFFo.",
-           "...oFFFFFFo.oFo.", "....oooooo...oo."] }
-};
-const RAW = new Proxy({}, { get: (_, k) => k });              // grades já com a cor final
-const ITEMS = Object.fromEntries(Object.entries(ITEM_ART).map(([id, A]) => [id,
-  [...Array(16)].map((_, y) => [...Array(16)].map((_, x) => { const c = (A.rows[y] || "")[x]; return c && c !== "." ? A.pal[c] : null; }))]));
-const CACAS = ["lagartixa", "mariposa", "ratinho"];
+/* ---------- Itens no chão: ITEM_ART, ITEMS, CACAS e RAW vêm de scripts/sprites/extras.js ---------- */
 
 function drawGrid(ctx, g, pal, x0, y0, alpha = 1) {
   ctx.globalAlpha = alpha;

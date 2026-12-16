@@ -1,6 +1,7 @@
 // Gera preview.html da spec 027 (sprites do Cabral, da Coraline e dos filhotes).
 // Reaproveita o gerador de sprites da spec 001 (mesmo trecho que scripts/export-sprites.mjs usa)
-// e o das baratas (scripts/sprites/mobs.js, spec 007), e acrescenta, no preview.template.html, as pelagens/acessórios/movimento dos novos gatos.
+// (com o Cabral e a Coraline), o das baratas (scripts/sprites/mobs.js, spec 007) e o do filhote e dos
+// itens (scripts/sprites/extras.js) — os mesmos que scripts/export-sprites.mjs usa.
 // Uso: node build-preview.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,6 +19,7 @@ const chars = JSON.parse(readFileSync(join(root, "src/data/characters.json"), "u
 const html = readFileSync(join(dir, "preview.template.html"), "utf8")
   .replace("__CHARS__", () => safe(chars))
   .replace("/*__SPRITES__*/", () => t001.slice(start, end))
-  .replace("/*__MOBS__*/", () => readFileSync(join(root, "scripts/sprites/mobs.js"), "utf8"));
+  .replace("/*__MOBS__*/", () => readFileSync(join(root, "scripts/sprites/mobs.js"), "utf8"))
+  .replace("/*__EXTRAS__*/", () => readFileSync(join(root, "scripts/sprites/extras.js"), "utf8"));
 writeFileSync(join(dir, "preview.html"), html);
 console.log("preview.html gerado");

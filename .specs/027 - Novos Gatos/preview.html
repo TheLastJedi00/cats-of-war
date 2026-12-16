@@ -181,10 +181,11 @@
 </div>
 
 <script>
-const DATA = {"attributes":[{"id":"vigor","name":"Vigor","description":"Resistência física. Define o HP máximo.","formula":"HP = 300 + Vigor × 6"},{"id":"garra","name":"Garra","description":"Força dos ataques. Multiplica o dano base das habilidades.","formula":"Dano = DanoBase × (Garra / 60)"},{"id":"pelagem","name":"Pelagem","description":"Defesa. Reduz o dano recebido.","formula":"Redução = Pelagem / (Pelagem + 100)"},{"id":"agilidade","name":"Agilidade","description":"Velocidade de movimento e de recarga da esquiva.","formula":"Velocidade = 80 + Agilidade × 1,2 px/s"},{"id":"furtividade","name":"Furtividade","description":"Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.","formula":"Raio de detecção = 160 − Furtividade × 1,2 px"},{"id":"instinto","name":"Instinto","description":"Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.","formula":"Crítico = Instinto × 0,3% · Percepção = Instinto px"}],"rules":{"scale":"1 a 100","budget":360,"note":"Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."},"classes":{"tank":{"name":"Tank","color":"#4a90e2","mechanic":"Provocação","mechanicDescription":"Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."},"stealth":{"name":"Stealth","color":"#9b6bdf","mechanic":"Camuflagem","mechanicDescription":"Pode ficar invisível. Atacar ou receber dano revela o personagem."},"speedster":{"name":"Speedster","color":"#f5a623","mechanic":"Embalo","mechanicDescription":"Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."}},"matchups":"Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)","characters":[{"id":"chico","number":1,"name":"Chico","breed":"Gato malhado (tigrado cinza)","class":"tank","height":"32 cm","weight":"7,8 kg","favoriteFood":"Sardinha da feira","personality":["Leal","Teimoso","Comilão"],"bio":"Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.","stats":{"vigor":95,"garra":60,"pelagem":90,"agilidade":35,"furtividade":30,"instinto":50},"derived":{"hp":870,"reducao":"47%","velocidade":"122 px/s","deteccao":"124 px","critico":"15%"},"abilities":[{"type":"Passiva","name":"Couro de Rua","cooldown":null,"description":"Com menos de 50% de HP, recebe 15% menos dano."},{"type":"Ativa","name":"Barrigada","cooldown":4,"description":"Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."},{"type":"Ativa","name":"Miado Trovão","cooldown":10,"description":"Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."},{"type":"Especial","name":"Muralha de Pelos","cooldown":40,"description":"Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."}],"strongAgainst":"Neskau: as provocações e a Barrigada interrompem o Embalo.","weakAgainst":"Nezuko: os críticos dela ignoram metade da Pelagem.","palette":"Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"},{"id":"nezuko","number":2,"name":"Nezuko","breed":"Gata persa (marrom)","class":"stealth","height":"25 cm","weight":"4,6 kg","favoriteFood":"Patê de salmão","personality":["Observadora","Sarcástica","Paciente"],"bio":"Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.","stats":{"vigor":50,"garra":75,"pelagem":45,"agilidade":60,"furtividade":95,"instinto":35},"derived":{"hp":600,"reducao":"31%","velocidade":"152 px/s","deteccao":"46 px","critico":"10,5%"},"abilities":[{"type":"Passiva","name":"Pelúcia Silenciosa","cooldown":null,"description":"Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."},{"type":"Ativa","name":"Sumiço","cooldown":8,"description":"Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."},{"type":"Ativa","name":"Unhada na Sombra","cooldown":4,"description":"Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."},{"type":"Especial","name":"Tempestade de Pelos","cooldown":45,"description":"Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."}],"strongAgainst":"Chico: os críticos dela ignoram metade da Pelagem.","weakAgainst":"Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.","palette":"Marrom com juba creme, olhos cobre semicerrados, laço roxo"},{"id":"neskau","number":3,"name":"Neskau","breed":"Gata siamesa (seal point)","class":"speedster","height":"27 cm","weight":"3,9 kg","favoriteFood":"Ração crocante de frango (come em 10 segundos)","personality":["Agitada","Falante","Competitiva"],"bio":"Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.","stats":{"vigor":55,"garra":60,"pelagem":40,"agilidade":95,"furtividade":45,"instinto":65},"derived":{"hp":630,"reducao":"29%","velocidade":"194 px/s","deteccao":"106 px","critico":"19,5%"},"abilities":[{"type":"Passiva","name":"Zoomies","cooldown":null,"description":"Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."},{"type":"Ativa","name":"Arranque","cooldown":4,"description":"Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."},{"type":"Ativa","name":"Miau-Miau-Miau","cooldown":6,"description":"Uma sequência de 5 patadas rápidas no alvo à frente."},{"type":"Especial","name":"Três da Manhã","cooldown":40,"description":"Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."}],"strongAgainst":"Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.","weakAgainst":"Chico: as provocações e a Barrigada interrompem o Embalo.","palette":"Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"}]};
+const DATA = {"attributes":[{"id":"vigor","name":"Vigor","description":"Resistência física. Define o HP máximo.","formula":"HP = 300 + Vigor × 6"},{"id":"garra","name":"Garra","description":"Força dos ataques. Multiplica o dano base das habilidades.","formula":"Dano = DanoBase × (Garra / 60)"},{"id":"pelagem","name":"Pelagem","description":"Defesa. Reduz o dano recebido.","formula":"Redução = Pelagem / (Pelagem + 100)"},{"id":"agilidade","name":"Agilidade","description":"Velocidade de movimento e de recarga da esquiva.","formula":"Velocidade = 80 + Agilidade × 1,2 px/s"},{"id":"furtividade","name":"Furtividade","description":"Quão difícil é ser notado. Diminui o raio em que os inimigos detectam o gato.","formula":"Raio de detecção = 160 − Furtividade × 1,2 px"},{"id":"instinto","name":"Instinto","description":"Reflexo e percepção. Aumenta a chance de crítico e o raio em que revela inimigos camuflados.","formula":"Crítico = Instinto × 0,3% · Percepção = Instinto px"}],"rules":{"scale":"1 a 100","budget":360,"note":"Todo personagem soma 360 pontos de atributo. As diferenças vêm da distribuição, não do total."},"classes":{"tank":{"name":"Tank","color":"#4a90e2","mechanic":"Provocação","mechanicDescription":"Inimigos próximos priorizam atacar o Tank. Recebe metade do knockback."},"stealth":{"name":"Stealth","color":"#9b6bdf","mechanic":"Camuflagem","mechanicDescription":"Pode ficar invisível. Atacar ou receber dano revela o personagem."},"speedster":{"name":"Speedster","color":"#f5a623","mechanic":"Embalo","mechanicDescription":"Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."},"allrounder":{"name":"All-Rounder","color":"#e86f2c","mechanic":"Fúria","mechanicDescription":"Acertar ataques acumula Fúria (+dano). No máximo de acúmulos, as patadas recuperam parte do dano causado como HP."},"support":{"name":"Support","color":"#34c78a","mechanic":"Cuidado","mechanicDescription":"Traz caças da rua para o time comer e recuperar vida, ronrona para quem fica por perto e chama a ninhada para lutar junto."}},"matchups":"Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank) · Cabral (All-Rounder) vence Coraline (Support)","characters":[{"id":"chico","number":1,"name":"Chico","breed":"Gato malhado (tigrado cinza)","class":"tank","height":"32 cm","weight":"7,8 kg","favoriteFood":"Sardinha da feira","personality":["Leal","Teimoso","Comilão"],"bio":"Chico é um gato malhado grandalhão que cresceu entre as barracas da feira do bairro. Já levou chinelada, já enfrentou cachorro e perdeu um pedaço da orelha esquerda numa briga que ele jura ter vencido. Por trás da cara emburrada, é o gato mais leal da vizinhança: divide a comida com os filhotes e é sempre o primeiro a ficar entre o grupo e o perigo. Teimoso, demora para se irritar e é quase impossível de derrubar.","stats":{"vigor":95,"garra":60,"pelagem":90,"agilidade":35,"furtividade":30,"instinto":50},"derived":{"hp":870,"reducao":"47%","velocidade":"122 px/s","deteccao":"124 px","critico":"15%"},"abilities":[{"type":"Passiva","name":"Couro de Rua","cooldown":null,"description":"Com menos de 50% de HP, recebe 15% menos dano."},{"type":"Ativa","name":"Barrigada","cooldown":4,"description":"Avança com a barriga, empurra os inimigos no caminho e os atordoa por 0,8 s."},{"type":"Ativa","name":"Miado Trovão","cooldown":10,"description":"Provoca todos os inimigos próximos por 3 s e ganha um escudo de 15% do HP máximo."},{"type":"Especial","name":"Muralha de Pelos","cooldown":40,"description":"Arrepia o pelo por 4 s: fica imune a knockback e devolve 30% do dano recebido."}],"strongAgainst":"Neskau: as provocações e a Barrigada interrompem o Embalo.","weakAgainst":"Nezuko: os críticos dela ignoram metade da Pelagem.","palette":"Cinza tigrado, barriga prateada, olhos verdes, coleira azul com plaquinha dourada"},{"id":"nezuko","number":2,"name":"Nezuko","breed":"Gata persa (marrom)","class":"stealth","height":"25 cm","weight":"4,6 kg","favoriteFood":"Patê de salmão","personality":["Observadora","Sarcástica","Paciente"],"bio":"Nezuko é uma persa marrom criada num apartamento de luxo, onde todos acham que ela passa o dia dormindo na almofada. Não é verdade. Toda noite ela atravessa a cidade sem que ninguém perceba, sumindo nas sombras como se fizesse parte delas. Fala pouco, observa tudo e tem um humor seco. Quem a subestima por parecer uma bola de pelo preguiçosa costuma descobrir o erro tarde demais.","stats":{"vigor":50,"garra":75,"pelagem":45,"agilidade":60,"furtividade":95,"instinto":35},"derived":{"hp":600,"reducao":"31%","velocidade":"152 px/s","deteccao":"46 px","critico":"10,5%"},"abilities":[{"type":"Passiva","name":"Pelúcia Silenciosa","cooldown":null,"description":"Depois de 2 s sem atacar nem receber dano, entra em Camuflagem. O primeiro ataque saindo dela causa +50% de dano crítico."},{"type":"Ativa","name":"Sumiço","cooldown":8,"description":"Some numa nuvem de pelo: fica invisível por 3 s e ganha +20% de velocidade."},{"type":"Ativa","name":"Unhada na Sombra","cooldown":4,"description":"Aparece atrás do alvo e golpeia. É sempre crítico se usada a partir da Camuflagem."},{"type":"Especial","name":"Tempestade de Pelos","cooldown":45,"description":"Solta uma nuvem de pelos em área: os inimigos dentro dela ficam cegos (perdem o alvo) por 3 s, e Nezuko fica invisível enquanto está na nuvem."}],"strongAgainst":"Chico: os críticos dela ignoram metade da Pelagem.","weakAgainst":"Neskau: o Arranque revela inimigos camuflados, e o Instinto alto dela percebe Nezuko mais cedo.","palette":"Marrom com juba creme, olhos cobre semicerrados, laço roxo"},{"id":"neskau","number":3,"name":"Neskau","breed":"Gata siamesa (seal point)","class":"speedster","height":"27 cm","weight":"3,9 kg","favoriteFood":"Ração crocante de frango (come em 10 segundos)","personality":["Agitada","Falante","Competitiva"],"bio":"Neskau é uma siamesa elétrica, de pelagem creme e pontas cor de chocolate, daí o nome. Corre pela casa às três da manhã, mia sem parar (como todo bom siamês) e transformou os telhados do bairro na sua pista de corrida particular. Competitiva ao extremo, desafia qualquer um para uma corrida e detesta ficar parada. É a mensageira não oficial da turma: se algo acontece do outro lado da cidade, ela fica sabendo primeiro.","stats":{"vigor":55,"garra":60,"pelagem":40,"agilidade":95,"furtividade":45,"instinto":65},"derived":{"hp":630,"reducao":"29%","velocidade":"194 px/s","deteccao":"106 px","critico":"19,5%"},"abilities":[{"type":"Passiva","name":"Zoomies","cooldown":null,"description":"Cada segundo em movimento dá 1 acúmulo de Embalo (máx. 5): +4% de velocidade e +3% de dano por acúmulo. Perde 2 acúmulos ao receber dano."},{"type":"Ativa","name":"Arranque","cooldown":4,"description":"Dispara atravessando os inimigos e causando dano. Tem 2 cargas e revela inimigos camuflados no caminho."},{"type":"Ativa","name":"Miau-Miau-Miau","cooldown":6,"description":"Uma sequência de 5 patadas rápidas no alvo à frente."},{"type":"Especial","name":"Três da Manhã","cooldown":40,"description":"Entra em modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais."}],"strongAgainst":"Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.","weakAgainst":"Chico: as provocações e a Barrigada interrompem o Embalo.","palette":"Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"},{"id":"cabral","number":4,"name":"Cabral","breed":"Gato laranja de barriga branca (SRD)","class":"allrounder","height":"29 cm","weight":"5,4 kg","favoriteFood":"Frango roubado da mesa dos donos","personality":["Fujão","Briguento","Caótico"],"bio":"Cabral é um laranja de barriga branca que mora num apartamento do terceiro andar, mas passa mais tempo do lado de fora do que dentro. Toda janela entreaberta é uma rota de fuga, e toda volta para casa vira guerra com os próprios donos: morde o tornozelo de quem passa, derruba o copo da mesa olhando nos olhos e ataca qualquer pé que se mexa debaixo do cobertor. Na rua, desfila pelo muro de peito estufado, rosna para os cachorros e cobra \"pedágio\" dos gatos da vizinhança. O curativo na testa é lembrança da última briga, que, segundo ele, nem foi tão feia assim. Ele não procura briga: só não recusa nenhuma.","stats":{"vigor":65,"garra":85,"pelagem":60,"agilidade":65,"furtividade":30,"instinto":55},"derived":{"hp":690,"reducao":"38%","velocidade":"158 px/s","deteccao":"124 px","critico":"16,5%"},"abilities":[{"type":"Passiva","name":"Cabeça Dura","cooldown":null,"description":"Cada golpe acertado dá 1 acúmulo de Fúria (máx. 5, dura 4 s sem bater): +4% de dano por acúmulo. Com 5 acúmulos, as patadas curam 15% do dano causado."},{"type":"Ativa","name":"Bola de Pelo","cooldown":5,"description":"Cospe uma bola de pelo à distância que acerta a primeira barata da linha (e as que estiverem coladas nela) e aplica Lentidão por 2 s."},{"type":"Ativa","name":"Bote na Presa","cooldown":6,"description":"Salta para frente e cai batendo com as duas patas em área, empurrando. Causa +30% de dano em quem está com Lentidão."},{"type":"Especial","name":"Surto Laranja","cooldown":null,"description":"Por 10 s fica se debatendo em todas as direções: toda barata que chega perto leva patadas automáticas, e a Fúria fica no máximo."}],"strongAgainst":"Coraline: a Fúria cura a cada patada e o Surto Laranja desmancha o grupo que ela segura junto.","weakAgainst":"Ninguém por enquanto: o próximo gato fecha o trio.","palette":"Laranja tigrado com focinho, peito, barriga e patinhas brancas, olhos âmbar, curativo na testa"},{"id":"coraline","number":5,"name":"Coraline","breed":"Gata frajola (preta e branca)","class":"support","height":"26 cm","weight":"4,3 kg","favoriteFood":"Patê que a vizinhança divide com ela","personality":["Pacífica","Sociável","Protetora"],"bio":"Coraline é uma frajola de rua que nunca teve dono e nunca precisou de um. Conhece cada calçada, cada portão e cada vizinho que deixa um potinho de comida na porta, e se dá bem com todo mundo: gatos, cachorros e até o Cabral, nos dias bons. Por onde passa vem seguida por uma fila de filhotes, que ela cuida como se fossem todos dela. Gosta de agradar o grupo com \"presentes\" trazidos da rua, e o sininho da coleira, presente de uma vizinha, avisa a todos quando ela está chegando. Prefere resolver tudo sem briga, mas, quando alguém ameaça a ninhada, o \"fsss!\" dela faz qualquer barata pensar duas vezes.","stats":{"vigor":70,"garra":45,"pelagem":60,"agilidade":60,"furtividade":45,"instinto":80},"derived":{"hp":720,"reducao":"38%","velocidade":"152 px/s","deteccao":"106 px","critico":"24%"},"abilities":[{"type":"Passiva","name":"Ronronar","cooldown":null,"description":"Aliados a até 96 px da Coraline (e ela mesma) recuperam 3 HP por segundo."},{"type":"Ativa","name":"Presente da Rua","cooldown":7,"description":"Arremessa com força uma caça trazida da rua: fere todas as baratas no caminho e a caça fica no chão. Quem passar por cima come e recupera 12% do HP."},{"type":"Ativa","name":"Sopro Protetor","cooldown":6,"description":"Um \"fsss!\" firme em cone à frente: causa dano, empurra as baratas para longe e aplica Lentidão por 2 s."},{"type":"Especial","name":"Ninhada em Ação","cooldown":null,"description":"Por 10 s, um filhote frajola acompanha cada aliado (no solo, 2 ficam com ela) e dá patadas nas baratas por perto."}],"strongAgainst":"Ninguém por enquanto: o próximo gato fecha o trio.","weakAgainst":"Cabral: o Surto Laranja desmancha o grupo que ela segura junto e a Fúria dele dispensa as caças dela.","palette":"Frajola preta com focinho, risca entre os olhos, peito, barriga e patinhas brancas, olhos verde-limão, coleira rosa com sininho dourado"}]};
 
 /* ---------- Sprites 32x32 gerados por código (placeholders para revisão) ---------- */
 // Pelagens: Chico = cinza tigrado · Nezuko = marrom com juba creme · Neskau = creme com pontas chocolate
+// Spec 027: Cabral = laranja tigrado de barriga branca · Coraline = frajola (preta e branca)
 const FUR_GRAY  = { o: "#141320", b: "#55546a", s: "#403f52", d: "#2e2d3c", D: "#24232f", l: "#b9b9cc", L: "#9393a8", m: "#141320" };
 const FUR_BROWN = { o: "#2a1d14", b: "#a07a52", s: "#7d5d3d", d: "#5a3f27", D: "#43301e", l: "#f0e2c8", L: "#d2c0a0", m: "#2a1d14" };
 
@@ -214,6 +215,24 @@ const CHARS = {
     motion: { speed: 1.4, stride: 1.15, bob: 1, lift: 1.1 },   // Speedster: acelerada
     pal: { o: "#2a1a12", b: "#f2e4c9", s: "#d8c3a0", d: "#5b3a29", D: "#432a1d", l: "#fff8ea", L: "#e8d8bc", m: "#2a1a12",
            i: "#d98a8a", e: "#47a8ff", p: "#071a33", w: "#ffffff", n: "#3a241a", r: "#e8423a", R: "#b02a25" }
+  },
+  cabral: {
+    head: { rx: 8.3, ry: 6.4 }, body: { rx: 9.8, ry: 7.6 },
+    ear: { out: [8, 8.5], tip: [9.5, 3.5], in: [13.5, 5.5] }, earSide: 3.8,
+    tailW: 1.8, tailSit: [-4, -58, -100], legW: 1.7,
+    pattern: "orangeWhite", eyeY: 10, sleepy: false, acc: "bandaid",
+    motion: { speed: 1.05, stride: 1.05, bob: 1, lift: 1 },     // All-Rounder: entre o Tank e a Speedster
+    pal: { o: "#2a140a", b: "#e8883a", s: "#c86a24", d: "#a9521a", D: "#8a4012", l: "#fff6ea", L: "#e3d2bd", m: "#2a140a",
+           i: "#f0a0a0", e: "#f5b324", p: "#2a1400", w: "#ffffff", n: "#e07a86", t: "#f1d3a4", T: "#c9a070" }
+  },
+  coraline: {
+    head: { rx: 7.5, ry: 6 }, body: { rx: 8.5, ry: 7 },
+    ear: { out: [8.5, 8], tip: [9, 2.5], in: [13.5, 5.5] }, earSide: 4.5,
+    tailW: 1.6, tailSit: [-10, -60, -100], legW: 1.4,
+    pattern: "tuxedo", eyeY: 10, sleepy: false, acc: "collar",
+    motion: { speed: 1, stride: 0.95, bob: 1, lift: 0.85 },      // Support: ritmo neutro, pisada leve
+    pal: { o: "#07060c", b: "#34334a", s: "#25243a", d: "#34334a", D: "#25243a", l: "#f7f5ff", L: "#d4cfe6", m: "#07060c",
+           i: "#e48aa8", e: "#b6e04a", p: "#0c1400", w: "#ffffff", n: "#f08aa8", c: "#e85a9a", g: "#ffd23f" }
   }
 };
 
@@ -463,6 +482,8 @@ const ANIMS = {
 };
 
 /* ----- Padrões de pelagem ----- */
+// peitinho branco ("babador"): mais estreito que a faixa do pescoço usada pela juba da Nezuko
+const bibOf = P => P.view === "front" ? [P.headC[0], P.headC[1] + 8, 3.4, 3] : P.chest;
 const PATTERNS = {
   tabby(x, y, k, c, P) {
     if (c !== "b") return c;
@@ -500,6 +521,24 @@ const PATTERNS = {
     if (k === "ear" || k === "tail" || k === "paw" || k === "leg") return "d";
     if (k === "head" && inR(P.mask, x, y)) return "d"; // máscara chocolate
     return c;
+  },
+  orangeWhite(x, y, k, c, P) {
+    if (c !== "b") return c;
+    if (k === "paw") return "l";
+    if ((k === "body" || k === "head") && P.view !== "back" && inR(bibOf(P), x, y)) return "l";
+    return PATTERNS.tabby(x, y, k, c, P);
+  },
+  tuxedo(x, y, k, c, P) {
+    if (c === "i") return c;
+    if (k === "paw") return "l";
+    if (P.view === "back") return c === "l" ? "b" : c;
+    if ((k === "body" || k === "head") && inR(bibOf(P), x, y)) return "l";
+    if (k === "head") {
+      const [hx, hy] = P.headC;
+      if (P.mask && inR(P.mask, x, y) && y >= hy + 1) return "l";                       // focinho branco
+      if (P.view === "front" && (x === 15 || x === 16) && y >= hy - 3 && y <= hy + 1) return "l"; // risca entre os olhos
+    }
+    return c;
   }
 };
 
@@ -525,6 +564,14 @@ const ACCESSORIES = {
     band(part, a[0], a[1], 0.75, (x, y) => inBand.add(x + "," + y));
     inBand.forEach(k => { const [x, y] = k.split(",").map(Number); g[y][x] = inBand.has(x + "," + (y + 1)) ? "r" : "R"; });
     P.scarfEnd.forEach(([x, y], i) => { if (g[y]) g[y][x] = i % 2 ? "R" : "r"; });
+  },
+  bandaid(g, part, P) {
+    if (P.view === "back") return;
+    const [cx, cy] = P.bow, ox = P.view === "side" ? cx - 2 : cx - 3, oy = cy + 1;
+    [["t", "T", "T", "t"], ["t", "T", "T", "t"]].forEach((r, dy) => r.forEach((c, dx) => {
+      const x = ox + dx, y = oy + dy;
+      if (part[y]?.[x] === "head") g[y][x] = c;
+    }));
   }
 };
 
@@ -786,76 +833,11 @@ function drawMobSprite(canvas, grid, pal, ox = 0) {
 }
 
 
-/* ---------- Spec 027: Cabral (laranja de barriga branca) e Coraline (frajola) ---------- */
-const NEW_CLASSES = {
-  allrounder: { name: "All-Rounder", color: "#e86f2c", mechanic: "Fúria" },
-  support:    { name: "Support",     color: "#34c78a", mechanic: "Ronronar" }
-};
-const NEW_CATS = [
-  { id: "cabral", number: 4, name: "Cabral", class: "allrounder", breed: "Gato laranja de barriga branca (SRD)",
-    palette: "Pelo laranja com listras mais escuras; focinho, peito, barriga e patinhas brancas; olhos âmbar.",
-    accessory: "Curativo na testa: lembrança das brigas do gato laranja caótico.", pace: 1.05 },
-  { id: "coraline", number: 5, name: "Coraline", class: "support", breed: "Gata frajola (preta e branca)",
-    palette: "Preta de \"smoking\": focinho com risca branca entre os olhos, peito, barriga e patinhas brancas; olhos verde-limão.",
-    accessory: "Coleira rosa com sininho dourado, presente de uma vizinha: avisa o time de onde ela está.", pace: 1.0 }
-];
-
-Object.assign(CHARS, {
-  cabral: {
-    head: { rx: 8.3, ry: 6.4 }, body: { rx: 9.8, ry: 7.6 },
-    ear: { out: [8, 8.5], tip: [9.5, 3.5], in: [13.5, 5.5] }, earSide: 3.8,
-    tailW: 1.8, tailSit: [-4, -58, -100], legW: 1.7,
-    pattern: "orangeWhite", eyeY: 10, sleepy: false, acc: "bandaid",
-    motion: { speed: 1.05, stride: 1.05, bob: 1, lift: 1 },     // All-Rounder: entre o Tank e a Speedster
-    pal: { o: "#2a140a", b: "#e8883a", s: "#c86a24", d: "#a9521a", D: "#8a4012", l: "#fff6ea", L: "#e3d2bd", m: "#2a140a",
-           i: "#f0a0a0", e: "#f5b324", p: "#2a1400", w: "#ffffff", n: "#e07a86", t: "#f1d3a4", T: "#c9a070" }
-  },
-  coraline: {
-    head: { rx: 7.5, ry: 6 }, body: { rx: 8.5, ry: 7 },
-    ear: { out: [8.5, 8], tip: [9, 2.5], in: [13.5, 5.5] }, earSide: 4.5,
-    tailW: 1.6, tailSit: [-10, -60, -100], legW: 1.4,
-    pattern: "tuxedo", eyeY: 10, sleepy: false, acc: "collar",
-    motion: { speed: 1, stride: 0.95, bob: 1, lift: 0.85 },      // Support: ritmo neutro, pisada leve
-    pal: { o: "#07060c", b: "#34334a", s: "#25243a", d: "#34334a", D: "#25243a", l: "#f7f5ff", L: "#d4cfe6", m: "#07060c",
-           i: "#e48aa8", e: "#b6e04a", p: "#0c1400", w: "#ffffff", n: "#f08aa8", c: "#e85a9a", g: "#ffd23f" }
-  }
-});
-
-// peitinho branco ("babador"): mais estreito que a faixa do pescoço usada pela juba da Nezuko
-const bibOf = P => P.view === "front" ? [P.headC[0], P.headC[1] + 8, 3.4, 3] : P.chest;
-Object.assign(PATTERNS, {
-  orangeWhite(x, y, k, c, P) {
-    if (c !== "b") return c;
-    if (k === "paw") return "l";
-    if ((k === "body" || k === "head") && P.view !== "back" && inR(bibOf(P), x, y)) return "l";
-    return PATTERNS.tabby(x, y, k, c, P);
-  },
-  tuxedo(x, y, k, c, P) {
-    if (c === "i") return c;
-    if (k === "paw") return "l";
-    if (P.view === "back") return c === "l" ? "b" : c;
-    if ((k === "body" || k === "head") && inR(bibOf(P), x, y)) return "l";
-    if (k === "head") {
-      const [hx, hy] = P.headC;
-      if (P.mask && inR(P.mask, x, y) && y >= hy + 1) return "l";                       // focinho branco
-      if (P.view === "front" && (x === 15 || x === 16) && y >= hy - 3 && y <= hy + 1) return "l"; // risca entre os olhos
-    }
-    return c;
-  }
-});
-ACCESSORIES.bandaid = (g, part, P) => {
-  if (P.view === "back") return;
-  const [cx, cy] = P.bow, ox = P.view === "side" ? cx - 2 : cx - 3, oy = cy + 1;
-  [["t", "T", "T", "t"], ["t", "T", "T", "t"]].forEach((r, dy) => r.forEach((c, dx) => {
-    const x = ox + dx, y = oy + dy;
-    if (part[y]?.[x] === "head") g[y][x] = c;
-  }));
-};
-
-for (const id of ["cabral", "coraline"])
-  FRAMES[id] = Object.fromEntries(Object.entries(ANIMS).map(([a, A]) => [a, [...Array(A.frames)].map((_, f) => buildSprite(CHARS[id], A.pose(CHARS[id], f)))]));
-
-/* ---------- Filhote frajola 16x16 ---------- */
+/* ---------- Spec 027: filhote frajola e itens no chão (16x16) ----------
+ * Roda junto com o gerador de gatos da spec 001 (usa ell, tri, cap, hit, tailPts, shrink, SHADE e CHARS).
+ * Saída: KIT[anim] (filhote; grades com chaves de KPAL) e ITEMS[id] (grades já com a cor final).
+ * Usado pelo preview da spec 027 e pelo scripts/export-sprites.mjs.
+ */
 const KN = 16;
 const KPAL = { ...CHARS.coraline.pal, x: "#fffbe0" };
 function kittenSprite(f, mode) {
@@ -919,6 +901,49 @@ const KIT = {
 };
 KIT.walk_left = KIT.walk_right.map(flip);
 KIT.attack_left = KIT.attack_right.map(flip);
+
+/* ---------- Itens no chão (caças e petisco), 16x16 ---------- */
+const ITEM_ART = {
+  lagartixa: { name: "Lagartixa", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#1a2410", G: "#7fae4a", L: "#b8d97a", E: "#0d0d0d" },
+    rows: ["", "", "", "", "", "....oo....oo....", "...oGGo..oGGo...", "....oGoooooGooo.", ".oooGGGGGGGGGGEo",
+           "oGGGGLLLLLLGGGGo", ".oooGGGGGGGGGGGo", "....oGoooooGooo.", "...oGGo..oGGo...", "....oo....oo...."] },
+  mariposa: { name: "Mariposa", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#2b2016", W: "#d8c7a0", w: "#7a6248", b: "#8a7458", a: "#5a4630" },
+    rows: ["", "", "", "......a..a......", ".......aa.......", ".oooo..bb..oooo.", "oWWWWo.bb.oWWWWo", "oWwWWWobboWWWwWo",
+           "oWWWWWobboWWWWWo", ".oWWWWobboWWWWo.", "..oWWoobbooWWo..", "..oWWo.bb.oWWo..", "...oo..oo..oo..."] },
+  ratinho: { name: "Ratinho de brinquedo", kind: "Caça", heal: "12% do HP máximo", life: 8,
+    pal: { o: "#1c1b26", M: "#9a98b0", P: "#f0a0b4", E: "#0d0d0d", n: "#f08aa8", t: "#e07a86" },
+    rows: ["", "", "", "", "", "..........oo....", ".........oPPo...", "......oooooPoo..", "....ooMMMMMMMMo.",
+           "...oMMMMMMMMMEMo", "..oMMMMMMMMMMMMn", "t.oMMMMMMMMMMMo.", ".tooooooooooooo."] },
+  petisco: { name: "Petisco", kind: "Patada Protetora", heal: "25 HP", life: 6,
+    pal: { o: "#3a1e08", F: "#e8a65a", h: "#ffd59a", e: "#2a1400" },
+    rows: ["", "", "", "", "", "....oooooo...oo.", "...oFhhhhFo.oFo.", "..oFFeFFFFFooFFo", "..oFFFFFFFFFFFo.",
+           "...oFFFFFFo.oFo.", "....oooooo...oo."] }
+};
+const RAW = new Proxy({}, { get: (_, k) => k });              // grades já com a cor final
+const ITEMS = Object.fromEntries(Object.entries(ITEM_ART).map(([id, A]) => [id,
+  [...Array(16)].map((_, y) => [...Array(16)].map((_, x) => { const c = (A.rows[y] || "")[x]; return c && c !== "." ? A.pal[c] : null; }))]));
+const CACAS = ["lagartixa", "mariposa", "ratinho"];
+
+
+
+/* ---------- Spec 027: Cabral (laranja de barriga branca) e Coraline (frajola) ---------- */
+const NEW_CLASSES = {
+  allrounder: { name: "All-Rounder", color: "#e86f2c", mechanic: "Fúria" },
+  support:    { name: "Support",     color: "#34c78a", mechanic: "Ronronar" }
+};
+const NEW_CATS = [
+  { id: "cabral", number: 4, name: "Cabral", class: "allrounder", breed: "Gato laranja de barriga branca (SRD)",
+    palette: "Pelo laranja com listras mais escuras; focinho, peito, barriga e patinhas brancas; olhos âmbar.",
+    accessory: "Curativo na testa: lembrança das brigas do gato laranja caótico.", pace: 1.05 },
+  { id: "coraline", number: 5, name: "Coraline", class: "support", breed: "Gata frajola (preta e branca)",
+    palette: "Preta de \"smoking\": focinho com risca branca entre os olhos, peito, barriga e patinhas brancas; olhos verde-limão.",
+    accessory: "Coleira rosa com sininho dourado, presente de uma vizinha: avisa o time de onde ela está.", pace: 1.0 }
+];
+
+// Pelagens, acessórios e movimento do Cabral e da Coraline vivem no gerador da spec 001;
+// o filhote (KIT, KPAL) e os itens vêm de scripts/sprites/extras.js.
 const KANIMS = { walk_right: { label: "Andando", fps: 8 }, attack_right: { label: "Patada", fps: 5 },
                  walk_left: { label: "Andando ←", fps: 8 }, attack_left: { label: "Patada ←", fps: 5 } };
 
@@ -1092,29 +1117,7 @@ function renderKittens() {
   });
 }
 
-/* ---------- Itens no chão (caças e petisco), 16x16 ---------- */
-const ITEM_ART = {
-  lagartixa: { name: "Lagartixa", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#1a2410", G: "#7fae4a", L: "#b8d97a", E: "#0d0d0d" },
-    rows: ["", "", "", "", "", "....oo....oo....", "...oGGo..oGGo...", "....oGoooooGooo.", ".oooGGGGGGGGGGEo",
-           "oGGGGLLLLLLGGGGo", ".oooGGGGGGGGGGGo", "....oGoooooGooo.", "...oGGo..oGGo...", "....oo....oo...."] },
-  mariposa: { name: "Mariposa", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#2b2016", W: "#d8c7a0", w: "#7a6248", b: "#8a7458", a: "#5a4630" },
-    rows: ["", "", "", "......a..a......", ".......aa.......", ".oooo..bb..oooo.", "oWWWWo.bb.oWWWWo", "oWwWWWobboWWWwWo",
-           "oWWWWWobboWWWWWo", ".oWWWWobboWWWWo.", "..oWWoobbooWWo..", "..oWWo.bb.oWWo..", "...oo..oo..oo..."] },
-  ratinho: { name: "Ratinho de brinquedo", kind: "Caça", heal: "12% do HP máximo", life: 8,
-    pal: { o: "#1c1b26", M: "#9a98b0", P: "#f0a0b4", E: "#0d0d0d", n: "#f08aa8", t: "#e07a86" },
-    rows: ["", "", "", "", "", "..........oo....", ".........oPPo...", "......oooooPoo..", "....ooMMMMMMMMo.",
-           "...oMMMMMMMMMEMo", "..oMMMMMMMMMMMMn", "t.oMMMMMMMMMMMo.", ".tooooooooooooo."] },
-  petisco: { name: "Petisco", kind: "Patada Protetora", heal: "25 HP", life: 6,
-    pal: { o: "#3a1e08", F: "#e8a65a", h: "#ffd59a", e: "#2a1400" },
-    rows: ["", "", "", "", "", "....oooooo...oo.", "...oFhhhhFo.oFo.", "..oFFeFFFFFooFFo", "..oFFFFFFFFFFFo.",
-           "...oFFFFFFo.oFo.", "....oooooo...oo."] }
-};
-const RAW = new Proxy({}, { get: (_, k) => k });              // grades já com a cor final
-const ITEMS = Object.fromEntries(Object.entries(ITEM_ART).map(([id, A]) => [id,
-  [...Array(16)].map((_, y) => [...Array(16)].map((_, x) => { const c = (A.rows[y] || "")[x]; return c && c !== "." ? A.pal[c] : null; }))]));
-const CACAS = ["lagartixa", "mariposa", "ratinho"];
+/* ---------- Itens no chão: ITEM_ART, ITEMS, CACAS e RAW vêm de scripts/sprites/extras.js ---------- */
 
 function drawGrid(ctx, g, pal, x0, y0, alpha = 1) {
   ctx.globalAlpha = alpha;
