@@ -99,7 +99,9 @@ A legenda "Patente Multi = …" fica numa coluna de **80 px**, uma palavra por l
 | 2 | **Tabela vira lista de cartões no celular** (`max-width: 480px` ou `max-height: 500px`). Cada `tr` vira um bloco: linha 1 com colocação, nome e ícones de prêmio; linha 2 com uma grade de 5 valores rotulados (Guizo, Caprichos, Prêmios, Destaque, Patente). O rótulo vem de `data-label` em cada `td` (`td::before { content: attr(data-label) }`), e o `thead` fica oculto só no celular. No desktop a tabela continua igual. | `src/screens/result.ts` (`data-label` nos `td`), `src/styles/screens.css` |
 | 3 | **`.result__who` sem `display: flex` no próprio `td`.** Um `td` com `flex` deixa de ser célula de tabela e desalinha as colunas. O flex passa para um `span` interno. | `src/screens/result.ts`, `src/styles/screens.css` |
 | 4 | Guizo no formato `32s (+96)`, com `white-space: nowrap`, para não quebrar a linha. | `src/screens/result.ts` |
-| 5 | Celular deitado: coluna dos degraus de 300 px → **220 px**, e a legenda ocupa a largura toda abaixo da tabela. | `src/styles/screens.css` |
+| 5 | Celular deitado: coluna dos degraus de 300 px → **260 px**. A legenda fica abaixo dos cartões, na largura do detalhamento. | `src/styles/screens.css` |
+| 6 | **Degraus que encolhem** (achado na execução): o pódio usava `repeat(3, 1fr)`, e nomes longos ("Gato_Um_Comprido") impediam as colunas de encolher. Isso fazia o pódio invadir a tabela no celular deitado e vazar 32 px na lateral do celular em pé. Agora usa `repeat(3, minmax(0, 1fr))`, e o nome vira reticências (nome completo no `title`). | `src/styles/screens.css`, `src/screens/result.ts` |
+| 7 | **Celular em pé (até 480 px):** os cartões usam 3 valores por linha (Guizo, Caprichos, Prêmios / Destaque, Patente). Com 5 por linha, os rótulos se sobrepunham. | `src/styles/screens.css` |
 
 ### Testes
 
@@ -110,3 +112,10 @@ A legenda "Patente Multi = …" fica numa coluna de **80 px**, uma palavra por l
 ## Observação
 
 - `npm run dev` usa `strictPort` na 4200. Neste diagnóstico a 4200 estava ocupada por outro projeto, e o Vite foi aberto na 4210 só para o teste.
+
+## Resultado da execução
+
+- Testes novos falharam antes da correção (placar com 0 s em vez de 10 s; `heldSec` com 8,97 / 11,98 / 14,39 s) e passaram depois.
+- `npm test`: **733 testes passando**. `npm run build`: ok.
+- Conferido no Chrome com dados simulados, em iframes do tamanho exato (a janela do Chrome não redimensionava): **844 × 390** e **390 × 700** sem rolagem lateral (`scrollWidth` = `clientWidth`), e **1280 × 700** com a tabela de sempre.
+- **Não testado:** partida multiplayer real com 2 contas (Guizo ao vivo no HUD).
