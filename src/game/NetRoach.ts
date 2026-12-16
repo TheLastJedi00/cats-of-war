@@ -6,7 +6,7 @@ import type { RoachSnap, SimStatus } from "../match/sim";
 import type { HouseMap } from "./HouseMap";
 import { activeIcons, RoachSprite, type RoachView } from "./Roach";
 import { puff } from "./scene";
-import { Bleed, type Target, type TargetStatus } from "./targets";
+import { Bleed, isAiStatus, type Target, type TargetStatus } from "./targets";
 
 /** O que a barata da rede manda ao anfitrião quando apanha. */
 export interface RoachSink {
@@ -142,10 +142,14 @@ export class NetRoach implements Target {
     this.view.y += (dy / k) * px;
   }
 
+  has(s: TargetStatus, now: number): boolean {
+    return (this.until.get(s) ?? 0) > now;
+  }
+
   flag(s: TargetStatus, secs: number, now: number): void {
     if (!this.alive) return;
     this.until.set(s, Math.max(this.until.get(s) ?? 0, now + secs));
-    if (s === "stun" || s === "blind" || s === "taunt") this.sink.status(this.id, s, secs);
+    if (isAiStatus(s)) this.sink.status(this.id, s, secs);
   }
 
   startBleed(now: number): void {

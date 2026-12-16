@@ -9,18 +9,12 @@ import { InviteFriendsButton } from "../ui/InviteFriends";
 import { h } from "../ui/dom";
 import { SpriteAnimator } from "../ui/SpriteAnimator";
 
-/** Painel da sala: código para chamar amigos e as 3 vagas (uma por gato). */
+/** Painel da sala: código para chamar amigos e as 3 vagas (gatos escolhidos + vagas livres). */
 export function RoomPanel(joined: Pick<JoinedRoom, "code" | "roomId">, myUid: string) {
   const copy = CopyButton({ text: () => joined.code, fallback: "Selecione o código", ariaLabel: "Copiar código da sala" });
   copy.classList.add("room__copy");
 
-  const rows = new Map<CatId, HTMLElement>();
   const list = h("ul", { class: "room__slots", "aria-label": "Vagas da sala" });
-  for (const cat of CATS) {
-    const row = h("li", { class: `room__slot room__slot--${getCharacter(cat).class}` });
-    rows.set(cat, row);
-    list.append(row);
-  }
 
   const el = h(
     "section",
@@ -44,25 +38,31 @@ export function RoomPanel(joined: Pick<JoinedRoom, "code" | "roomId">, myUid: st
   function update(room: RoomSummary | null, players: RoomPlayer[], members: RoomMember[] = []): void {
     seats = room?.seats.length ?? 0;
     invite.refresh();
+    const pickers = members.filter((m) => m.character === null);
     picking.replaceChildren(
-      ...members
-        .filter((m) => m.character === null)
-        .map((m) => h("li", { class: "room__picker" }, h("span", {}, m.username), h("span", { class: "room__state" }, "Escolhendo…"))),
+      ...pickers.map((m) => h("li", { class: "room__picker" }, h("span", {}, m.username), h("span", { class: "room__state" }, "Escolhendo…"))),
     );
+    const occupied: HTMLElement[] = [];
     for (const cat of CATS) {
-      const row = rows.get(cat)!;
-      const c = getCharacter(cat);
       const uid = room?.slots[cat];
       const p = uid ? players.find((x) => x.uid === uid) : undefined;
-      row.classList.toggle("is-free", !p);
-      row.classList.toggle("is-me", p?.uid === myUid);
-      row.classList.toggle("is-ready", !!p?.ready);
-      row.replaceChildren(
-        h("span", { class: "room__cat" }, c.name, " ", Badge(c.class)),
-        h("span", { class: "room__who" }, p ? (p.uid === myUid ? `${p.username} (você)` : p.username) : "Vaga livre"),
-        h("span", { class: "room__state" }, p ? (p.ready ? "Pronto" : "Esperando") : ""),
+      if (!p) continue;
+      const c = getCharacter(cat);
+      occupied.push(
+        h(
+          "li",
+          { class: `room__slot room__slot--${c.class}${p.uid === myUid ? " is-me" : ""}${p.ready ? " is-ready" : ""}` },
+          h("span", { class: "room__cat" }, c.name, " ", Badge(c.class)),
+          h("span", { class: "room__who" }, p.uid === myUid ? `${p.username} (você)` : p.username),
+          h("span", { class: "room__state" }, p.ready ? "Pronto" : "Esperando"),
+        ),
       );
     }
+    const freeCount = Math.max(0, 3 - Math.max(seats, occupied.length + pickers.length));
+    const free = Array.from({ length: freeCount }, () =>
+      h("li", { class: "room__slot is-free" }, h("span", { class: "room__cat" }, "Vaga livre")),
+    );
+    list.replaceChildren(...occupied, ...free);
   }
 
   return { el, update, destroy: invite.destroy };
@@ -75,7 +75,7 @@ export interface CatPickerOptions {
   onPick: (id: CatId) => Promise<string | null>;
 }
 
-/** Overlay para trocar de gato: os 3 cards, com os ocupados desabilitados. Devolve o elemento do conteúdo. */
+/** Overlay para trocar de gato: todos os cards, com os ocupados desabilitados. Devolve o elemento do conteúdo. */
 export function CatPicker(o: CatPickerOptions, close: () => void): { content: Node[]; destroy: () => void } {
   const animators: ReturnType<typeof SpriteAnimator>[] = [];
   const msg = h("div", { class: "form__msg", "aria-live": "polite" });

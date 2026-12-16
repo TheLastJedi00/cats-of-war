@@ -23,6 +23,8 @@
   --class-tank: #4a90e2;
   --class-stealth: #9b6bdf;
   --class-speedster: #f5a623;
+  --class-allrounder: #e86f2c;
+  --class-support: #34c78a;
 
   /* Tipografia */
   --font-display: "Press Start 2P", ui-monospace, monospace;

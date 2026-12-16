@@ -28,7 +28,7 @@ export function drawPost(ctx: CanvasRenderingContext2D, ribbon: string): void {
   r(9, 10, 2, 6, ribbon);
 }
 
-/** Ícones de estado 7x7, lado a lado: atordoado, provocado, cego, revelado, sangrando. */
+/** Ícones de estado 7x7, lado a lado: atordoado, provocado, cego, revelado, sangrando, lento. */
 export function drawStatusIcons(ctx: CanvasRenderingContext2D): void {
   const p = (f: number, x: number, y: number, c: string) => {
     ctx.fillStyle = c;
@@ -47,6 +47,9 @@ export function drawStatusIcons(ctx: CanvasRenderingContext2D): void {
   // sangrando: gota
   for (const [x, y] of [[3, 0], [3, 1], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [2, 5], [3, 5], [4, 5]])
     p(4, x, y, "#f26368");
+  // lento (spec 027): caracol verde
+  for (const [x, y] of [[2, 1], [3, 1], [4, 1], [1, 2], [5, 2], [1, 3], [3, 3], [5, 3], [1, 4], [4, 4], [5, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5]])
+    p(5, x, y, "#9be36b");
 }
 
 /** Arranhador do campo de treino, com o HP e a Pelagem de um gato. Não ataca. */

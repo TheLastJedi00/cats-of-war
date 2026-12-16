@@ -57,7 +57,7 @@ describe("RtdbMatchService", () => {
 
     await expectMatchError(joinWith(bob.match, "AB", "nezuko"), "invalid_code");
     await expectMatchError(joinWith(bob.match, "ZZZZ", "nezuko"), "room_not_found");
-    await expectMatchError(joinWith(bob.match, room.code, "chico"), "character_taken", ["nezuko", "neskau"]);
+    await expectMatchError(joinWith(bob.match, room.code, "chico"), "character_taken", ["nezuko", "neskau", "cabral", "coraline"]);
 
     await joinWith(bob.match, room.code, "nezuko");
     await joinWith(carol.match, room.code, "neskau");
@@ -102,7 +102,7 @@ describe("RtdbMatchService", () => {
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const lost = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
     expect((lost.reason as MatchError).code).toBe("character_taken");
-    expect([...(lost.reason as MatchError).freeCats].sort()).toEqual(["chico", "neskau"]);
+    expect([...(lost.reason as MatchError).freeCats].sort()).toEqual(["cabral", "chico", "coraline", "neskau"]);
   });
 
   it("sair sem gato libera a vaga", async () => {
@@ -132,7 +132,7 @@ describe("RtdbMatchService", () => {
     expect(await readAsAdmin(`rooms/${room.roomId}/slots`)).toEqual({ neskau: alice.uid, nezuko: bob.uid });
     expect(await readAsAdmin(`roomPlayers/${room.roomId}/${alice.uid}/ready`)).toBe(false);
 
-    await expectMatchError(alice.match.pickCharacter(moved, bobRoom.character!), "character_taken", ["chico"]);
+    await expectMatchError(alice.match.pickCharacter(moved, bobRoom.character!), "character_taken", ["chico", "cabral", "coraline"]);
   });
 
   it("contagem: começa com 3/3 prontos, cancela ao desmarcar, termina em started", async () => {

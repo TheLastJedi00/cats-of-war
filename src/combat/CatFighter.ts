@@ -12,6 +12,24 @@ export const MURALHA_S = 10;
 export const TRES_S = 10;
 /** Speedster: +1 de Energia a cada tantos px. */
 const PX_PER_ENERGY = 40;
+/** Cabeça Dura (Cabral, spec 027): acúmulos de Fúria, quanto duram sem bater e o bônus de cada um. */
+export const FURY_MAX = 5;
+export const FURY_S = 4;
+export const FURY_DMG = 0.04;
+/** Com a Fúria no máximo, a patada cura essa fração do dano causado. */
+export const FURY_LIFESTEAL = 0.15;
+export const SURTO_S = 10;
+export const NINHADA_S = 10;
+/** Ronronar (Coraline): cura por segundo dentro da aura e o raio dela. */
+export const RONRONAR_HPS = 3;
+export const RONRONAR_R = 96;
+/** Energia por golpe que acerta (conta por golpe, não por barata). */
+const STRIKE_ENERGY: Partial<Record<ClassId, { patada: number; habilidade: number }>> = {
+  allrounder: { patada: 2, habilidade: 5 },
+  support: { patada: 0, habilidade: 2 },
+};
+/** Support: Energia quando um gato come uma caça ou um petisco dela. */
+const FED_ENERGY = 4;
 
 export type UseIntent =
   | { kind: "queued" }
@@ -72,6 +90,11 @@ export class CatFighter {
   private hold: { move: Move; t0: number } | null = null;
   private jump: Jump | null = null;
   private jumpReadyAt = 0;
+  private furyStacks = 0;
+  private furyUntil = 0;
+  private surtoUntil = 0;
+  private ninhadaUntil = 0;
+  private purrAcc = 0;
 
   constructor(character: Character) {
     this.id = character.id as FighterId;
@@ -94,6 +117,8 @@ export class CatFighter {
     this.embalo = 0;
     this.hold = null;
     this.busy = false;
+    this.furyStacks = 0;
+    this.furyUntil = 0;
   }
 
   get energy(): number {
@@ -142,13 +167,75 @@ export class CatFighter {
     this.invisUntil = Math.max(this.invisUntil, until);
   }
 
+  /** Surto Laranja ativo. */
+  surging(now: number): boolean {
+    return now < this.surtoUntil;
+  }
+
+  /** Ninhada em Ação ativa (os filhotes estão em campo). */
+  nesting(now: number): boolean {
+    return now < this.ninhadaUntil;
+  }
+
+  /** Acúmulos de Fúria agora: travada no máximo durante o Surto; zera depois de 4 s sem bater. */
+  fury(now: number): number {
+    if (this.surging(now)) return FURY_MAX;
+    return now < this.furyUntil ? this.furyStacks : 0;
+  }
+
+  /**
+   * Um golpe acertou (uma vez por golpe, não por barata). Cabral ganha Fúria;
+   * All-Rounder e Support ganham Energia (o Cabral não ganha durante o Surto).
+   */
+  landed(kind: "patada" | "habilidade", now: number): void {
+    if (this.cls === "allrounder") {
+      this.furyStacks = Math.min(FURY_MAX, this.fury(now) + 1);
+      this.furyUntil = now + FURY_S;
+    }
+    const e = STRIKE_ENERGY[this.cls]?.[kind] ?? 0;
+    if (e > 0 && !this.surging(now)) this.cd.energy.add(e);
+  }
+
+  /** Pouso do salto do Cabral: renova os 4 s da Fúria, sem somar acúmulo. */
+  landedJump(now: number): void {
+    if (this.cls === "allrounder" && this.fury(now) > 0) this.furyUntil = now + FURY_S;
+  }
+
+  /** Fúria no máximo: a patada cura 15% do dano causado. Devolve quanto curou. */
+  lifesteal(damage: number, now: number): number {
+    if (this.fury(now) < FURY_MAX) return 0;
+    return this.heal(Math.round(damage * FURY_LIFESTEAL));
+  }
+
+  /** Support: um gato comeu uma caça ou um petisco dela. */
+  fedAlly(): void {
+    if (this.cls === "support") this.cd.energy.add(FED_ENERGY);
+  }
+
+  /** Recupera HP até o máximo (não levanta quem desmaiou). Devolve quanto curou. */
+  heal(amount: number): number {
+    if (this.fainted || amount <= 0) return 0;
+    const before = this.hp;
+    this.hp = Math.min(this.stats.hp, this.hp + amount);
+    return this.hp - before;
+  }
+
+  /** Dentro do Ronronar neste quadro: 3 HP/s, em HP inteiro. */
+  purr(dt: number): number {
+    this.purrAcc += RONRONAR_HPS * dt;
+    const whole = Math.floor(this.purrAcc + 1e-9);
+    if (whole <= 0) return 0;
+    this.purrAcc -= whole;
+    return this.heal(whole);
+  }
+
   speed(now: number): number {
     return this.stats.speed * embaloSpeedMul(this.embalo) * (this.invisible(now) ? 1.2 : 1) * (this.hold ? 0.5 : 1);
   }
 
   /** Passivas e fontes de Energia. `moved` = px andados neste quadro. */
   tick(now: number, dt: number, moved: number): void {
-    this.cd.energy.add(dt);
+    if (!this.surging(now)) this.cd.energy.add(dt);
     if (this.id === "nezuko") {
       if (!this.camo && now - this.lastCombat >= CAMO_AFTER_S - 1e-9) this.camo = true;
       else if (this.fromCamo(now)) this.cd.energy.add(dt * 2);
@@ -227,6 +314,12 @@ export class CatFighter {
         this.tresUntil = now + TRES_S;
         this.embalo = EMBALO_MAX;
         break;
+      case "surto-laranja":
+        this.surtoUntil = now + SURTO_S;
+        break;
+      case "ninhada-em-acao":
+        this.ninhadaUntil = now + NINHADA_S;
+        break;
     }
     this.cd.spend(move.id, now, rate);
     return { boosted: false };
@@ -237,8 +330,9 @@ export class CatFighter {
     const fromCamo = this.fromCamo(now);
     let crit = o.flat ? false : (o.crit ?? rng() < this.stats.critChance);
     if (o.critFromCamo && fromCamo) crit = true;
+    const fury = 1 + this.fury(now) * FURY_DMG;
     const damage = damageDealt({
-      base,
+      base: base * fury,
       damageMul: this.stats.damageMul,
       reduction: target.reduction,
       critMul: critMultiplier(crit, fromCamo, this.id === "nezuko"),

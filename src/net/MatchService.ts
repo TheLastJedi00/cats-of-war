@@ -1,6 +1,7 @@
 /** Contrato do matchmaking. As telas só conhecem esta interface; o adaptador atual é o RtdbMatchService. */
 
-export const CATS = ["chico", "nezuko", "neskau"] as const;
+/** Gatos jogáveis, na ordem da Dex (spec 027: Cabral e Coraline). */
+export const CATS = ["chico", "nezuko", "neskau", "cabral", "coraline"] as const;
 export type CatId = (typeof CATS)[number];
 export type RoomStatus = "open" | "starting" | "started";
 export type RoomVisibility = "public" | "private";

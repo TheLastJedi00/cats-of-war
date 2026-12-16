@@ -60,9 +60,21 @@
       "color": "#f5a623",
       "mechanic": "Embalo",
       "mechanicDescription": "Acumula bônus de velocidade e dano enquanto se move. Perde acúmulos ao receber dano."
+    },
+    "allrounder": {
+      "name": "All-Rounder",
+      "color": "#e86f2c",
+      "mechanic": "Fúria",
+      "mechanicDescription": "Acertar ataques acumula Fúria (+dano). No máximo de acúmulos, as patadas recuperam parte do dano causado como HP."
+    },
+    "support": {
+      "name": "Support",
+      "color": "#34c78a",
+      "mechanic": "Cuidado",
+      "mechanicDescription": "Traz caças da rua para o time comer e recuperar vida, ronrona para quem fica por perto e chama a ninhada para lutar junto."
     }
   },
-  "matchups": "Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank)",
+  "matchups": "Chico (Tank) vence Neskau (Speedster) · Neskau (Speedster) vence Nezuko (Stealth) · Nezuko (Stealth) vence Chico (Tank) · Cabral (All-Rounder) vence Coraline (Support)",
   "characters": [
     {
       "id": "chico",
@@ -243,6 +255,126 @@
       "strongAgainst": "Nezuko: o Arranque revela camuflados e o Instinto alto encurta a vantagem da Camuflagem.",
       "weakAgainst": "Chico: as provocações e a Barrigada interrompem o Embalo.",
       "palette": "Creme com pontas chocolate (rosto, orelhas, patas e cauda), olhos azuis, cachecol vermelho"
+    },
+    {
+      "id": "cabral",
+      "number": 4,
+      "name": "Cabral",
+      "breed": "Gato laranja de barriga branca (SRD)",
+      "class": "allrounder",
+      "height": "29 cm",
+      "weight": "5,4 kg",
+      "favoriteFood": "Frango roubado da mesa dos donos",
+      "personality": [
+        "Fujão",
+        "Briguento",
+        "Caótico"
+      ],
+      "bio": "Cabral é um laranja de barriga branca que mora num apartamento do terceiro andar, mas passa mais tempo do lado de fora do que dentro. Toda janela entreaberta é uma rota de fuga, e toda volta para casa vira guerra com os próprios donos: morde o tornozelo de quem passa, derruba o copo da mesa olhando nos olhos e ataca qualquer pé que se mexa debaixo do cobertor. Na rua, desfila pelo muro de peito estufado, rosna para os cachorros e cobra \"pedágio\" dos gatos da vizinhança. O curativo na testa é lembrança da última briga, que, segundo ele, nem foi tão feia assim. Ele não procura briga: só não recusa nenhuma.",
+      "stats": {
+        "vigor": 65,
+        "garra": 85,
+        "pelagem": 60,
+        "agilidade": 65,
+        "furtividade": 30,
+        "instinto": 55
+      },
+      "derived": {
+        "hp": 690,
+        "reducao": "38%",
+        "velocidade": "158 px/s",
+        "deteccao": "124 px",
+        "critico": "16,5%"
+      },
+      "abilities": [
+        {
+          "type": "Passiva",
+          "name": "Cabeça Dura",
+          "cooldown": null,
+          "description": "Cada golpe acertado dá 1 acúmulo de Fúria (máx. 5, dura 4 s sem bater): +4% de dano por acúmulo. Com 5 acúmulos, as patadas curam 15% do dano causado."
+        },
+        {
+          "type": "Ativa",
+          "name": "Bola de Pelo",
+          "cooldown": 5,
+          "description": "Cospe uma bola de pelo à distância que acerta a primeira barata da linha (e as que estiverem coladas nela) e aplica Lentidão por 2 s."
+        },
+        {
+          "type": "Ativa",
+          "name": "Bote na Presa",
+          "cooldown": 6,
+          "description": "Salta para frente e cai batendo com as duas patas em área, empurrando. Causa +30% de dano em quem está com Lentidão."
+        },
+        {
+          "type": "Especial",
+          "name": "Surto Laranja",
+          "cooldown": null,
+          "description": "Por 10 s fica se debatendo em todas as direções: toda barata que chega perto leva patadas automáticas, e a Fúria fica no máximo."
+        }
+      ],
+      "strongAgainst": "Coraline: a Fúria cura a cada patada e o Surto Laranja desmancha o grupo que ela segura junto.",
+      "weakAgainst": "Ninguém por enquanto: o próximo gato fecha o trio.",
+      "palette": "Laranja tigrado com focinho, peito, barriga e patinhas brancas, olhos âmbar, curativo na testa"
+    },
+    {
+      "id": "coraline",
+      "number": 5,
+      "name": "Coraline",
+      "breed": "Gata frajola (preta e branca)",
+      "class": "support",
+      "height": "26 cm",
+      "weight": "4,3 kg",
+      "favoriteFood": "Patê que a vizinhança divide com ela",
+      "personality": [
+        "Pacífica",
+        "Sociável",
+        "Protetora"
+      ],
+      "bio": "Coraline é uma frajola de rua que nunca teve dono e nunca precisou de um. Conhece cada calçada, cada portão e cada vizinho que deixa um potinho de comida na porta, e se dá bem com todo mundo: gatos, cachorros e até o Cabral, nos dias bons. Por onde passa vem seguida por uma fila de filhotes, que ela cuida como se fossem todos dela. Gosta de agradar o grupo com \"presentes\" trazidos da rua, e o sininho da coleira, presente de uma vizinha, avisa a todos quando ela está chegando. Prefere resolver tudo sem briga, mas, quando alguém ameaça a ninhada, o \"fsss!\" dela faz qualquer barata pensar duas vezes.",
+      "stats": {
+        "vigor": 70,
+        "garra": 45,
+        "pelagem": 60,
+        "agilidade": 60,
+        "furtividade": 45,
+        "instinto": 80
+      },
+      "derived": {
+        "hp": 720,
+        "reducao": "38%",
+        "velocidade": "152 px/s",
+        "deteccao": "106 px",
+        "critico": "24%"
+      },
+      "abilities": [
+        {
+          "type": "Passiva",
+          "name": "Ronronar",
+          "cooldown": null,
+          "description": "Aliados a até 96 px da Coraline (e ela mesma) recuperam 3 HP por segundo."
+        },
+        {
+          "type": "Ativa",
+          "name": "Presente da Rua",
+          "cooldown": 7,
+          "description": "Arremessa com força uma caça trazida da rua: fere todas as baratas no caminho e a caça fica no chão. Quem passar por cima come e recupera 12% do HP."
+        },
+        {
+          "type": "Ativa",
+          "name": "Sopro Protetor",
+          "cooldown": 6,
+          "description": "Um \"fsss!\" firme em cone à frente: causa dano, empurra as baratas para longe e aplica Lentidão por 2 s."
+        },
+        {
+          "type": "Especial",
+          "name": "Ninhada em Ação",
+          "cooldown": null,
+          "description": "Por 10 s, um filhote frajola acompanha cada aliado (no solo, 2 ficam com ela) e dá patadas nas baratas por perto."
+        }
+      ],
+      "strongAgainst": "Ninguém por enquanto: o próximo gato fecha o trio.",
+      "weakAgainst": "Cabral: o Surto Laranja desmancha o grupo que ela segura junto e a Fúria dele dispensa as caças dela.",
+      "palette": "Frajola preta com focinho, risca entre os olhos, peito, barriga e patinhas brancas, olhos verde-limão, coleira rosa com sininho dourado"
     }
   ]
 }

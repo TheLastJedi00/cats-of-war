@@ -17,7 +17,9 @@
   "energySources": {
     "tank": { "label": "Apanhando", "description": "+1 de Energia a cada 10 de dano recebido (antes da redução). Quanto mais apanha, mais cedo a Muralha fica pronta." },
     "stealth": { "label": "Críticos e sombra", "description": "+6 por acerto crítico e +2 por segundo em Camuflagem." },
-    "speedster": { "label": "Correndo", "description": "+1 a cada 40 px percorridos. Parada, só ganha o +1 por segundo base." }
+    "speedster": { "label": "Correndo", "description": "+1 a cada 40 px percorridos. Parada, só ganha o +1 por segundo base." },
+    "allrounder": { "label": "Batendo", "description": "+2 por patada que acerta e +5 por habilidade que acerta (por golpe, não por barata). Não ganha Energia durante o Surto Laranja." },
+    "support": { "label": "Cuidando", "description": "+4 quando um gato come uma caça ou um petisco dela e +2 por habilidade que acerta (por golpe). O Ronronar não gera Energia." }
   },
   "jump": {
     "name": "Salto",
@@ -27,7 +29,9 @@
     "cats": {
       "chico": { "height": 10, "airMs": 420, "distance": 40, "note": "Pulo baixo e pesado: levanta uma nuvem de poeira no pouso." },
       "nezuko": { "height": 14, "airMs": 480, "distance": 56, "note": "Pouso silencioso: pular não quebra a Camuflagem." },
-      "neskau": { "height": 16, "airMs": 440, "distance": 72, "note": "Pulo mais longo e não perde Embalo no ar." }
+      "neskau": { "height": 16, "airMs": 440, "distance": 72, "note": "Pulo mais longo e não perde Embalo no ar." },
+      "cabral": { "height": 14, "airMs": 450, "distance": 56, "note": "Cai sempre de pé: o pouso conta como golpe para manter a Fúria (renova os 4 s, sem somar acúmulo)." },
+      "coraline": { "height": 14, "airMs": 460, "distance": 56, "note": "Pouso delicado: cura 10 HP dos aliados dentro do Ronronar." }
     }
   },
   "basic": {
@@ -42,7 +46,9 @@
     "boosted": {
       "chico": "Patada Pesada: empurra o alvo 24 px.",
       "nezuko": "Arranhão: o alvo sangra 30 de dano em 2 s.",
-      "neskau": "Patada Elétrica: ganha 1 acúmulo de Embalo."
+      "neskau": "Patada Elétrica: ganha 1 acúmulo de Embalo.",
+      "cabral": "Garrada Larga: acerta todos num arco de 120° e 36 px à frente.",
+      "coraline": "Patada Protetora: empurra 12 px e derruba um petisco (cura 25 HP) ao lado da barata."
     }
   },
   "moves": [
@@ -117,6 +123,54 @@
       "effects": ["10 s", "Embalo no máximo", "Recargas 50% mais rápidas", "Imagens residuais causam 8 de dano a quem atravessam"],
       "description": "Modo hiperativo por 5 s: Embalo no máximo, recargas 50% mais rápidas e um rastro de imagens residuais que fere quem passar por ele.",
       "why": "O especial da Speedster é correr mais. A Energia enche correndo."
+    },
+    {
+      "id": "bola-de-pelo", "cat": "cabral", "slot": "golpe1", "name": "Bola de Pelo", "ability": "Bola de Pelo",
+      "shape": "line", "range": 136, "width": 20, "radius": 28, "damageBase": 40,
+      "recharge": { "type": "recarga", "seconds": 5 },
+      "effects": ["Linha de 136 px: acerta a primeira barata", "Respingo de 28 px em volta dela", "Lentidão de 35% por 2 s"],
+      "description": "Cospe uma bola de pelo em linha reta: acerta a primeira barata em até 136 px (e as que estiverem a até 28 px dela) e aplica Lentidão por 2 s.",
+      "why": "Alcance médio do All-Rounder; a Lentidão prepara o Bote na Presa."
+    },
+    {
+      "id": "bote-na-presa", "physical": true, "cat": "cabral", "slot": "golpe2", "name": "Bote na Presa", "ability": "Bote na Presa",
+      "shape": "circle_target", "range": 88, "radius": 48, "damageBase": 55,
+      "recharge": { "type": "recarga", "seconds": 6 },
+      "effects": ["Salta 88 px à frente", "Área de 48 px no pouso", "Empurra", "+30% de dano em quem está com Lentidão"],
+      "description": "Salta até 88 px para frente e cai batendo com as duas patas: acerta todos num raio de 48 px e empurra. Quem está com Lentidão toma 30% a mais.",
+      "why": "Golpe de entrada do Cabral: fecha a distância e castiga a barata que a Bola de Pelo deixou lenta."
+    },
+    {
+      "id": "surto-laranja", "physical": true, "cat": "cabral", "slot": "especial", "name": "Surto Laranja", "ability": "Surto Laranja",
+      "shape": "self", "radius": 52, "damageBase": 22, "ticks": 28,
+      "recharge": { "type": "energia" },
+      "effects": ["10 s", "Patadas automáticas a cada 0,35 s num raio de 52 px", "Leve empurrão", "Fúria travada no máximo", "Não ganha Energia enquanto dura"],
+      "description": "Por 10 s o Cabral se debate em todas as direções sem parar de andar: a cada 0,35 s, toda barata a até 52 px leva uma patada, e a Fúria fica no máximo.",
+      "why": "O caos do gato laranja virado limpeza de horda. A Energia enche batendo."
+    },
+    {
+      "id": "presente-da-rua", "cat": "coraline", "slot": "golpe1", "name": "Presente da Rua", "ability": "Presente da Rua",
+      "shape": "line", "range": 128, "width": 18, "damageBase": 35,
+      "recharge": { "type": "recarga", "seconds": 7 },
+      "effects": ["Atravessa 128 px ferindo todas as baratas", "Leve empurrão", "A caça fica no chão por 8 s", "Quem come recupera 12% do HP"],
+      "description": "Arremessa com força uma caça trazida da rua: fere todas as baratas no caminho e a caça cai no fim da linha. Qualquer gato que passar por cima come e recupera 12% do HP máximo.",
+      "why": "Suporte ativo: a cura depende de mira e de levar o time até a caça."
+    },
+    {
+      "id": "sopro-protetor", "cat": "coraline", "slot": "golpe2", "name": "Sopro Protetor", "ability": "Sopro Protetor",
+      "shape": "cone", "range": 68, "angle": 80, "damageBase": 30,
+      "recharge": { "type": "recarga", "seconds": 6 },
+      "effects": ["Cone de 80° e 68 px", "Empurra para longe da Coraline", "Lentidão de 35% por 2 s"],
+      "description": "Um \"fsss!\" firme num cone à frente: causa dano, empurra as baratas para longe e aplica Lentidão por 2 s.",
+      "why": "Alivia a pressão da horda sobre o time."
+    },
+    {
+      "id": "ninhada-em-acao", "cat": "coraline", "slot": "especial", "name": "Ninhada em Ação", "ability": "Ninhada em Ação",
+      "shape": "self", "radius": 44, "damageBase": 28,
+      "recharge": { "type": "energia" },
+      "effects": ["10 s", "1 filhote por aliado (no solo, 2 com a Coraline)", "Patada a cada 0,6 s em baratas a até 44 px", "Abates contam para a Coraline"],
+      "description": "Por 10 s, um filhote frajola acompanha cada aliado (no solo ou no treino, 2 ficam com a Coraline) e dá patadas nas baratas a até 44 px.",
+      "why": "Identidade de suporte no co-op: a Coraline luta pelos outros. A Energia enche cuidando do time."
     }
   ]
 }

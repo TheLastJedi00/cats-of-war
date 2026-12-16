@@ -1,7 +1,10 @@
 import Phaser from "phaser";
 import { mobAttackSoundId, playSfx, REMOTE_SFX_GAIN, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import { SpecialSound, specialForOpening } from "../audio/specialSound";
-import { MURALHA_S, TRES_S } from "../combat/CatFighter";
+import { MURALHA_S, NINHADA_S, SURTO_S, TRES_S } from "../combat/CatFighter";
+import type { FloorItem } from "../combat/items";
+import { jumpStats } from "../data/moves";
+import { Litter, type KittenCat } from "../match/kittens";
 import { moveIn, type Move } from "../data/moves";
 import { getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
@@ -27,7 +30,7 @@ import {
 import { highlightPointsBase, Scoreboard, type ScoreJSON } from "../match/score";
 import { MatchSim, type Bite, type SimAction, type SimCat } from "../match/sim";
 import type { WhimState, WhimSummary } from "../match/whims";
-import type { MatchChannel, NetMess } from "../net/MatchChannel";
+import type { MatchChannel, NetItem, NetMess } from "../net/MatchChannel";
 import { CATS, type CatId } from "../net/MatchService";
 import { PositionSender } from "../net/positionSender";
 import type { PosUpdate, RoomChannel, RoomPlayer } from "../net/RoomChannel";
@@ -39,7 +42,7 @@ import { NetRoach, type RoachSink } from "./NetRoach";
 import { puff } from "./scene";
 import type { ScratchPost } from "./ScratchPost";
 import type { Target } from "./targets";
-import { TrainingScene, type TrainingData } from "./TrainingScene";
+import { CORALINE_LAND_HEAL, TrainingScene, type TrainingData } from "./TrainingScene";
 
 export interface MatchData extends TrainingData {
   match: MatchChannel;
@@ -91,6 +94,14 @@ export const FAINT_S = 5;
 const SNAP_EVERY_MS = 125;
 const SCORE_EVERY_MS = 250;
 const MOB = getMob("barata");
+/** Duração de cada especial de 10 s, para o zumbido dos aliados. */
+const SPECIAL_S: Record<string, number> = {
+  "muralha-de-pelos": MURALHA_S,
+  "tres-da-manha": TRES_S,
+  "tempestade-de-pelos": moveIn("nezuko", "especial").ticks ?? 3,
+  "surto-laranja": SURTO_S,
+  "ninhada-em-acao": NINHADA_S,
+};
 
 /**
  * A partida (spec 009): a sala de noite com os 3 gatos e as hordas de baratas. Reaproveita
@@ -235,7 +246,7 @@ export class MatchScene extends TrainingScene {
   private onAllySpecial(uid: string, id: NetSfxId): void {
     const move = specialForOpening(id);
     if (!move) return;
-    const seconds = move === "muralha-de-pelos" ? MURALHA_S : move === "tres-da-manha" ? TRES_S : (moveIn("nezuko", "especial").ticks ?? 3);
+    const seconds = SPECIAL_S[move] ?? 10;
     let s = this.allySpecials.get(uid);
     if (!s) {
       // O zumbido fica com a prioridade baixa da partitura; o fim, como os outros golpes dos aliados.
@@ -248,6 +259,82 @@ export class MatchScene extends TrainingScene {
   protected override onAttackSfx(id: NetSfxId, transpose = 0): void {
     playSfx(id, { transpose });
     this.md.match.sendSfx(id, this.t());
+  }
+
+  // ---------- Coraline pela rede (spec 027) ----------
+
+  protected override itemNow(): number {
+    return this.t();
+  }
+
+  protected override ownerUid(): string {
+    return this.md.uid;
+  }
+
+  protected override onItemDropped(i: FloorItem): void {
+    this.md.match.sendItem({ id: i.id, k: i.kind, v: i.v, x: i.x, y: i.y, l: i.level as 0 | 1 | 2, t: i.t });
+  }
+
+  protected override onItemGone(i: FloorItem): void {
+    if (i.owner === this.md.uid) this.md.match.removeItem(i.id);
+  }
+
+  /** Comer pela rede: só o primeiro que marcar o item come. */
+  protected override eatItem(item: FloorItem): void {
+    this.eating.add(item.id);
+    void this.md.match.takeItem(item.id).then((ok) => {
+      this.eating.delete(item.id);
+      if (!ok) return;
+      this.items.take(item.id, this.md.uid);
+      this.applyEat(item);
+      this.md.match.sendSfx("item_comer", this.t());
+    });
+  }
+
+  /** Itens de todos: aparecem, somem e, quando alguém come um item meu, ganho Energia. */
+  private onNetItem(id: string, i: NetItem | null): void {
+    if (!i) {
+      this.items.remove(id);
+      return;
+    }
+    this.items.add({ id, owner: i.uid, kind: i.k, v: i.v, x: i.x, y: i.y, level: i.l, t: i.t, by: i.by ?? null });
+    if (i.by && i.uid === this.md.uid && i.by !== this.md.uid && !this.fed.has(id)) {
+      this.fed.add(id);
+      this.player.fighter.fedAlly();
+      this.log(`<b>${this.nameOf(i.by)}</b> comeu ${i.k === "caca" ? "a sua caça" : "o seu petisco"}: +4 de Energia.`);
+    }
+  }
+
+  protected override kittenCats(): KittenCat[] {
+    const p = this.player;
+    const cats: KittenCat[] = [{ uid: this.md.uid, x: p.x, y: p.y, level: p.level, fainted: this.faintAt !== null }];
+    for (const { cat, player } of this.remotes.values()) cats.push({ uid: player.uid, x: cat.at.x, y: cat.at.y, level: cat.currentLevel, fainted: cat.fainted });
+    return cats;
+  }
+
+  /** Na partida o anfitrião aplica as patadas dos filhotes; aqui é só desenho. */
+  protected override kittensStrike(): boolean {
+    return false;
+  }
+
+  protected override summonKittens(now: number): void {
+    this.act({ type: "summon" });
+    super.summonKittens(now);
+  }
+
+  protected override purrSources(): { x: number; y: number }[] {
+    const out = super.purrSources().filter(() => this.faintAt === null);
+    for (const { cat, player } of this.remotes.values()) if (player.character === "coraline" && !cat.fainted) out.push({ x: cat.at.x, y: cat.at.y });
+    return out;
+  }
+
+  /** Som de um aliado: a Ninhada dele aparece aqui também, e o pouso da Coraline cura quem está perto. */
+  private onAllyAction(uid: string, s: NetSfxId, t: number): void {
+    const who = this.remotes.get(uid)?.player;
+    if (!who) return;
+    if (s === "atk_ninhada_em_acao") this.addLitter(new Litter(uid, t, this.kittenCats()));
+    if ((s === "jump" || s === "jump_bounce") && who.character === "coraline")
+      this.time.delayedCall(jumpStats("coraline").airMs, () => this.healFrom(CORALINE_LAND_HEAL, `pouso da ${who.username}`));
   }
 
   protected onProps(ev: PropEvent[]): void {
@@ -403,7 +490,9 @@ export class MatchScene extends TrainingScene {
       m.onSfx((e) => {
         playSfx(e.s, { gain: REMOTE_SFX_GAIN, priority: 4 });
         this.onAllySpecial(e.uid, e.s);
+        this.onAllyAction(e.uid, e.s, e.t);
       }),
+      m.onItems((id, i) => this.onNetItem(id, i)),
       m.onEnded((e) => {
         if (!e || this.ended) return;
         this.ended = true;

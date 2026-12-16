@@ -14,7 +14,8 @@ function setup() {
 }
 
 describe("som dos especiais de 10 s (spec 015)", () => {
-  it("os três especiais têm zumbido e fim no catálogo, e o zumbido cobre os 10 s", () => {
+  it("todos os especiais têm zumbido e fim no catálogo, e o zumbido cobre os 10 s", () => {
+    expect(Object.keys(SPECIAL_SOUNDS)).toEqual(expect.arrayContaining(["surto-laranja", "ninhada-em-acao"]));
     for (const s of Object.values(SPECIAL_SOUNDS)) {
       expect(RECIPES_FOR_TEST[s.loop]).toBeDefined();
       expect(RECIPES_FOR_TEST[s.end]).toBeDefined();

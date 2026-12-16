@@ -4,7 +4,7 @@ import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
 import type { WhimState } from "../match/whims";
-import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
+import type { MatchChannel, NetItem, NetMess, NetSfx } from "./MatchChannel";
 
 type Fn<T extends unknown[]> = (...a: T) => void;
 
@@ -46,6 +46,8 @@ export class LocalMatchChannel implements MatchChannel {
   private readonly actions = new Hub<[SimAction]>();
   private readonly bites = new Hub<[Bite]>();
   private readonly endHub = new Hub<[boolean]>();
+  private readonly itemHub = new Hub<[string, NetItem | null]>();
+  private readonly items = new Map<string, NetItem>();
 
   onHost(cb: (uid: string | null) => void): () => void {
     cb(this.host);
@@ -150,6 +152,28 @@ export class LocalMatchChannel implements MatchChannel {
     return () => {};
   }
 
+  sendItem(i: Omit<NetItem, "uid" | "by">): void {
+    const item: NetItem = { ...i, uid: this.uid };
+    this.items.set(i.id, item);
+    this.itemHub.emit(i.id, item);
+  }
+
+  removeItem(id: string): void {
+    if (this.items.delete(id)) this.itemHub.emit(id, null);
+  }
+
+  async takeItem(id: string): Promise<boolean> {
+    const i = this.items.get(id);
+    if (!i || i.by) return false;
+    i.by = this.uid;
+    this.itemHub.emit(id, { ...i });
+    return true;
+  }
+
+  onItems(cb: (id: string, item: NetItem | null) => void): () => void {
+    return this.itemHub.on(cb);
+  }
+
   onEnded(cb: (ended: boolean) => void): () => void {
     cb(this.ended);
     return this.endHub.on(cb);
@@ -161,6 +185,6 @@ export class LocalMatchChannel implements MatchChannel {
   }
 
   close(): void {
-    for (const h of [this.hosts, this.plans, this.roachHub, this.scores, this.bells, this.whims, this.actions, this.bites, this.endHub]) h.clear();
+    for (const h of [this.hosts, this.plans, this.roachHub, this.scores, this.bells, this.whims, this.actions, this.bites, this.endHub, this.itemHub]) h.clear();
   }
 }

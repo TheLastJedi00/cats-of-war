@@ -2,13 +2,16 @@ import Phaser from "phaser";
 import { basicAttackSoundId, HOLD_SOUNDS, mobAttackSoundId, moveSoundId, playSfx, ROACH_SFX_GAIN, type NetSfxId } from "../audio/sounds";
 import type { SfxVoice } from "../audio/sfx";
 import { SpecialSound } from "../audio/specialSound";
-import { MURALHA_S, TRES_S, type HitOptions } from "../combat/CatFighter";
+import { MURALHA_S, NINHADA_S, RONRONAR_R, SURTO_S, TRES_S, type HitOptions } from "../combat/CatFighter";
+import { CACA_VARIANTS, ItemField, itemHeal, type FloorItem, type ItemKind } from "../combat/items";
+import { kittenDamage, Litter, type KittenCat } from "../match/kittens";
+import { FloorItemsView, KittensView, preloadCoraline, throwItem } from "./coraline";
 import { lerpRange } from "../combat/formulas";
 import type { CooldownView } from "../combat/recharge";
-import { behind, inCircle, inCone, nearestInRange, pointAhead, type Point } from "../combat/shapes";
+import { behind, inCircle, inCone, inLine, nearestInRange, pointAhead, type Point } from "../combat/shapes";
 import { CHARACTERS, CLASSES, getCharacter } from "../data/characters";
 import { moveIn, type Move, type Slot } from "../data/moves";
-import { cloud, cone, dust, floatText, ghost, ring, slash, swipe, trail } from "./effects";
+import { cloud, cone, dust, floatText, ghost, hairball, ring, slash, swipe, trail } from "./effects";
 import { isTyping, releaseButtonFocus } from "./input";
 import { mergeKeys, stick } from "./joystick";
 import { velocityFor } from "./movement";
@@ -45,6 +48,12 @@ export interface TrainingStatus {
   invisible: boolean;
   muralha: boolean;
   hyper: boolean;
+  /** Cabral (spec 027): acúmulos de Fúria e Surto Laranja ativo. */
+  fury: number;
+  surto: boolean;
+  /** Coraline (spec 027): filhotes em campo e itens no chão. */
+  kittens: number;
+  items: number;
 }
 
 export interface SlotView extends CooldownView {
@@ -62,6 +71,15 @@ const KNOCK_S = 0.12;
 /** Unhada na Sombra que derruba um mob: a recarga fica em no máximo 2 s (só gato derrubado zera). */
 const UNHADA_MOB_CD = 2;
 const SLOT_KEYS: Record<string, Slot> = { J: "padrao", K: "golpe1", L: "golpe2", I: "especial" };
+/** Surto Laranja: patada automática em volta a cada tanto, s, e o empurrãozinho dela, px. */
+const SURTO_EVERY_S = 0.35;
+const SURTO_PUSH = 6;
+/** Lentidão da Bola de Pelo e do Sopro Protetor, s. */
+const SLOW_S = 2;
+/** Pouso da Coraline: cura de quem está no Ronronar (ela inclusive). */
+export const CORALINE_LAND_HEAL = 10;
+/** Voo da caça do Presente da Rua, ms. */
+const THROW_MS = 260;
 
 interface Dash {
   from: Point;
@@ -71,6 +89,8 @@ interface Dash {
   width: number;
   hit: Set<Target>;
   onHit: (p: Target) => void;
+  /** Bote na Presa: o golpe sai no fim do salto. */
+  onEnd?: () => void;
 }
 
 interface Cloud {
@@ -121,11 +141,17 @@ export class TrainingScene extends Phaser.Scene {
     this.clouds = [];
     this.ghosts = [];
     this.dash = null;
+    this.items = new ItemField();
+    this.itemSeq = 0;
+    this.litters = [];
+    this.eating.clear();
+    this.fed.clear();
   }
 
   preload(): void {
     preloadCats(this);
     preloadMob(this, "barata");
+    preloadCoraline(this);
   }
 
   create(): void {
@@ -146,6 +172,9 @@ export class TrainingScene extends Phaser.Scene {
       if (pl.char.id !== "nezuko") dust(this, pl.x, pl.y - LEVEL_Z[level], pl.char.id === "chico");
       if (level !== from) floatText(this, pl.x, pl.y - 40 - LEVEL_Z[level], LEVEL_NAMES[level], level > from ? "#5fd38d" : "#c9c3e6");
       this.onProps(this.map.props.landedOn(on, pl.y, this.now()));
+      // Cabral cai sempre de pé (a Fúria não esfria); a Coraline cura quem está no Ronronar.
+      pl.fighter.landedJump(this.now());
+      if (pl.char.id === "coraline") this.healFrom(CORALINE_LAND_HEAL, "pouso");
     };
     this.player.onTight = () => {
       if (this.now() < this.tightSaid) return;
@@ -155,6 +184,8 @@ export class TrainingScene extends Phaser.Scene {
     this.last = { x: this.player.x, y: this.player.y };
     this.posts = this.makePosts();
     this.holdBar = this.add.graphics().setDepth(10003);
+    this.aura = this.add.graphics();
+    this.itemsView = new FloorItemsView(this, (x, y, l) => this.map.sortY(x, y, l));
 
     this.cam = followCamera(this, this.player.feet, ROOM_W, ROOM_H);
     this.room = new CatRoom(this.map, this.player, this.cam);
@@ -323,6 +354,10 @@ export class TrainingScene extends Phaser.Scene {
       invisible: f.invisible(now),
       muralha: f.knockbackImmune(now),
       hyper: f.hyper(now),
+      fury: f.fury(now),
+      surto: f.surging(now),
+      kittens: this.litters.filter((l) => l.litter.owner === this.ownerUid()).reduce((n, l) => n + l.litter.kittens.length, 0),
+      items: this.items.list().filter((i) => !i.by && i.owner === this.ownerUid()).length,
     };
   }
 
@@ -375,17 +410,18 @@ export class TrainingScene extends Phaser.Scene {
       const k = 1 / d.dur;
       f.busy = true;
       landed = p.update(delta, (d.to.x - d.from.x) * k, (d.to.y - d.from.y) * k, p.horiz === "right" ? "run_right" : "run_left");
-      for (const post of this.targets())
+      for (const post of d.width > 0 ? this.targets() : [])
         if (post.alive && !d.hit.has(post) && this.sameLevel(post) && Math.hypot(post.x - p.x, post.y - p.y) <= d.width / 2 + 10) {
           d.hit.add(post);
           d.onHit(post);
         }
       // A linha da investida é golpe físico: tomba o que pegar no caminho.
-      this.physical(p.x, p.y, d.width / 2);
+      if (d.width > 0) this.physical(p.x, p.y, d.width / 2);
       if (f.hyper(now)) this.addGhost(now);
       if (d.t >= d.dur) {
         this.dash = null;
         f.busy = false;
+        d.onEnd?.();
       }
     } else {
       const k = this.keys;
@@ -418,6 +454,10 @@ export class TrainingScene extends Phaser.Scene {
     }
     // Três da Manhã: tudo que o Neskau encosta cai.
     if (f.hyper(now)) this.physical(p.x, p.y, 20);
+    this.updateSurto(now);
+    this.updateItems();
+    this.updateKittens(now, dt);
+    this.updatePurr(dt);
 
     for (const e of this.room.after(now, dt)) {
       if (e.type === "heal") f.hp = Math.min(f.stats.hp, f.hp + (f.stats.hp * e.pct) / 100);
@@ -434,6 +474,7 @@ export class TrainingScene extends Phaser.Scene {
     // Escondido: o dono vê a 40%. Camuflagem e invisibilidade aparecem como transparência; Muralha brilha.
     p.sprite.setAlpha(p.hidden ? 0.4 : f.invisible(now) ? 0.3 : f.camo ? 0.55 : 1);
     if (f.knockbackImmune(now)) p.sprite.setTint(Math.floor(now * 8) % 2 ? 0xffd166 : 0xffffff);
+    else if (f.surging(now)) p.sprite.setTint(Math.floor(now * 10) % 2 ? 0xffa45c : 0xffffff);
     else p.sprite.clearTint();
 
     this.drawHoldBar(now);
@@ -526,12 +567,30 @@ export class TrainingScene extends Phaser.Scene {
           this.onProps(ev);
           return;
         }
+        const base = (move.damageBase as number) * (boosted ? 1.5 : 1);
+        // Garrada Larga (Cabral): a 3ª patada acerta todos num arco de 120° e 36 px à frente.
+        if (boosted && f.id === "cabral") {
+          const hit = targets.filter((t) => t.alive && inCone(p, p.face, 36, 120, t));
+          if (!hit.length) return f.reveal(now);
+          const dealt = hit.reduce((sum, t) => sum + this.hitPost(t, base), 0);
+          this.landed("patada", dealt);
+          this.log(`<b>Garrada Larga</b>: ${hit.length} alvo(s) no arco.`);
+          return;
+        }
         if (!target) {
           f.reveal(now);
           return;
         }
-        this.hitPost(target, (move.damageBase as number) * (boosted ? 1.5 : 1));
+        this.landed("patada", this.hitPost(target, base));
         if (!boosted) return;
+        if (f.id === "coraline") {
+          target.push(target.x - p.x, target.y - p.y, 12);
+          const side = p.face.x >= 0 ? 1 : -1;
+          this.dropItem("petisco", { x: target.x - side * 14, y: target.y + 6 }, target.level ?? 0);
+          this.log("<b>Patada Protetora</b>: empurrou e derrubou um petisco (cura 25 HP).");
+          return;
+        }
+        if (f.id === "cabral") return;
         if (f.id === "chico") {
           target.push(target.x - p.x, target.y - p.y, 24);
           this.log("<b>Patada Pesada</b>: empurrou 24 px.");
@@ -662,18 +721,321 @@ export class TrainingScene extends Phaser.Scene {
         this.specialSfx.start(move.id, now, TRES_S);
         this.log("<b>Três da Manhã</b>: 10 s hiperativa, recargas 50% mais rápidas.");
         return;
+      case "bola-de-pelo": {
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        const end = pointAhead(p, p.face, move.range as number);
+        // A bola para na primeira barata da linha e respinga em volta dela.
+        const first = targets
+          .filter((t) => t.alive && inLine(p, end, move.width ?? 20, t))
+          .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+        const stop = first ? { x: first.x, y: first.y } : end;
+        hairball(this, { x: p.x, y: p.y - 10 - z }, { x: stop.x, y: stop.y - 10 - z });
+        if (!first) {
+          f.reveal(now);
+          this.log("<b>Bola de Pelo</b>: não pegou ninguém.");
+          return;
+        }
+        this.time.delayedCall(140, () => {
+          const t = this.now();
+          const hit = targets.filter((o) => o.alive && (o === first || inCircle(first, o, move.radius ?? 28)));
+          for (const o of hit) {
+            this.hitPost(o, move.damageBase as number);
+            o.flag("slow", SLOW_S, t);
+          }
+          if (hit.length) this.landed("habilidade");
+          ring(this, stop.x, stop.y - 4, move.radius ?? 28, 0xb07a4c);
+          this.log(`<b>Bola de Pelo</b>: ${hit.length} alvo(s) com Lentidão por ${SLOW_S} s.`);
+        });
+        return;
+      }
+      case "bote-na-presa": {
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        // Pula na barata mais perto à frente (até 88 px) ou 88 px adiante.
+        const prey = nearestInRange(p, targets, move.range as number, (t) => alive(t) && (t.x - p.x) * p.face.x + (t.y - p.y) * p.face.y >= 0);
+        const to = prey ? { x: prey.x - p.face.x * 6, y: prey.y - p.face.y * 6 } : pointAhead(p, p.face, move.range as number);
+        const face = { ...p.face };
+        this.startDash(to, 0.28, 0, () => {}, () => {
+          const t = this.now();
+          ring(this, p.x, p.y - 4, move.radius!, 0xe86f2c);
+          dust(this, p.x, p.y, true);
+          this.physical(p.x, p.y, move.radius!);
+          let n = 0;
+          for (const o of this.targets())
+            if (o.alive && this.sameLevel(o) && inCircle(p, o, move.radius!)) {
+              const slowed = o.has("slow", t);
+              this.hitPost(o, (move.damageBase as number) * (slowed ? 1.3 : 1));
+              o.push(o.x - p.x || face.x, o.y - p.y || face.y, 18);
+              n++;
+            }
+          if (n) this.landed("habilidade");
+          else f.reveal(t);
+          this.log(`<b>Bote na Presa</b>: ${n} alvo(s) no pouso.`);
+        });
+        return;
+      }
+      case "presente-da-rua": {
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        const face = { ...p.face };
+        const land = this.throwLanding(face, move.range as number);
+        let n = 0;
+        for (const o of targets)
+          if (o.alive && inLine(p, land, move.width ?? 18, o)) {
+            this.hitPost(o, move.damageBase as number);
+            o.push(face.x, face.y, 8);
+            n++;
+          }
+        if (n) this.landed("habilidade");
+        else f.reveal(now);
+        const v = Math.floor(Math.random() * CACA_VARIANTS);
+        throwItem(this, { x: p.x, y: p.y, z: z + 10 }, { ...land, z: LEVEL_Z[land.level] }, { kind: "caca", v }, THROW_MS);
+        this.time.delayedCall(THROW_MS, () => this.dropItem("caca", land, land.level, v));
+        this.log(`<b>Presente da Rua</b>: ${n} barata(s) no caminho; a caça cura 12% de quem comer.`);
+        return;
+      }
+      case "sopro-protetor": {
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        cone(this, p.x, p.y - 8 - z, p.face, move.range as number, move.angle!);
+        let n = 0;
+        for (const o of targets)
+          if (o.alive && inCone(p, p.face, move.range as number, move.angle!, o)) {
+            this.hitPost(o, move.damageBase as number);
+            o.push(o.x - p.x, o.y - p.y, 20);
+            o.flag("slow", SLOW_S, now);
+            n++;
+          }
+        if (n) this.landed("habilidade");
+        else f.reveal(now);
+        this.log(`<b>Sopro Protetor</b>: ${n} barata(s) empurrada(s) e com Lentidão.`);
+        return;
+      }
+      case "ninhada-em-acao":
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        this.specialSfx.start(move.id, now, NINHADA_S);
+        this.summonKittens(now);
+        this.log("<b>Ninhada em Ação</b>: os filhotes acompanham o time por 10 s.");
+        return;
+      case "surto-laranja":
+        f.confirm(move, now);
+        this.onAttackSfx(moveSoundId(move.id));
+        this.specialSfx.start(move.id, now, SURTO_S);
+        this.nextSurto = now;
+        this.log("<b>Surto Laranja</b>: 10 s se debatendo, Fúria no máximo e patadas em volta a cada 0,35 s.");
+        return;
     }
   }
 
-  private startDash(to: Point, dur: number, width: number, onHit: (p: Target) => void): void {
+  /** Golpe acertou (uma vez por golpe): Fúria e Energia do Cabral e da Coraline. A patada com Fúria cheia cura. */
+  private landed(kind: "patada" | "habilidade", dealt = 0): void {
+    const f = this.player.fighter;
+    const now = this.now();
+    f.landed(kind, now);
+    if (kind !== "patada" || !dealt) return;
+    const healed = f.lifesteal(dealt, now);
+    if (healed) floatText(this, this.player.x, this.player.y - 46 - this.player.z, `+${healed}`, "#5fd38d");
+  }
+
+  // ---------- Coraline: itens, filhotes e Ronronar (spec 027) ----------
+
+  protected items = new ItemField();
+  private itemSeq = 0;
+  private itemsView!: FloorItemsView;
+  protected litters: { litter: Litter; view: KittensView }[] = [];
+  /** Itens que este jogador está tentando comer (esperando a rede). */
+  protected readonly eating = new Set<string>();
+  /** Itens da Coraline já contados para a Energia dela. */
+  protected readonly fed = new Set<string>();
+  private aura!: Phaser.GameObjects.Graphics;
+  private purrShown = 0;
+  private purrAt = 0;
+
+  /** Relógio dos itens e filhotes (na partida, o do servidor, igual para todos). */
+  protected itemNow(): number {
+    return this.now();
+  }
+
+  /** Quem é este jogador para itens e filhotes. */
+  protected ownerUid(): string {
+    return "local";
+  }
+
+  /** A Coraline largou um item (a partida publica). */
+  protected onItemDropped(_item: FloorItem): void {}
+
+  /** Um item deste jogador saiu do chão: venceu ou passou do limite (a partida apaga). */
+  protected onItemGone(_item: FloorItem): void {}
+
+  /** Gatos que os filhotes podem acompanhar (no treino, só o próprio). */
+  protected kittenCats(): KittenCat[] {
+    const p = this.player;
+    return [{ uid: this.ownerUid(), x: p.x, y: p.y, level: p.level, fainted: p.fighter.fainted }];
+  }
+
+  /** Filhotes batem de verdade aqui (na partida, quem bate é o anfitrião). */
+  protected kittensStrike(): boolean {
+    return true;
+  }
+
+  /** De onde vem o Ronronar: a Coraline (no treino, só se for o próprio gato). */
+  protected purrSources(): { x: number; y: number }[] {
+    const p = this.player;
+    return p.char.id === "coraline" && !p.fighter.fainted ? [{ x: p.x, y: p.y }] : [];
+  }
+
+  /** Onde a caça cai: no fim da linha ou antes de bater numa parede/móvel. */
+  private throwLanding(face: Point, range: number): Point & { level: 0 | 1 | 2 } {
+    const p = this.player;
+    const t = this.map.terrain;
+    let last = { x: p.x, y: p.y, level: p.level };
+    for (let d = 8; d <= range; d += 8) {
+      const x = p.x + face.x * d;
+      const y = p.y + face.y * d;
+      if (!t.inBounds(x, y) || t.higherAt(x, y, p.level) || (p.level === 0 && t.blocked(x, y, p.char.id))) break;
+      last = { x, y, level: p.level === 0 ? 0 : t.supportAt(x, y, p.level).level };
+    }
+    return last;
+  }
+
+  /** Larga um item no chão; passando de 3, o mais antigo some. */
+  protected dropItem(kind: ItemKind, at: Point, level: 0 | 1 | 2, v = 0): void {
+    const item: FloorItem = { id: `${this.ownerUid()}-${Date.now().toString(36)}-${++this.itemSeq}`, owner: this.ownerUid(), kind, v, x: Math.round(at.x), y: Math.round(at.y), level, t: this.itemNow() };
+    for (const gone of this.items.add(item)) this.onItemGone(gone);
+    this.onItemDropped(item);
+  }
+
+  /** Comer: no treino, na hora; a partida pergunta à rede quem chegou primeiro. */
+  protected eatItem(item: FloorItem): void {
+    if (this.items.take(item.id, this.ownerUid())) this.applyEat(item);
+  }
+
+  /** Este gato comeu o item: cura, som e (se o item for dele mesmo) a Energia da Coraline. */
+  protected applyEat(item: FloorItem): void {
+    const f = this.player.fighter;
+    const healed = f.heal(itemHeal(item.kind, f.stats.hp));
+    playSfx("item_comer");
+    floatText(this, this.player.x, this.player.y - 46 - this.player.z, `+${healed}`, "#5fd38d", true);
+    if (item.owner === this.ownerUid() && !this.fed.has(item.id)) {
+      this.fed.add(item.id);
+      f.fedAlly();
+    }
+    this.log(`<b>${item.kind === "caca" ? "Caça" : "Petisco"}</b>: +${healed} HP.`);
+  }
+
+  private updateItems(): void {
+    const t = this.itemNow();
+    const p = this.player;
+    for (const gone of this.items.expire(t)) if (gone.owner === this.ownerUid()) this.onItemGone(gone);
+    if (!p.fighter.fainted && !p.fighter.airborne) {
+      const i = this.items.under(p.x, p.y, p.level, t);
+      if (i && !this.eating.has(i.id)) this.eatItem(i);
+    }
+    this.itemsView.sync(this.items.list(), t);
+  }
+
+  /** Ninhada em Ação: os filhotes nascem com os parceiros de agora. */
+  protected summonKittens(_now: number): void {
+    this.addLitter(new Litter(this.ownerUid(), this.itemNow(), this.kittenCats()));
+  }
+
+  protected addLitter(litter: Litter): void {
+    const old = this.litters.findIndex((l) => l.litter.owner === litter.owner);
+    if (old >= 0) {
+      this.litters[old].view.destroy();
+      this.litters.splice(old, 1);
+    }
+    this.litters.push({ litter, view: new KittensView(this, litter, (x, y, l) => this.map.sortY(x, y, l)) });
+  }
+
+  private updateKittens(now: number, dt: number): void {
+    if (!this.litters.length) return;
+    const t = this.itemNow();
+    const cats = this.kittenCats();
+    const targets = this.targets().filter((o) => o.alive);
+    const byId = new Map(targets.map((o, i) => [String(i), o]));
+    const list = targets.map((o, i) => ({ id: String(i), x: o.x, y: o.y, level: (o.level ?? 0) as 0 | 1 | 2 }));
+    for (const l of this.litters) {
+      for (const s of l.litter.step(t, cats, list)) {
+        const o = byId.get(s.target);
+        if (!o || !this.kittensStrike()) continue;
+        const { damage, crit } = kittenDamage(o.reduction);
+        const killed = o.damage(damage, now);
+        floatText(this, o.x, o.y - o.top, String(damage), crit ? "#ffd166" : "#9be36b", crit);
+        if (killed) this.log(`Um filhote derrubou: ${o.defeatText}`);
+      }
+      l.view.update(now, dt);
+    }
+    for (const l of this.litters.filter((x) => x.litter.done(t))) l.view.destroy();
+    this.litters = this.litters.filter((x) => !x.litter.done(t));
+  }
+
+  /** Cura de quem está no Ronronar (o pouso da Coraline). */
+  protected healFrom(amount: number, why: string): void {
+    const p = this.player;
+    if (!this.purrSources().some((s) => Math.hypot(s.x - p.x, s.y - p.y) <= RONRONAR_R)) return;
+    const healed = p.fighter.heal(amount);
+    if (healed) floatText(this, p.x, p.y - 46 - p.z, `+${healed}`, "#5fd38d");
+    if (healed && why) this.log(`<b>Ronronar</b> (${why}): +${healed} HP.`);
+  }
+
+  /** Ronronar: 3 HP/s para quem está a até 96 px da Coraline. */
+  private updatePurr(dt: number): void {
+    const p = this.player;
+    const g = this.aura;
+    g.clear();
+    const sources = this.purrSources();
+    if (!sources.length) return;
+    const now = this.now();
+    const pulse = 0.5 + 0.5 * Math.sin(now * 3);
+    g.setDepth(1);
+    for (const s of sources) {
+      g.lineStyle(1, 0x34c78a, 0.25 + 0.2 * pulse).strokeEllipse(s.x, s.y, RONRONAR_R * 2, RONRONAR_R * 1.3);
+      g.fillStyle(0x34c78a, 0.05).fillEllipse(s.x, s.y, RONRONAR_R * 2, RONRONAR_R * 1.3);
+    }
+    if (!sources.some((s) => Math.hypot(s.x - p.x, s.y - p.y) <= RONRONAR_R)) return;
+    this.purrShown += p.fighter.purr(dt);
+    if (this.purrShown > 0 && now - this.purrAt >= 1) {
+      this.purrAt = now;
+      floatText(this, p.x + 10, p.y - 40 - p.z, `+${this.purrShown}`, "#5fd38d");
+      this.purrShown = 0;
+    }
+  }
+
+  /** Próxima patada automática do Surto Laranja, s. */
+  private nextSurto = 0;
+
+  /** Surto Laranja: se debatendo, bate em tudo a até 52 px e tomba o que encosta. */
+  private updateSurto(now: number): void {
+    const p = this.player;
+    const f = p.fighter;
+    if (!f.surging(now)) return;
+    this.physical(p.x, p.y, 20);
+    if (now < this.nextSurto) return;
+    this.nextSurto = now + SURTO_EVERY_S;
+    const move = moveIn("cabral", "especial");
+    const a = Math.random() * Math.PI * 2;
+    swipe(this, p.x + Math.cos(a) * 12, p.y - 10 - p.z + Math.sin(a) * 8, { x: Math.cos(a), y: Math.sin(a) }, true);
+    for (const o of this.targets())
+      if (o.alive && this.sameLevel(o) && inCircle(p, o, move.radius!)) {
+        this.hitPost(o, move.damageBase as number);
+        o.push(o.x - p.x, o.y - p.y, SURTO_PUSH);
+      }
+  }
+
+  private startDash(to: Point, dur: number, width: number, onHit: (p: Target) => void, onEnd?: () => void): void {
     const from = { x: this.player.x, y: this.player.y };
-    trail(this, { x: from.x, y: from.y - 6 }, { x: to.x, y: to.y - 6 }, width, this.player.fighter.id === "chico" ? 0x7fb2ff : 0xf5a623);
-    this.dash = { from, to, t: 0, dur, width, hit: new Set(), onHit };
+    const color = this.player.fighter.id === "chico" ? 0x7fb2ff : this.player.fighter.id === "cabral" ? 0xe86f2c : 0xf5a623;
+    trail(this, { x: from.x, y: from.y - 6 }, { x: to.x, y: to.y - 6 }, Math.max(width, 10), color);
+    this.dash = { from, to, t: 0, dur, width, hit: new Set(), onHit, onEnd };
     this.player.fighter.busy = true;
   }
 
-  protected hitPost(post: Target, base: number, o: HitOptions = {}, onKill?: () => void): void {
-    if (!post.alive) return;
+  /** Bate num alvo; devolve o dano causado (0 se já estava caído). */
+  protected hitPost(post: Target, base: number, o: HitOptions = {}, onKill?: () => void): number {
+    if (!post.alive) return 0;
     const now = this.now();
     const r = this.player.fighter.hit(post, base, now, o);
     const killed = post.damage(r.damage, now);
@@ -682,6 +1044,7 @@ export class TrainingScene extends Phaser.Scene {
       onKill?.();
       this.log(post.defeatText);
     }
+    return r.damage;
   }
 
   private updatePosts(now: number, dt: number): void {

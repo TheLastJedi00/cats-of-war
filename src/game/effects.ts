@@ -156,3 +156,25 @@ export function floatText(scene: Phaser.Scene, x: number, y: number, text: strin
   scene.tweens.add({ targets: t, y: t.y - 16, duration: 700, ease: "Quad.out" });
   fade(scene, t, 900, { delay: 0 });
 }
+
+/** Bola de Pelo (Cabral, spec 027): bolinha marrom voando em linha, com fiapos ficando para trás. */
+export function hairball(scene: Phaser.Scene, a: Point, b: Point): void {
+  const g = scene.add.graphics().setDepth(FX_DEPTH);
+  const s = { k: 0 };
+  scene.tweens.add({
+    targets: s,
+    k: 1,
+    duration: 140,
+    onUpdate: () => {
+      const x = a.x + (b.x - a.x) * s.k;
+      const y = a.y + (b.y - a.y) * s.k;
+      g.clear();
+      g.lineStyle(1, 0xb07a4c, 0.7);
+      g.lineBetween(a.x + (b.x - a.x) * Math.max(0, s.k - 0.25), a.y + (b.y - a.y) * Math.max(0, s.k - 0.25), x, y);
+      g.fillStyle(OUTLINE, 1).fillCircle(x, y, 4);
+      g.fillStyle(0xb07a4c, 1).fillCircle(x, y, 3);
+      g.fillStyle(0xe0b48a, 1).fillRect(x - 1, y - 2, 2, 1);
+    },
+    onComplete: () => fade(scene, g, 120),
+  });
+}

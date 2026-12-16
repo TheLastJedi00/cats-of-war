@@ -183,3 +183,55 @@ describe("partida: posição com HP e limpeza", () => {
     await assertSucceeds(dbAs(env, "alice").ref().update({ "rooms/r1": null, "codes/KTZQ": null, "roomPlayers/r1/alice": null, [M]: null }));
   });
 });
+
+describe("partida: Cabral e Coraline (spec 027)", () => {
+  const item = (uid: string, o: Record<string, unknown> = {}) => ({ uid, k: "caca", v: 1, x: 300, y: 200, l: 0, t: 40, ...o });
+
+  beforeEach(async () => {
+    await env.clearDatabase();
+    await seedRoom(env, { id: "r1", status: "started", players: { cabral: "alice", coraline: "bob" } });
+    await seedHost("alice");
+  });
+
+  it("os gatos novos mandam ações, a Lentidão e a invocação dos filhotes", async () => {
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/actions/a1`).set(hit("alice", { cat: "cabral", type: "status", status: "slow", secs: 2, dmg: null })));
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/actions/a2`).set({ uid: "bob", type: "summon", cat: "coraline", t: 50 }));
+    await assertFails(dbAs(env, "bob").ref(`${M}/actions/a3`).set(hit("bob", { cat: "coraline", type: "status", status: "lento", secs: 2, dmg: null })));
+  });
+
+  it("placar aceita os 5 gatos", async () => {
+    const line = { killed: 1, damage: 10, faints: 0, chineladas: 0 };
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/score`).set({ killed: 2, byCat: { cabral: line, coraline: line } }));
+  });
+
+  it("sons novos dos golpes e de comer item", async () => {
+    for (const [i, som] of ["atk_patada_cabral", "atk_patada_coraline", "atk_bola_de_pelo", "atk_bote_na_presa", "atk_surto_laranja", "atk_presente_da_rua", "atk_sopro_protetor", "atk_ninhada_em_acao", "item_comer"].entries())
+      await assertSucceeds(dbAs(env, "bob").ref(`${M}/sfx/n${i}`).set({ uid: "bob", s: som, t: 60 + i }));
+  });
+
+  it("itens: integrante larga com o próprio uid, sem sobrescrever e sem já vir comido", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i1`).set(item("bob")));
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i2`).set(item("bob", { k: "petisco", v: 0 })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i1`).set(item("bob", { x: 1 })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i3`).set(item("alice")));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i4`).set(item("bob", { by: "bob" })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i5`).set(item("bob", { k: "pizza" })));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i6`).set(item("bob", { extra: 1 })));
+    await assertFails(dbAs(env, "carol").ref(`${M}/items/i7`).set(item("carol")));
+  });
+
+  it("itens: quem come marca o próprio uid, uma vez só", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i1`).set(item("bob")));
+    await assertFails(dbAs(env, "alice").ref(`${M}/items/i1/by`).set("bob"));
+    await assertFails(dbAs(env, "carol").ref(`${M}/items/i1/by`).set("carol"));
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/items/i1/by`).set("alice"));
+    await assertFails(dbAs(env, "bob").ref(`${M}/items/i1/by`).set("bob"));
+    await assertFails(dbAs(env, "alice").ref(`${M}/items/i1/by`).remove());
+  });
+
+  it("itens: só quem largou apaga", async () => {
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i1`).set(item("bob")));
+    await assertFails(dbAs(env, "alice").ref(`${M}/items/i1`).remove());
+    await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i1`).remove());
+  });
+});
