@@ -37,7 +37,7 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 5. Telas — `feat/027-telas`
 
-- [ ] 5.1 Seleção (`play`, `pick`, treino) com 5 gatos em desktop e celular; Dex (`dexCats`, `dex`) e cores das classes novas
+- [x] 5.1 Seleção (`play`, `pick`, treino) com 5 gatos em desktop e celular; Dex (`dexCats`, `dex`) e cores das classes novas
 - [ ] 5.2 `src/ui/CatStatus.ts`: Fúria do Cabral e filhotes/itens da Coraline no painel
 
 ## 6. Release e testes — `release/027-novos-gatos`
