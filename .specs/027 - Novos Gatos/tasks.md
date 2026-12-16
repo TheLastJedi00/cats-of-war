@@ -42,7 +42,7 @@ Uma branch `feat/027-<fase>` por fase e um commit por task. No fim, merge em `re
 
 ## 6. Release e testes — `release/027-novos-gatos`
 
-- [ ] 6.1 Merge das branches `feat/027-*` em `release/027-novos-gatos`
-- [ ] 6.2 `npm test`, `npm run test:rules` e `npm run build` sem erros
+- [x] 6.1 Merge das branches `feat/027-*` em `release/027-novos-gatos`
+- [x] 6.2 `npm test`, `npm run test:rules` e `npm run build` sem erros
 - [ ] 6.3 No Chrome (`localhost:4200` com emuladores): treino com Cabral e Coraline, Solo, e partida com 2–3 abas (itens, filhotes, Ronronar)
 - [ ] 6.4 Abrir o PR contra a `main`

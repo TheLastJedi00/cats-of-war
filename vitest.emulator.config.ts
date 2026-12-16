@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    exclude: ["tests/assets/**"],
     globalSetup: ["tests/helpers/global-setup.ts"],
     fileParallelism: false,
     testTimeout: 20_000,
