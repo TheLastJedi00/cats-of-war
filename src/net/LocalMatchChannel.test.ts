@@ -3,6 +3,21 @@ import { makePlan } from "../match/night";
 import { LocalMatchChannel } from "./LocalMatchChannel";
 
 describe("partida sem rede (noite solo)", () => {
+  it("itens da Coraline (spec 027): aparecem, são comidos uma vez e saem do chão", async () => {
+    const ch = new LocalMatchChannel();
+    const seen: [string, string | null | undefined][] = [];
+    ch.onItems((id, i) => seen.push([id, i ? (i.by ?? "chão") : null]));
+    ch.sendItem({ id: "i1", k: "petisco", v: 0, x: 1, y: 2, l: 0, t: 3 });
+    expect(await ch.takeItem("i1")).toBe(true);
+    expect(await ch.takeItem("i1")).toBe(false);
+    ch.removeItem("i1");
+    expect(seen).toEqual([
+      ["i1", "chão"],
+      ["i1", "local"],
+      ["i1", null],
+    ]);
+  });
+
   it("o jogador vira o anfitrião e o plano é gravado uma vez", async () => {
     const ch = new LocalMatchChannel();
     const hosts: (string | null)[] = [];

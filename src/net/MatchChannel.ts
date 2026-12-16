@@ -4,6 +4,8 @@ import type { NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
 import type { WhimState } from "../match/whims";
+import type { ItemKind } from "../combat/items";
+import type { Level } from "../data/house";
 
 /** Bagunça pela rede (spec 008 → 009): o que um jogador derrubou. */
 export type NetMessKind = "fall" | "kick" | "tip" | "chin" | "tv";
@@ -18,6 +20,20 @@ export interface NetMess {
   y?: number;
   dir?: 1 | -1;
   rot?: number;
+}
+
+/** Item no chão da Coraline pela rede (spec 027): `by` é quem comeu. */
+export interface NetItem {
+  id: string;
+  uid: string;
+  k: ItemKind;
+  v: number;
+  x: number;
+  y: number;
+  l: Level;
+  /** Tempo da partida, s. */
+  t: number;
+  by?: string;
 }
 
 export interface NetSfx {
@@ -68,6 +84,14 @@ export interface MatchChannel {
   sendSfx(s: NetSfxId, t: number): void;
   /** Sons disparados pelos outros jogadores. */
   onSfx(cb: (e: NetSfx) => void): () => void;
+  /** Coraline: larga um item no chão (spec 027). */
+  sendItem(i: Omit<NetItem, "uid" | "by">): void;
+  /** Quem largou tira o item do chão (venceu ou passou do limite de 3). */
+  removeItem(id: string): void;
+  /** Come o item: verdadeiro só para o primeiro que pegar. */
+  takeItem(id: string): Promise<boolean>;
+  /** Itens de todos (inclusive os próprios): novo ou comido; `null` = saiu do chão. */
+  onItems(cb: (id: string, item: NetItem | null) => void): () => void;
   onEnded(cb: (ended: boolean) => void): () => void;
   /** Anfitrião: a noite acabou. */
   end(): Promise<void>;

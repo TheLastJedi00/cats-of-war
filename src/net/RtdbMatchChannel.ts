@@ -19,7 +19,7 @@ import { ENTRY_IDS, type EntryId, type NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
 import type { WhimState } from "../match/whims";
-import type { MatchChannel, NetMess, NetSfx } from "./MatchChannel";
+import type { MatchChannel, NetItem, NetMess, NetSfx } from "./MatchChannel";
 
 const isEntry = (v: unknown): v is EntryId => typeof v === "string" && (ENTRY_IDS as string[]).includes(v);
 
@@ -46,7 +46,7 @@ function toAction(v: Record<string, unknown>): SimAction | null {
         ? { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true, crit: true }
         : { type: "hit", ...base, roach: String(v.roach), dmg: Number(v.dmg) || 0, chinelo: v.chinelo === true };
     case "status":
-      return { type: "status", ...base, roach: String(v.roach), status: v.status as "stun", secs: Number(v.secs) || 0 };
+      return { type: "status", ...base, roach: String(v.roach), status: v.status as "stun" | "slow", secs: Number(v.secs) || 0 };
     case "push":
       return { type: "push", ...base, roach: String(v.roach), dx: Number(v.dx) || 0, dy: Number(v.dy) || 0, px: Number(v.px) || 0 };
     case "faint":
@@ -57,6 +57,8 @@ function toAction(v: Record<string, unknown>): SimAction | null {
       return { type: "slipper_hit", ...base, targetUid: String(v.targetUid ?? "") };
     case "mess_pts":
       return { type: "mess_pts", ...base, pct: Number(v.pct) || 0 };
+    case "summon":
+      return { type: "summon", ...base };
   }
   return null;
 }
@@ -263,6 +265,39 @@ export class RtdbMatchChannel implements MatchChannel {
         () => {},
       ),
     );
+  }
+
+  sendItem(i: Omit<NetItem, "uid" | "by">): void {
+    const { id, ...rest } = i;
+    void set(this.r(`items/${id}`), { ...rest, uid: this.uid, x: round1(i.x), y: round1(i.y), t: round1(i.t) }).catch(() => {});
+  }
+
+  removeItem(id: string): void {
+    void remove(this.r(`items/${id}`)).catch(() => {});
+  }
+
+  async takeItem(id: string): Promise<boolean> {
+    try {
+      await set(this.r(`items/${id}/by`), this.uid);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  onItems(cb: (id: string, item: NetItem | null) => void): () => void {
+    const emit = (s: { key: string | null; val(): unknown }) => {
+      const v = s.val() as Omit<NetItem, "id"> | null;
+      if (s.key && v) cb(s.key, { ...v, id: s.key });
+    };
+    const offAdd = onChildAdded(this.r("items"), emit, () => {});
+    const offChange = onChildChanged(this.r("items"), emit, () => {});
+    const offRemove = onChildRemoved(this.r("items"), (s) => s.key && cb(s.key, null), () => {});
+    return this.track(() => {
+      offAdd();
+      offChange();
+      offRemove();
+    });
   }
 
   onEnded(cb: (ended: boolean) => void): () => void {

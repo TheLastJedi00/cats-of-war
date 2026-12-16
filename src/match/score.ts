@@ -202,7 +202,7 @@ function catStatsJSON(stats: CatStats): CatStats {
 export class Scoreboard {
   killed = 0;
   fastClearSec = 0;
-  byCat: Record<CatId, CatStats> = { chico: emptyCatStats(), nezuko: emptyCatStats(), neskau: emptyCatStats() };
+  byCat = Object.fromEntries(CATS.map((c) => [c, emptyCatStats()])) as Record<CatId, CatStats>;
 
   static from(json: Partial<ScoreJSON> | null | undefined): Scoreboard {
     const s = new Scoreboard();
@@ -284,11 +284,7 @@ export class Scoreboard {
     return {
       killed: this.killed,
       fastClearSec: this.fastClearSec,
-      byCat: {
-        chico: catStatsJSON(this.byCat.chico),
-        nezuko: catStatsJSON(this.byCat.nezuko),
-        neskau: catStatsJSON(this.byCat.neskau),
-      },
+      byCat: Object.fromEntries(CATS.map((c) => [c, catStatsJSON(this.byCat[c])])) as Record<CatId, CatStats>,
     };
   }
 }
