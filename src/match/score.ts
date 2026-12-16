@@ -193,6 +193,11 @@ export function highlightPointsBase(stats: CatStats): number {
   return Math.floor(stats.bellSec) * 3 + stats.bellBonus + stats.whimPoints;
 }
 
+/** Cópia para a rede: o tempo do Guizo vai com 2 casas (o anfitrião guarda o valor bruto). */
+function catStatsJSON(stats: CatStats): CatStats {
+  return { ...stats, bellSec: Math.round(stats.bellSec * 100) / 100 };
+}
+
 /** Placar da noite, mantido pelo anfitrião e publicado para todos. */
 export class Scoreboard {
   killed = 0;
@@ -262,7 +267,8 @@ export class Scoreboard {
   }
 
   addBellTime(cat: CatId, seconds: number): void {
-    if (seconds > 0) this.byCat[cat].bellSec = Math.round((this.byCat[cat].bellSec + seconds) * 10) / 10;
+    // Fix 024.2: soma bruta. Chamada uma vez por quadro (~0,017 s); arredondar aqui zerava tudo.
+    if (seconds > 0) this.byCat[cat].bellSec += seconds;
   }
 
   awardBellFinish(cat: CatId, bonus = 40): void {
@@ -279,9 +285,9 @@ export class Scoreboard {
       killed: this.killed,
       fastClearSec: this.fastClearSec,
       byCat: {
-        chico: { ...this.byCat.chico },
-        nezuko: { ...this.byCat.nezuko },
-        neskau: { ...this.byCat.neskau },
+        chico: catStatsJSON(this.byCat.chico),
+        nezuko: catStatsJSON(this.byCat.nezuko),
+        neskau: catStatsJSON(this.byCat.neskau),
       },
     };
   }

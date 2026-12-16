@@ -126,7 +126,8 @@ export class GoldenBell {
         this.y = owner.y;
         this.level = owner.level;
         if (dt > 0 && t <= BELL_FINISH_S) {
-          this.heldSec[owner.uid] = Math.round(((this.heldSec[owner.uid] ?? 0) + dt) * 100) / 100;
+          // Fix 024.2: soma bruta por quadro; o arredondamento fica no toJSON.
+          this.heldSec[owner.uid] = (this.heldSec[owner.uid] ?? 0) + dt;
           creditedCat = owner.cat;
           creditedSec = dt;
         }
@@ -210,7 +211,7 @@ export class GoldenBell {
       y: Math.round(this.y * 10) / 10,
       level: this.level,
       immuneUntil: Math.round(this.immuneUntil * 10) / 10,
-      heldSec: { ...this.heldSec },
+      heldSec: Object.fromEntries(Object.entries(this.heldSec).map(([uid, sec]) => [uid, Math.round(sec * 100) / 100])),
       finished: this.finished,
       lastEvent: this.lastEvent ? { ...this.lastEvent } : null,
     };
