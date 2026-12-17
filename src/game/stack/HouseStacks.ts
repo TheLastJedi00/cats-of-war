@@ -2,7 +2,8 @@ import Phaser from "phaser";
 import { normalMap, SPRITE_NORMALS } from "../hd/normals";
 import { useFake3D } from "./Fake3DTransformer";
 import { shade, SIDE_SHADE, sliceSpec, type Crop } from "./model";
-import type { PlacedStack } from "./stackShadows";
+import { SHADOW_DEPTH } from "../hd/shadowDir";
+import { shadowRects, type PlacedStack } from "./stackShadows";
 
 /**
  * Peças em volume dos móveis (spec 029). Cada caixa vira tampo, frente e laterais, cortados nas
@@ -152,12 +153,48 @@ function buildAtlas(scene: Phaser.Scene, key: string, frames: Frame[]): void {
   tex.setDataSource(normal);
 }
 
+/** Alfa das sombras (os da spec 028). */
+const SHADOW_ALPHA = { day: 0.28, night: 0.35 };
+const SHADOW_BLUR = 1.5;
+
+/** Sombra de uma pilha: as pegadas das fatias numa textura própria, borrada uma vez. */
+function shadowImage(scene: Phaser.Scene, src: StackSource, night: boolean): Phaser.GameObjects.Image | null {
+  const rects = shadowRects([src], night);
+  if (!rects.length) return null;
+  const pad = 4;
+  const x0 = Math.floor(Math.min(...rects.map((r) => r.x))) - pad;
+  const y0 = Math.floor(Math.min(...rects.map((r) => r.y))) - pad;
+  const x1 = Math.ceil(Math.max(...rects.map((r) => r.x + r.w))) + pad;
+  const y1 = Math.ceil(Math.max(...rects.map((r) => r.y + r.h))) + pad;
+  const key = `house:stack-shadow:${night ? "noite" : "dia"}:${src.id}`;
+  if (!scene.textures.exists(key)) {
+    const sil = document.createElement("canvas");
+    sil.width = x1 - x0;
+    sil.height = y1 - y0;
+    const g = sil.getContext("2d")!;
+    g.fillStyle = "#000";
+    for (const r of rects) g.fillRect(Math.round(r.x - x0), Math.round(r.y - y0), r.w, r.h);
+    const c = document.createElement("canvas");
+    c.width = sil.width;
+    c.height = sil.height;
+    const b = c.getContext("2d")!;
+    b.filter = `blur(${SHADOW_BLUR}px)`;
+    b.drawImage(sil, 0, 0);
+    scene.textures.addCanvas(key, c);
+  }
+  const img = scene.add.image(x0, y0, key).setOrigin(0, 0).setDepth(SHADOW_DEPTH).setAlpha(night ? SHADOW_ALPHA.night : SHADOW_ALPHA.day).setVisible(false);
+  img.setData("hdUnlit", true);
+  return img;
+}
+
 export class HouseStacks {
   private readonly groups = new Map<string, Phaser.GameObjects.Image[]>();
+  private readonly shadows = new Map<string, Phaser.GameObjects.Image>();
   private readonly hidden = new Set<string>();
   private on = false;
+  private shadowsOn = false;
 
-  constructor(scene: Phaser.Scene, sources: StackSource[]) {
+  constructor(scene: Phaser.Scene, sources: StackSource[], night: boolean) {
     for (const src of sources) {
       const key = `house:stack:${src.id}`;
       const { frames, pieces } = piecesOf(src);
@@ -168,7 +205,16 @@ export class HouseStacks {
         return img;
       });
       this.groups.set(src.id, imgs);
+      const sh = shadowImage(scene, src, night);
+      if (sh) this.shadows.set(src.id, sh);
     }
+  }
+
+  /** Sombras das pilhas (no lugar das silhuetas da spec 028 nos móveis). */
+  setShadows(on: boolean): void {
+    if (on === this.shadowsOn) return;
+    this.shadowsOn = on;
+    this.refresh();
   }
 
   /** Falso 3D ligado ou desligado (pilhas no lugar dos sprites dos móveis). */
@@ -197,6 +243,7 @@ export class HouseStacks {
     for (const [id, imgs] of this.groups) {
       const v = this.shows(id);
       for (const img of imgs) img.setVisible(v);
+      this.shadows.get(id)?.setVisible(v && this.shadowsOn);
     }
   }
 }

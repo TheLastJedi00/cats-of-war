@@ -113,7 +113,7 @@ export class HdLighting {
   protected apply(): void {
     const lights = this.scene.lights;
     this.map.setHdLight(this.f.light);
-    this.fake3d.setLevel(this.level, this.f.tilt);
+    this.fake3d.setLevel(this.level, this.f.tilt, this.f.shadows);
     this.applyPost();
     if (!this.f.light) {
       lights.disable();

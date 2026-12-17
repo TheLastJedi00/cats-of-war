@@ -212,8 +212,9 @@ export class HouseMap {
   }
 
   /** Falso 3D (spec 029): móveis em volume no lugar dos sprites (os tombados voltam ao sprite). */
-  setFake3D(on: boolean): void {
+  setFake3D(on: boolean, shadows: boolean): void {
     this.stacks?.setOn(on);
+    this.stacks?.setShadows(shadows);
     // A face da parede do fundo sai do chão e vai em pé para a câmera dela (BackWall).
     if (on) {
       this.roomImg.setCrop(0, WALL_H, ROOM_W, ROOM_H - WALL_H);
@@ -326,7 +327,7 @@ export class HouseMap {
         useFake3D(this.tvGlow, { mode: "quad3d", pts: [x0, yN, TV_Z.z1 + 2, x0, yN, TV_Z.z1, x1, yN, TV_Z.z1, x1, yN, TV_Z.z1 + 2] });
       }
     }
-    this.stacks = new HouseStacks(this.scene, sources);
+    this.stacks = new HouseStacks(this.scene, sources, this.night);
     this.syncStacks();
   }
 
