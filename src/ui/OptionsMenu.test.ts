@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InstallState } from "../app/install";
 
 const played: string[] = [];
@@ -9,6 +9,10 @@ vi.mock("./uiSound", async (orig) => ({
 }));
 const { OptionsMenu } = await import("./OptionsMenu");
 const { uiSoundFor } = await import("./uiSound");
+const { graphics } = await import("../game/hd/quality");
+
+// jsdom não tem WebGL: sem isto o nível padrão seria Baixo (spec 028).
+beforeEach(() => graphics().set("alto"));
 
 function fakeInstall(state: InstallState) {
   const listeners = new Set<(s: InstallState) => void>();
@@ -60,16 +64,16 @@ afterEach(() => {
 });
 
 describe("OptionsMenu (spec 021)", () => {
-  it("abre um modal Opções com Instalar, Música, Efeitos, Sair da conta e Voltar, nessa ordem", () => {
+  it("abre um modal Opções com Instalar, Música, Efeitos, Gráficos, Sair da conta e Voltar, nessa ordem", () => {
     setup();
     expect(panel()!.getAttribute("aria-label")).toBe("Opções");
     expect(panel()!.querySelector("h2")!.textContent).toBe("Opções");
-    expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Sair da conta", "Voltar"]);
+    expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Gráficos: Alto", "Sair da conta", "Voltar"]);
   });
 
   it("com conta logada, Conta aparece antes de Sair da conta (spec 026)", () => {
     setup("prompt", fakeAccount());
-    expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Conta", "Sair da conta", "Voltar"]);
+    expect(titles()).toEqual(["Instalar app (Experimental)", "Música: On", "Efeitos sonoros: On", "Gráficos: Alto", "Conta", "Sair da conta", "Voltar"]);
     expect(byTitle("Conta").textContent).toContain("Senha, e-mail e Google.");
   });
 
