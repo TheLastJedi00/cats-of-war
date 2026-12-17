@@ -227,7 +227,7 @@ export class TrainingScene extends Phaser.Scene {
   /** Holofote (spec 028): o próprio gato some do foco quando está Escondido, camuflado ou invisível. */
   protected hdHooks(): HdHooks {
     const s = this.player.sprite;
-    return { self: () => ({ x: s.x, y: s.y, visible: s.visible && s.alpha >= 0.99 }) };
+    return { self: () => ({ x: s.x, y: s.y, visible: s.visible && s.alpha >= 0.99 }), log: (html) => this.log(html) };
   }
 
   protected startPoint(): Point {

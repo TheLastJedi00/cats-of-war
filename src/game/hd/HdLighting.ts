@@ -5,7 +5,7 @@ import { Dust } from "./dust";
 import { NormalQueue } from "./hdTextures";
 import { EYE_COLOR, eyeMask } from "./eyes";
 import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
-import { features, graphics, type Gfx, type GfxFeatures } from "./quality";
+import { FpsGuard, features, graphics, type Gfx, type GfxFeatures } from "./quality";
 
 /** Profundidade a partir da qual nada recebe luz (véu, nomes, números, "!"). */
 export const UNLIT_DEPTH = 9500;
@@ -24,6 +24,8 @@ const HD_TINT = "hdTint";
 export interface HdHooks {
   self?: () => { x: number; y: number; visible: boolean } | null;
   allies?: () => { x: number; y: number; color: number }[];
+  /** Aviso no registro da cena (queda automática de gráficos). */
+  log?: (html: string) => void;
 }
 
 /**
@@ -41,6 +43,8 @@ export class HdLighting {
   private readonly normals: NormalQueue;
   private readonly shadows: CastShadows;
   private readonly dust: Dust;
+  /** Abaixo de 45 fps por 5 s: desce um nível, uma vez por sessão. */
+  private readonly fps = new FpsGuard();
   /** Pós da câmera e glow da TV, criados uma vez e ligados/desligados pelo nível. */
   private post: { grade?: Phaser.Filters.ColorMatrix; tilt?: Phaser.Filters.Bokeh; vignette?: Phaser.Filters.Vignette; tvGlow?: Phaser.Filters.Glow | null } = {};
   /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
@@ -59,12 +63,21 @@ export class HdLighting {
     this.dust = new Dust(scene, map);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
-    const tick = () => this.update();
+    const tick = (_t: number, deltaMs: number) => {
+      this.watchFps(deltaMs / 1000);
+      this.update();
+    };
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, tick);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       scene.events.off(Phaser.Scenes.Events.POST_UPDATE, tick);
       this.destroy();
     });
+  }
+
+  private watchFps(dt: number): void {
+    if (this.level === "baixo" || !this.fps.sample(dt)) return;
+    const g = graphics().autoLower();
+    if (g) this.hooks.log?.(`Gráficos ajustados para ${g === "medio" ? "Médio" : "Baixo"} para manter o jogo fluido.`);
   }
 
   get gfx(): Gfx {
@@ -86,6 +99,8 @@ export class HdLighting {
     this.level = next;
     this.f = features(next);
     this.apply();
+    // O ☰ pausa a cena (sem POST_UPDATE), mas ela segue desenhando: aplica já, sem esperar o menu fechar.
+    this.update();
   }
 
   /** Liga ou desliga as camadas do nível atual. */
