@@ -2,7 +2,9 @@ import type { InstallPrompt } from "../app/install";
 import { isMusicMuted, onMusicMuteChange } from "../audio/musicMute";
 import { isMuted, onMuteChange } from "../audio/sfx";
 import { AccountMenu, type AccountAuth, type AccountMenuHandle } from "./AccountMenu";
+import { gfxLabel, graphics } from "../game/hd/quality";
 import { Button } from "./Button";
+import { cycleGraphics } from "./GraphicsToggle";
 import { h } from "./dom";
 import { LogoutButton } from "./LogoutButton";
 import { Overlay } from "./Overlay";
@@ -51,13 +53,19 @@ function toggleItem(o: {
 
 /**
  * Modal Opções do menu principal (spec 021): Instalar app (Experimental) quando dá para
- * instalar, Música, Efeitos sonoros, Conta (spec 026) e, separado, Sair da conta. Voltar, Esc e tocar fora fecham;
+ * instalar, Música, Efeitos sonoros, Gráficos (spec 028), Conta (spec 026) e, separado, Sair da conta. Voltar, Esc e tocar fora fecham;
  * o foco volta para quem abriu.
  */
 export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
   const install = item("Instalar app (Experimental)", "Atalho na tela inicial, abre em tela cheia.", () => void installApp());
   const music = toggleItem({ label: musicLabel, hint: "Música do menu e das partidas.", isMuted: isMusicMuted, onChange: onMusicMuteChange, toggle: toggleMusic });
   const sfx = toggleItem({ label: sfxLabel, hint: "Golpes, mobs e sons dos botões.", isMuted, onChange: onMuteChange, toggle: toggleSfx });
+  // Gráficos (spec 028): troca Alto → Médio → Baixo; o rótulo segue a queda automática também.
+  const gfx = item("", "Luz, sombras e efeitos do cenário.", () => cycleGraphics());
+  gfx.el.dataset.sfx = "off";
+  const syncGfx = () => (gfx.title.textContent = gfxLabel(graphics().level));
+  syncGfx();
+  const offGfx = graphics().onChange(syncGfx);
   let accountMenu: AccountMenuHandle | null = null;
   const account = item("Conta", "Senha, e-mail e Google.", () => {
     if (!o.account) return;
@@ -72,7 +80,7 @@ export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
   showInstall();
   const offInstall = o.install?.onChange(showInstall);
 
-  const items = h("div", { class: "play-pick" }, install.el, music.el, sfx.el, account.el);
+  const items = h("div", { class: "play-pick" }, install.el, music.el, sfx.el, gfx.el, account.el);
   const overlay = Overlay("Opções", [h("h2", { class: "search__title" }, "Opções"), items, logout, back], () => close());
   overlay.panel.classList.add("play-pick__panel", "options");
 
@@ -102,6 +110,7 @@ export function OptionsMenu(o: OptionsMenuOptions): OptionsMenuHandle {
     offInstall?.();
     music.destroy();
     sfx.destroy();
+    offGfx();
     accountMenu?.close();
     overlay.close();
     o.onClose?.();

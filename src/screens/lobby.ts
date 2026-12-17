@@ -18,6 +18,7 @@ import { Overlay } from "../ui/Overlay";
 import { GameMenu } from "../ui/GameMenu";
 import { selectCharacter } from "../game/selection";
 import { CatPicker, RoomPanel } from "./lobbyRoom";
+import { MAX_LIGHTS } from "../game/hd/quality";
 
 export const lobbyScreen: Screen = async (root, route) => {
   const roomId = route.params.get("room");
@@ -288,6 +289,8 @@ export const lobbyScreen: Screen = async (root, route) => {
     type: Phaser.AUTO,
     parent: stage,
     pixelArt: true,
+    // Visual HD-2D (spec 028): luzes da sala + holofotes + flashes de golpe.
+    render: { maxLights: MAX_LIGHTS },
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
     banner: false,

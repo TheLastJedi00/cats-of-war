@@ -20,6 +20,7 @@ import { MoveButtons } from "../ui/MoveButtons";
 import { GameMenu } from "../ui/GameMenu";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
+import { MAX_LIGHTS } from "../game/hd/quality";
 
 /**
  * Partida (spec 009): uma noite de 4 minutos na sala. `#/match?room=<id>&cat=<gato>` no
@@ -165,6 +166,8 @@ export const matchScreen: Screen = async (root, route) => {
     type: Phaser.AUTO,
     parent: stage,
     pixelArt: true,
+    // Visual HD-2D (spec 028): luzes da sala + holofotes + flashes de golpe.
+    render: { maxLights: MAX_LIGHTS },
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
     banner: false,

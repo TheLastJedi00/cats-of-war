@@ -8,6 +8,7 @@ import { mergeKeys, stick } from "./joystick";
 import { speedFor, velocityFor } from "./movement";
 import { CatRoom } from "./catRoom";
 import { HouseMap } from "./HouseMap";
+import { HdLighting } from "./hd/HdLighting";
 import { followCamera, makeLabel, playAnim, preloadCats, puff, setupShared } from "./scene";
 import { isTyping, releaseButtonFocus } from "./input";
 import { PlayerCat } from "./PlayerCat";
@@ -73,6 +74,7 @@ export class LobbyScene extends Phaser.Scene {
 
     const cam = followCamera(this, this.player.feet, ROOM_W, ROOM_H);
     this.room = new CatRoom(this.map, this.player, cam);
+    new HdLighting(this, this.map);
 
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;

@@ -1,0 +1,178 @@
+/**
+ * Luzes da sala no visual HD-2D (spec 028), derivadas de house.json: cada luz nasce de uma
+ * área que já tem regra (raio de sol, cone da TV, janela, cozinha, corredor). Puro: a cena
+ * só copia esta lista para o LightsManager do Phaser.
+ */
+import { furniture, HOUSE, ROOM_H, TILE } from "../../data/house";
+import { sunPoly } from "../houseEvents";
+
+export interface LightSpec {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  /** 0xRRGGBB */
+  color: number;
+  intensity: number;
+  /** Altura da luz em frações do raio (mais alta = luz mais espalhada e uniforme). */
+  zNormal: number;
+  /** Luz em cone (Phaser `setCone`): direção e larguras em radianos. */
+  cone?: { rotation: number; inner: number; outer: number };
+}
+
+export interface Spot {
+  x: number;
+  y: number;
+  /** O gato deste jogador (foco maior). */
+  own: boolean;
+  /** Tom do aliado (cor da classe). */
+  color?: number;
+}
+
+export interface Flash {
+  x: number;
+  y: number;
+  color: number;
+  /** Idade em s. */
+  age: number;
+}
+
+export interface RoomLightsInput {
+  night: boolean;
+  tvOn: boolean;
+  /** Tempo dos eventos da sala (balanço do sol). */
+  sunT: number;
+  /** Tempo para a cintilação da TV (padrão: sunT). */
+  t?: number;
+  spots?: Spot[];
+  flashes?: Flash[];
+}
+
+export { MAX_LIGHTS } from "./quality";
+import { MAX_LIGHTS } from "./quality";
+/** Flash de golpe que acerta, em s. */
+export const FLASH_S = 0.12;
+export const AMBIENT = { day: 0xefe9f2, night: 0x5a62a0 } as const;
+/** Piso de luz dos personagens à noite. */
+export const ACTOR_FLOOR = 0.55;
+
+const opening = (id: string) => HOUSE.openings.find((o) => o.id === id)!;
+const JANELA = opening("janela");
+const COZINHA = opening("cozinha");
+const CORREDOR = opening("corredor");
+const RACK = furniture("rack");
+const RIGHT = (HOUSE.floor.x + HOUSE.floor.w) * TILE;
+
+/** Mistura a cor da classe com branco para o foco do aliado. */
+export const spotTint = (c: number) => {
+  const ch = (s: number) => Math.round(((c >> s) & 255) * 0.5 + 120);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+
+/** Luzes ao longo da faixa de sol/luar (o Phaser não tem luz em polígono). */
+function beam(prefix: string, t: number, color: number, intensity: number): LightSpec[] {
+  const p = sunPoly(t);
+  const ax = (p[0].x + p[1].x) / 2;
+  const ay = (p[0].y + p[1].y) / 2;
+  const bx = (p[2].x + p[3].x) / 2;
+  const by = (p[2].y + p[3].y) / 2;
+  const width = Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y);
+  return [0.22, 0.68].map((u, i) => ({
+    id: `${prefix}:${i}`,
+    x: ax + (bx - ax) * u,
+    y: ay + (by - ay) * u,
+    radius: width * 1.1,
+    color,
+    intensity: intensity * (1 - u * 0.4),
+    zNormal: 0.6,
+  }));
+}
+
+export function roomLights(o: RoomLightsInput): LightSpec[] {
+  const night = o.night;
+  const t = o.t ?? o.sunT;
+  const winY = ((JANELA.from + JANELA.to) / 2) * TILE;
+  const fixed: LightSpec[] = [
+    { id: "preenchimento", x: RIGHT, y: winY, radius: night ? 1100 : 1700, color: night ? 0x5a6ec8 : 0xffeccd, intensity: night ? 0.16 : 0.22, zNormal: 0.8 },
+    // Sol de dia (acompanha o balanço); luar parado à noite (o polígono no meio do balanço).
+    ...(night ? beam("luar", 0, 0x7896ff, 0.55) : beam("sol", o.sunT, 0xffcd82, 1)),
+    { id: "janela", x: RIGHT - 10, y: winY, radius: night ? 180 : 260, color: night ? 0x8aa4ff : 0xfff4e0, intensity: night ? 0.45 : 0.55, zNormal: 0.35 },
+  ];
+  if (o.tvOn) {
+    const flick = 0.85 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 7.3);
+    fixed.push({
+      id: "tv",
+      x: (RACK.rect[0] + RACK.rect[2] / 2) * TILE,
+      y: RACK.rect[1] * TILE,
+      radius: 560,
+      color: night ? 0x6eaaf0 : 0x8cc8ff,
+      intensity: (night ? 0.5 : 0.22) * flick,
+      zNormal: 0.4,
+      cone: { rotation: -Math.PI / 2, inner: 1.0, outer: 1.9 },
+    });
+  }
+  // Cozinha e corredor: a mesma luz nos dois vãos.
+  const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.4, zNormal: 0.3 };
+  fixed.push({ id: "cozinha", x: TILE * 1.2, y: ((COZINHA.from + COZINHA.to) / 2) * TILE, ...doorway });
+  fixed.push({ id: "corredor", x: ((CORREDOR.from + CORREDOR.to) / 2) * TILE, y: ROOM_H - TILE * 1.2, ...doorway });
+
+  const spots: LightSpec[] = night
+    ? (o.spots ?? []).map((s, i) =>
+        s.own
+          ? { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 112, color: 0xffe8c8, intensity: 0.9, zNormal: 0.25 }
+          : { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 64, color: spotTint(s.color ?? 0xffffff), intensity: 0.5, zNormal: 0.25 },
+      )
+    : [];
+
+  const flashes: LightSpec[] = (o.flashes ?? [])
+    .filter((f) => f.age >= 0 && f.age < FLASH_S)
+    .sort((a, b) => a.age - b.age)
+    .map((f, i) => ({ id: `flash:${i}`, x: f.x, y: f.y, radius: night ? 64 : 48, color: f.color, intensity: 1 - f.age / FLASH_S, zNormal: 0.3 }));
+
+  return [...fixed, ...spots, ...flashes].slice(0, MAX_LIGHTS);
+}
+
+const rgb = (c: number): [number, number, number] => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+export const luminance = ([r, g, b]: readonly number[]) => 0.3 * r + 0.59 * g + 0.11 * b;
+
+/** Luz que chega em (x, y), na mesma conta do shader do Phaser (normal plana), em 0..1 por canal. */
+export function lightAt(lights: LightSpec[], ambient: number, x: number, y: number): [number, number, number] {
+  const out = rgb(ambient);
+  for (const L of lights) {
+    const dx = x - L.x;
+    const dy = y - L.y;
+    const z = L.zNormal * L.radius;
+    const len = Math.hypot(dx, dy, z);
+    let att = Math.max(0, Math.min(1, 1 - (len * len) / (L.radius * L.radius)));
+    if (!att) continue;
+    if (L.cone) {
+      const d = Math.hypot(dx, dy);
+      const dot = d > 0 ? (dx * Math.cos(L.cone.rotation) + dy * Math.sin(L.cone.rotation)) / d : 1;
+      const outer = Math.cos(L.cone.outer / 2);
+      const inner = Math.cos(L.cone.inner / 2);
+      const u = Math.max(0, Math.min(1, (dot - outer) / (inner - outer)));
+      att *= u * u * (3 - 2 * u);
+      if (!att) continue;
+    }
+    const k = att * (z / len) * L.intensity;
+    const c = rgb(L.color);
+    for (let i = 0; i < 3; i++) out[i] += c[i] * k;
+  }
+  return out.map((v) => Math.min(1, v)) as [number, number, number];
+}
+
+/** Tint de um personagem à noite: a luz do lugar, nunca abaixo do piso de 55% de luminância. */
+export function actorTint(lights: LightSpec[], ambient: number, x: number, y: number, floor = ACTOR_FLOOR): number {
+  let c = lightAt(lights, ambient, x, y);
+  const lum = luminance(c);
+  if (lum < floor) {
+    const k = floor / Math.max(lum, 1e-3);
+    c = c.map((v) => Math.min(1, v * k)) as [number, number, number];
+    // Canal estourado: completa com cinza até o piso.
+    const rest = floor - luminance(c);
+    if (rest > 0) c = c.map((v) => Math.min(1, v + rest)) as [number, number, number];
+  }
+  // Para cima: o piso não pode se perder no arredondamento de 8 bits.
+  const ch = (v: number) => Math.min(255, Math.ceil(v * 255 - 1e-9));
+  return (ch(c[0]) << 16) | (ch(c[1]) << 8) | ch(c[2]);
+}
