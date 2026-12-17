@@ -11,7 +11,7 @@ import { registerNode } from "./PerspectiveFilter";
  *   distância dele na tela: depois do filtro, sai em pé e sem escala.
  * - `quad3d`: peça de móvel (tampo ou face) com os 4 cantos dados no mundo, com altura. Cada
  *   canto sobe `z · s(chão)` na mesma coluna do seu pé: as verticais saem retas e a altura
- *   encolhe com a distância. A imagem fica em (0, 0), sem escala nem rotação.
+ *   encolhe com a distância. A posição da imagem não conta (vale a do modo 2D).
  */
 export const TRANSFORMER_NODE = "Fake3DTransformer";
 
@@ -72,8 +72,9 @@ class Fake3DTransformer extends Phaser.Renderer.WebGL.RenderNodes.TransformerIma
     const q = this.quad;
     const { cam, side, top } = fr;
     if (mode === "quad3d" && data?.pts) {
-      // Imagem em (0, 0) sem escala: a matriz calculada é a da câmera (mundo → framebuffer).
-      const m = (this as unknown as { _calcMatrix: Phaser.GameObjects.Components.TransformMatrix })._calcMatrix.matrix;
+      // Matriz da câmera (mundo → framebuffer), sem a transformação da imagem.
+      const v = (ctx.camera as Phaser.Cameras.Scene2D.Camera).getViewMatrix(!ctx.useCanvas);
+      const m = [v.a, v.b, v.c, v.d, v.e, v.f];
       const w = data.pts;
       for (let i = 0, j = 0; i < 8; i += 2, j += 3) {
         const fx = m[0] * w[j] + m[2] * w[j + 1] + m[4];
@@ -105,7 +106,7 @@ export function registerTransformer(scene: Phaser.Scene): boolean {
 /** Usa o transformer do falso 3D num objeto (imagem, sprite ou texto). */
 export function useFake3D(go: Phaser.GameObjects.GameObject, data?: NodeData): void {
   const o = go as GO & { setRenderNodeRole?: (role: string, node: string, data?: object) => unknown; customRenderNodes?: Record<string, unknown> };
-  if (!o.setRenderNodeRole || !("texture" in o)) return;
+  if (!o.setRenderNodeRole || !("texture" in o) || !registerTransformer(go.scene)) return;
   if (!o.customRenderNodes?.Transformer) o.setRenderNodeRole("Transformer", TRANSFORMER_NODE, data ?? {});
   else if (data) Object.assign((o.renderNodeData![TRANSFORMER_NODE] ??= {}), data);
 }
