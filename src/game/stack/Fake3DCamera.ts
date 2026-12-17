@@ -8,15 +8,12 @@ import { PerspectiveController } from "./PerspectiveFilter";
  * da área visível e, por ser mais estreito, colunas dos lados: a câmera passa a desenhar uma
  * área maior (viewport com folga acima e dos lados, para fora do canvas) e o filtro de
  * perspectiva traz só o que aparece. O alvo continua no centro da área visível e os limites
- * continuam sendo os da sala.
- *
- * `symmetric`: folga também embaixo, do tamanho da de cima, para o centro do framebuffer ser o
- * da área visível (tilt-shift e vinheta da spec 028 são centrados no framebuffer).
+ * continuam sendo os da sala. Os filtros externos da spec 028 (cor, tilt-shift, vinheta) já
+ * trabalham sobre a área visível: não precisam de ajuste.
  */
 export class Fake3DCamera {
   private readonly ctrl: PerspectiveController;
   private k = 0;
-  private symmetric = false;
   private key = "";
   frame: Fake3DFrame | null = null;
 
@@ -32,9 +29,8 @@ export class Fake3DCamera {
   }
 
   /** `k = 0` desliga. */
-  set(k: number, symmetric: boolean): void {
+  set(k: number): void {
     this.k = k;
-    this.symmetric = symmetric;
     this.update();
   }
 
@@ -42,16 +38,11 @@ export class Fake3DCamera {
     return this.k > 0;
   }
 
-  /** Folga do framebuffer embaixo (em px da tela). */
-  get bottom(): number {
-    return this.frame && this.symmetric ? this.frame.top : 0;
-  }
-
   /** Refaz a moldura quando a tela, o zoom ou a perspectiva mudam. Chamar a cada quadro. */
   update(): void {
     const cam = this.scene.cameras.main;
     const { width: w, height: h } = this.scene.scale.gameSize;
-    const key = `${w}x${h}:${cam.zoom}:${this.k}:${this.symmetric}`;
+    const key = `${w}x${h}:${cam.zoom}:${this.k}`;
     if (key === this.key) return;
     this.key = key;
     const zoom = cam.zoom;
@@ -65,11 +56,10 @@ export class Fake3DCamera {
       return;
     }
     const { top, side } = framing(w, h, this.k);
-    const bottom = this.symmetric ? top : 0;
-    cam.setViewport(-side, -top, w + 2 * side, h + top + bottom);
-    // A câmera centra o alvo no framebuffer; o centro da área visível fica (top - bottom)/2 px abaixo.
-    cam.setFollowOffset(0, (top - bottom) / (2 * zoom));
-    cam.setBounds(-side / zoom, -top / zoom, this.worldW + (2 * side) / zoom, this.worldH + (top + bottom) / zoom);
+    cam.setViewport(-side, -top, w + 2 * side, h + top);
+    // A câmera centra o alvo no framebuffer; o centro da área visível fica top/2 px abaixo dele.
+    cam.setFollowOffset(0, top / (2 * zoom));
+    cam.setBounds(-side / zoom, -top / zoom, this.worldW + (2 * side) / zoom, this.worldH + top / zoom);
     this.ctrl.active = true;
     this.ctrl.far = h / this.k;
     this.ctrl.pivotY = top + h;

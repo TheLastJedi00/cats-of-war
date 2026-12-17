@@ -38,10 +38,10 @@ export class Fake3D {
     return this.camera?.on ?? false;
   }
 
-  /** `symmetric`: tilt-shift ligado (precisa do centro do framebuffer na área visível). `shadows`: camada de sombras da 028. */
-  setLevel(g: Gfx, symmetric: boolean, shadows: boolean): void {
+  /** `shadows`: camada de sombras da spec 028. */
+  setLevel(g: Gfx, shadows: boolean): void {
     this.level = g;
-    this.camera?.set(g === "baixo" ? 0 : DS_K, symmetric);
+    this.camera?.set(g === "baixo" ? 0 : DS_K);
     this.map.setFake3D(this.on, shadows);
     this.wall?.setFrame(this.camera?.frame ?? null);
   }
