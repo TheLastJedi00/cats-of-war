@@ -1050,6 +1050,8 @@ export class TrainingScene extends Phaser.Scene {
     const r = this.player.fighter.hit(post, base, now, o);
     const killed = post.damage(r.damage, now);
     floatText(this, post.x, post.y - post.top, String(r.damage), r.crit ? "#ffd166" : "#f2ecff", r.crit);
+    // Golpe que acerta acende uma luz curta na cor da classe (spec 028).
+    if (r.damage > 0 && !o.flat) this.hd.flash(post.x, post.y - post.top / 2, parseInt(CLASSES[this.player.char.class].color.slice(1), 16));
     if (killed) {
       onKill?.();
       this.log(post.defeatText);
