@@ -13,6 +13,7 @@ import { Loader } from "../ui/Loader";
 import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
 import { GameMenu } from "../ui/GameMenu";
+import { MAX_LIGHTS } from "../game/hd/quality";
 
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
@@ -125,6 +126,8 @@ export const trainingScreen: Screen = async (root) => {
     type: Phaser.AUTO,
     parent: stage,
     pixelArt: true,
+    // Visual HD-2D (spec 028): luzes da sala + holofotes + flashes de golpe.
+    render: { maxLights: MAX_LIGHTS },
     backgroundColor: "#0b0a14",
     scale: { mode: Phaser.Scale.RESIZE, width: stage.clientWidth, height: stage.clientHeight },
     banner: false,

@@ -19,6 +19,7 @@ import { pausableClock } from "../match/pause";
 import { followCamera, preloadCats, puff, setupShared, type FollowCamera } from "./scene";
 import { CatRoom } from "./catRoom";
 import { HouseMap, type HouseMapOptions } from "./HouseMap";
+import { HdLighting, type HdHooks } from "./hd/HdLighting";
 import { PlayerCat } from "./PlayerCat";
 import { drawStatusIcons, POST_STATUSES, ScratchPost } from "./ScratchPost";
 import type { Target } from "./targets";
@@ -111,6 +112,8 @@ export class TrainingScene extends Phaser.Scene {
   roaches: Target[] = [];
   protected knock: { vx: number; vy: number; until: number } | null = null;
   map!: HouseMap;
+  /** Visual HD-2D (spec 028). */
+  hd!: HdLighting;
   protected room!: CatRoom;
   protected cam!: FollowCamera;
   protected data_!: TrainingData;
@@ -189,6 +192,7 @@ export class TrainingScene extends Phaser.Scene {
 
     this.cam = followCamera(this, this.player.feet, ROOM_W, ROOM_H);
     this.room = new CatRoom(this.map, this.player, this.cam);
+    this.hd = new HdLighting(this, this.map, this.hdHooks());
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = kb.addKeys({ up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D }) as typeof this.keys;
@@ -218,6 +222,12 @@ export class TrainingScene extends Phaser.Scene {
   /** Sala do treino: porta, TV e sol pelo relógio da cena; a porta abre 10 s depois de entrar. */
   protected houseOptions(): HouseMapOptions {
     return { eventTime: () => this.now() - 30, mess: true, log: (h) => this.log(h) };
+  }
+
+  /** Holofote (spec 028): o próprio gato some do foco quando está Escondido, camuflado ou invisível. */
+  protected hdHooks(): HdHooks {
+    const s = this.player.sprite;
+    return { self: () => ({ x: s.x, y: s.y, visible: s.visible && s.alpha >= 0.99 }) };
   }
 
   protected startPoint(): Point {
@@ -1040,6 +1050,8 @@ export class TrainingScene extends Phaser.Scene {
     const r = this.player.fighter.hit(post, base, now, o);
     const killed = post.damage(r.damage, now);
     floatText(this, post.x, post.y - post.top, String(r.damage), r.crit ? "#ffd166" : "#f2ecff", r.crit);
+    // Golpe que acerta acende uma luz curta na cor da classe (spec 028).
+    if (r.damage > 0 && !o.flat) this.hd.flash(post.x, post.y - post.top / 2, parseInt(CLASSES[this.player.char.class].color.slice(1), 16));
     if (killed) {
       onKill?.();
       this.log(post.defeatText);

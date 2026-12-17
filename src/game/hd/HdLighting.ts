@@ -1,0 +1,240 @@
+import Phaser from "phaser";
+import type { HouseMap } from "../HouseMap";
+import { NormalQueue } from "./hdTextures";
+import { EYE_COLOR, eyeMask } from "./eyes";
+import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
+import { features, graphics, type Gfx, type GfxFeatures } from "./quality";
+
+/** Profundidade a partir da qual nada recebe luz (véu, nomes, números, "!"). */
+export const UNLIT_DEPTH = 9500;
+
+/** Personagens: gatos, baratas e filhotes (à noite usam o piso de luz, spec 028). */
+const ACTOR = /^(sheet:|mob:|kitten_)/;
+const isActor = (go: Phaser.GameObjects.GameObject): go is Phaser.GameObjects.Sprite =>
+  go instanceof Phaser.GameObjects.Sprite && ACTOR.test(go.texture.key) && !go.texture.key.endsWith(":eyes");
+/** Gato: `sheet:<id>:<anim>`. */
+const catOf = (key: string) => (key.startsWith("sheet:") ? key.split(":")[1] : null);
+const HD_TINT = "hdTint";
+
+/** O que a cena conta para a luz: o próprio gato e os aliados (holofote, spec 028). */
+export interface HdHooks {
+  self?: () => { x: number; y: number; visible: boolean } | null;
+  allies?: () => { x: number; y: number; color: number }[];
+}
+
+/**
+ * Luz dinâmica do visual HD-2D (spec 028): liga o LightsManager, copia `roomLights` para um
+ * pool fixo de luzes do Phaser a cada quadro e acende os objetos do mundo (`setLighting`).
+ * Segue o nível de gráficos: no Baixo, tudo volta ao visual de antes.
+ */
+export class HdLighting {
+  protected f: GfxFeatures;
+  protected level: Gfx;
+  protected readonly pool: Phaser.GameObjects.Light[] = [];
+  protected specs: LightSpec[] = [];
+  private readonly flashes: { x: number; y: number; color: number; born: number }[] = [];
+  private readonly offGfx: () => void;
+  private readonly normals: NormalQueue;
+  /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
+  private readonly eyes = new Map<Phaser.GameObjects.Sprite, { eye: Phaser.GameObjects.Sprite; glow: Phaser.Filters.Glow | null }>();
+
+  constructor(
+    protected readonly scene: Phaser.Scene,
+    protected readonly map: HouseMap,
+    protected readonly hooks: HdHooks = {},
+  ) {
+    this.level = this.effective(graphics().level);
+    this.f = features(this.level);
+    this.offGfx = graphics().onChange((g) => this.setLevel(g));
+    this.normals = new NormalQueue(scene);
+    this.apply();
+    // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
+    const tick = () => this.update();
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, tick);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, tick);
+      this.destroy();
+    });
+  }
+
+  get gfx(): Gfx {
+    return this.level;
+  }
+
+  get feats(): GfxFeatures {
+    return this.f;
+  }
+
+  /** Renderer Canvas não tem luz: fica no Baixo sem gravar a escolha. */
+  private effective(g: Gfx): Gfx {
+    return this.scene.sys.renderer.type === Phaser.WEBGL ? g : "baixo";
+  }
+
+  setLevel(g: Gfx): void {
+    const next = this.effective(g);
+    if (next === this.level) return;
+    this.level = next;
+    this.f = features(next);
+    this.apply();
+  }
+
+  /** Liga ou desliga as camadas do nível atual. */
+  protected apply(): void {
+    const lights = this.scene.lights;
+    this.map.setHdLight(this.f.light);
+    if (!this.f.light) {
+      lights.disable();
+      return;
+    }
+    lights.enable();
+    lights.setAmbientColor(this.map.night ? AMBIENT.night : AMBIENT.day);
+    while (this.pool.length < MAX_LIGHTS) this.pool.push(lights.addLight(0, 0, 0, 0xffffff, 0));
+  }
+
+  /** Golpe que acertou: luz curta na cor da classe. */
+  flash(x: number, y: number, color: number): void {
+    this.flashes.push({ x, y, color, born: this.scene.time.now / 1000 });
+    if (this.flashes.length > 8) this.flashes.shift();
+  }
+
+  protected spots(): Spot[] {
+    if (!this.f.spot) return [];
+    const out: Spot[] = [];
+    const me = this.hooks.self?.();
+    if (me?.visible) out.push({ x: me.x, y: me.y, own: true });
+    for (const a of this.hooks.allies?.() ?? []) out.push({ x: a.x, y: a.y, own: false, color: a.color });
+    return out;
+  }
+
+  update(): void {
+    const scene = this.scene;
+    const now = scene.time.now / 1000;
+    if (this.f.light) {
+      const flashes: Flash[] = this.flashes.map((f) => ({ x: f.x, y: f.y, color: f.color, age: now - f.born }));
+      this.specs = roomLights({ night: this.map.night, tvOn: this.map.tvOn, sunT: this.map.eventTime(), t: now, spots: this.spots(), flashes });
+      const zoom = scene.cameras.main.zoom;
+      this.pool.forEach((light, i) => {
+        const s = this.specs[i];
+        if (!s) {
+          light.setRadius(0).setIntensity(0);
+          return;
+        }
+        light.x = s.x;
+        light.y = s.y;
+        light.setRadius(s.radius).setColor(s.color).setIntensity(s.intensity);
+        // O shader divide a altura pelo zoom da câmera: compensa para a luz ser a mesma em qualquer zoom.
+        light.setZ(s.zNormal * s.radius * zoom);
+        if (s.cone) light.setCone(s.cone.rotation, s.cone.inner, s.cone.outer);
+        else light.disableCone();
+      });
+    }
+    // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
+    if (this.f.relief) this.normals.run();
+    while (this.flashes.length && now - this.flashes[0].born > 1) this.flashes.shift();
+    this.lightObjects();
+  }
+
+  /** Objetos do mundo recebem luz; nomes, números e o que fica acima do véu, não. */
+  protected lightObjects(): void {
+    const on = this.f.light;
+    const night = on && this.map.night;
+    const cats: Phaser.GameObjects.Sprite[] = [];
+    for (const go of [...this.scene.children.list]) {
+      const lit = go as Phaser.GameObjects.GameObject & { lighting?: boolean; depth: number; setLighting?: (v: boolean) => unknown };
+      if (!lit.setLighting) continue;
+      const actor = isActor(go);
+      // À noite os personagens não usam a luz do shader: recebem a luz do lugar como tint, com piso de 55%.
+      const want = on && lit.depth < UNLIT_DEPTH && !(go instanceof Phaser.GameObjects.Text) && !(night && actor);
+      if (lit.lighting !== want) lit.setLighting(want);
+      if (actor) {
+        this.nightTint(go, night);
+        if (catOf(go.texture.key)) cats.push(go);
+      }
+    }
+    this.updateEyes(cats, night);
+  }
+
+  /** Piso de luz (spec 028). Não briga com o tint do jogo (Muralha, Surto): só mexe no tint que ele mesmo pôs. */
+  private nightTint(sp: Phaser.GameObjects.Sprite, night: boolean): void {
+    const mine = sp.getData(HD_TINT) as number | undefined;
+    const gameTint = sp.isTinted && sp.tintTopLeft !== mine;
+    if (!night) {
+      if (mine !== undefined && !gameTint) sp.clearTint();
+      if (mine !== undefined) sp.setData(HD_TINT, undefined);
+      return;
+    }
+    if (gameTint) return;
+    const t = actorTint(this.specs, AMBIENT.night, sp.x, sp.y - 8);
+    sp.setTint(t).setData(HD_TINT, t);
+  }
+
+  /** Spritesheet só com os olhos de uma animação do gato (uma vez por textura). */
+  private eyeTexture(key: string): string | null {
+    const eyeKey = `${key}:eyes`;
+    const tm = this.scene.textures;
+    if (tm.exists(eyeKey)) return eyeKey;
+    const hex = EYE_COLOR[catOf(key) ?? ""];
+    if (!hex || !tm.exists(key)) return null;
+    const img = tm.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(eyeMask(data, hex)), c.width, c.height), 0, 0);
+    tm.addSpriteSheet(eyeKey, c as unknown as HTMLImageElement, { frameWidth: 32, frameHeight: 32 });
+    return eyeKey;
+  }
+
+  /** Olhos acesos à noite na cor de cada gato; somem quando o gato está escondido, camuflado, invisível ou desmaiado. */
+  private updateEyes(cats: Phaser.GameObjects.Sprite[], night: boolean): void {
+    const seen = new Set(cats);
+    for (const [cat, e] of this.eyes)
+      if (!seen.has(cat) || !cat.active) {
+        e.eye.destroy();
+        this.eyes.delete(cat);
+      }
+    for (const cat of cats) {
+      const show = night && cat.visible && cat.alpha >= 0.99;
+      let e = this.eyes.get(cat);
+      if (!show) {
+        e?.eye.setVisible(false);
+        continue;
+      }
+      const key = this.eyeTexture(cat.texture.key);
+      if (!key) continue;
+      if (!e) {
+        const eye = this.scene.add.sprite(0, 0, key, 0);
+        eye.setLighting(false);
+        e = { eye, glow: null };
+        this.eyes.set(cat, e);
+      }
+      const { eye } = e;
+      eye
+        .setTexture(key, cat.frame.name)
+        .setPosition(cat.x, cat.y)
+        .setOrigin(cat.originX, cat.originY)
+        .setScale(cat.scaleX, cat.scaleY)
+        .setFlip(cat.flipX, cat.flipY)
+        .setRotation(cat.rotation)
+        .setDepth(cat.depth + 0.001)
+        .setVisible(true);
+      // Glow só no Alto (bloom).
+      if (this.f.bloom && !e.glow) {
+        eye.enableFilters();
+        e.glow = eye.filters?.internal.addGlow(parseInt(EYE_COLOR[catOf(cat.texture.key)!].slice(1), 16), 3, 0, 1, false, 8, 6) ?? null;
+      }
+      if (e.glow) e.glow.active = this.f.bloom;
+    }
+  }
+
+  destroy(): void {
+    this.offGfx();
+    this.normals.destroy();
+    for (const e of this.eyes.values()) e.eye.destroy();
+    this.eyes.clear();
+    for (const l of this.pool) this.scene.lights?.removeLight(l);
+    this.pool.length = 0;
+  }
+}

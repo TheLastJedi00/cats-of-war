@@ -48,8 +48,8 @@ export interface RoomLightsInput {
   flashes?: Flash[];
 }
 
-/** Luzes por câmera (`render.maxLights` das cenas). */
-export const MAX_LIGHTS = 12;
+export { MAX_LIGHTS } from "./quality";
+import { MAX_LIGHTS } from "./quality";
 /** Flash de golpe que acerta, em s. */
 export const FLASH_S = 0.12;
 export const AMBIENT = { day: 0xefe9f2, night: 0x5a62a0 } as const;
@@ -119,8 +119,8 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
   const spots: LightSpec[] = night
     ? (o.spots ?? []).map((s, i) =>
         s.own
-          ? { id: `holofote:${i}`, x: s.x, y: s.y - 6, radius: 112, color: 0xffe8c8, intensity: 0.42, zNormal: 0.5 }
-          : { id: `holofote:${i}`, x: s.x, y: s.y - 6, radius: 64, color: spotTint(s.color ?? 0xffffff), intensity: 0.22, zNormal: 0.5 },
+          ? { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 112, color: 0xffe8c8, intensity: 0.9, zNormal: 0.25 }
+          : { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 64, color: spotTint(s.color ?? 0xffffff), intensity: 0.5, zNormal: 0.25 },
       )
     : [];
 

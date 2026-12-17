@@ -25,7 +25,7 @@ Depende das specs 008 (mapa e sala), 009 (partida à noite), 021 (menu de opçõ
 | Sombras projetadas | Silhueta de cada móvel, arranhador, gato e barata, **cisalhada para longe da luz principal** (dia: janela → esquerda; noite: TV → para cima), num `Layer` próprio abaixo dos objetos, com `addBlur` | Leitura clara de altura. A sombra de contato (elipse) continua |
 | Dia × noite | Treino e Lobby = **dia** (ambiente `#efe9f2`). Partida = **noite** (ambiente `#5a62a0` + TV, corredor e luar) | Segue a regra atual (`night` em `HouseMapOptions`) |
 | Legibilidade à noite | **Piso de luz** nos personagens: gatos e baratas nunca ficam abaixo de 55% de luminância (contorno de luz fria) | O escuro não pode esconder barata do jogador; *Escondido* continua sendo só a regra da spec 008 |
-| Holofote à noite | Foco de luz de **borda curta** preso ao pé do **próprio gato** (raio `112`, `#ffe8c8`, `0.42`, "respira" ±3%) e foco menor nos **aliados** (raio `64`, tom da classe, `0.22`). Fica **fora do bloom**. Cada cliente desenha o seu; **some quando o gato está Escondido** | Destaca o jogador no escuro e mantém o time localizável, sem revelar quem se escondeu |
+| Holofote à noite | Foco de luz de **borda curta** preso ao pé do **próprio gato** (raio `112`, `#ffe8c8`, intensidade `0.9`, luz baixa `zNormal 0.25`, "respira" ±3%) e foco menor nos **aliados** (raio `64`, tom da classe, `0.5`). Fica **fora do bloom**. Cada cliente desenha o seu; **some quando o gato está Escondido** | Destaca o jogador no escuro e mantém o time localizável, sem revelar quem se escondeu |
 | Olhos à noite | Pixels de olho (`pal.e`) dos gatos viram **emissivos na cor de cada gato** (sem luz por cima) e, no Alto, ganham halo borrado da mesma cor. Escondido (spec 008) **desliga** o brilho | Charme de gato no escuro sem entregar quem está escondido |
 | Golpes | Golpe que acerta gera **luz pontual de 120 ms** na cor da classe (`#4a90e2`, `#9b6bdf`, `#f5a623`, `#e86f2c`, `#34c78a`) | Impacto visível sem efeito novo de gameplay |
 | Partículas | **Poeira** flutuando no raio de sol (dia) e no cone da TV (noite), no máximo **60** | Mostra o volume da luz; barato |
@@ -66,7 +66,7 @@ Coordenadas em tiles (`TILE = 32`) de `house.json`. A intensidade é de `0` a `1
 | Janela | `addLight` na abertura `janela` | `#fff4e0`, raio `260` | `#8aa4ff`, raio `180` |
 | TV (ligada) | `addLight(...).setCone(...)` alinhada a `rack.mechanic.cone`, saindo da tela (cortada na borda do rack) + cintilação | `#8cc8ff`, `0.22` | `#6eaaf0`, `0.45–0.55` (cintila) |
 | Cozinha e corredor | Uma `addLight` em cada vão (`cozinha` e `corredor`), **com os mesmos valores** | `#ffdcaa`, raio `140`, `0.4` | `#b4dcff`, raio `120`, `0.45` |
-| Holofote | `addLight` presa ao gato (borda curta, achatada em 3/4) | — | próprio: `#ffe8c8`, raio `112`, `0.42` · aliado: tom da classe, raio `64`, `0.22` |
+| Holofote | `addLight` presa ao gato (borda curta, achatada em 3/4) | — | próprio: `#ffe8c8`, raio `112`, `0.9` · aliado: tom da classe, raio `64`, `0.5` (no shader do Phaser a atenuação é suave: precisa de luz baixa e forte) |
 | Golpe | `addPointLight` por `120 ms` | cor da classe, raio `48` | cor da classe, raio `64` |
 
 A TV quebrada ou desligada (spec 008) **apaga** a luz da TV. O sol só existe de dia (`night: false`).
