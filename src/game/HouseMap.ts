@@ -25,6 +25,10 @@ import { CHINELADA, FALL_S, HouseProps, TIP_S, type PropEvent, type PropItem } f
 import { MessState } from "./mess";
 import type { JumpScale } from "./PlayerCat";
 import { chairTippedRect, Terrain, TV_CONE_PX } from "./terrain";
+import { WALL_H } from "./stack/BackWall";
+import { useFake3D } from "./stack/Fake3DTransformer";
+import { HouseStacks, type StackSource } from "./stack/HouseStacks";
+import { boxesOf, TV_Z } from "./stack/model";
 
 export interface HouseMapOptions {
   /** Tempo dos eventos da sala em s (porta, TV, sol). No Lobby, o relógio do servidor. */
@@ -90,8 +94,12 @@ export class HouseMap {
   private readonly art = houseArt();
   private readonly furn = new Map<string, { f: Furniture; img: Phaser.GameObjects.Image; spr: FurnitureSprite }>();
   private tvImg!: Phaser.GameObjects.Image;
-  private tvGlow!: Phaser.GameObjects.Rectangle;
+  private tvGlow!: Phaser.GameObjects.Image;
+  /** Móveis em volume do falso 3D (spec 029). */
+  private stacks: HouseStacks | null = null;
   private doorTex!: Phaser.Textures.CanvasTexture;
+  private roomImg!: Phaser.GameObjects.Image;
+  private doorImg!: Phaser.GameObjects.Image;
   private doorA = -1;
   private bang!: Phaser.GameObjects.Text;
   private floorG!: Phaser.GameObjects.Graphics;
@@ -193,7 +201,7 @@ export class HouseMap {
   }
 
   /** Faixa de brilho da tela da TV (emissivo com glow no visual HD-2D, spec 028). */
-  get tvGlowObject(): Phaser.GameObjects.Rectangle {
+  get tvGlowObject(): Phaser.GameObjects.Image {
     return this.tvGlow;
   }
 
@@ -201,6 +209,29 @@ export class HouseMap {
   setHdLight(on: boolean): void {
     this.hdLight = on;
     this.veil?.setVisible(!on);
+  }
+
+  /** Falso 3D (spec 029): móveis em volume no lugar dos sprites (os tombados voltam ao sprite). */
+  setFake3D(on: boolean, shadows: boolean): void {
+    this.stacks?.setOn(on);
+    this.stacks?.setShadows(shadows);
+    // A face da parede do fundo sai do chão e vai em pé para a câmera dela (BackWall).
+    if (on) {
+      this.roomImg.setCrop(0, WALL_H, ROOM_W, ROOM_H - WALL_H);
+      this.doorImg.setCrop(0, WALL_H - DOOR_BOX.y, DOOR_BOX.w, DOOR_BOX.h - WALL_H + DOOR_BOX.y);
+    } else {
+      this.roomImg.setCrop();
+      this.doorImg.setCrop();
+    }
+    this.syncStacks();
+  }
+
+  /** Esconde o sprite de quem está em volume; mostra o de quem não está (e não quebrou). */
+  private syncStacks(): void {
+    const st = this.stacks;
+    if (!st) return;
+    for (const { f, img } of this.furn.values()) if (st.ids.includes(f.id)) img.setVisible(!st.shows(f.id) && !this.tips.some((t) => t.id === f.id && t.done));
+    this.tvImg.setVisible(!st.shows("tv") && !this.tips.some((t) => t.id === "rack" && t.done));
   }
 
   // ---------- Montagem ----------
@@ -213,12 +244,12 @@ export class HouseMap {
       art.drawRoom(room.getContext());
       room.refresh();
     }
-    s.add.image(0, 0, "house:room").setOrigin(0, 0).setDepth(0);
+    this.roomImg = s.add.image(0, 0, "house:room").setOrigin(0, 0).setDepth(0);
 
     this.doorTex = s.textures.exists("house:door")
       ? (s.textures.get("house:door") as Phaser.Textures.CanvasTexture)
       : s.textures.createCanvas("house:door", DOOR_BOX.w, DOOR_BOX.h)!;
-    s.add.image(DOOR_BOX.x, DOOR_BOX.y, "house:door").setOrigin(0, 0).setDepth(1.5);
+    this.doorImg = s.add.image(DOOR_BOX.x, DOOR_BOX.y, "house:door").setOrigin(0, 0).setDepth(1.5);
     this.bang = s.add
       .text(DOOR.hinge[0] * TILE + 110, 64, "!", { fontFamily: "VT323", fontSize: "22px", color: "#ffd166", stroke: "#0b0a14", strokeThickness: 3, resolution: 4 })
       .setOrigin(0.5, 1)
@@ -247,9 +278,17 @@ export class HouseMap {
         if (!s.textures.exists("house:tv")) s.textures.addCanvas("house:tv", spr.tv.c);
         const tv = spr.tv;
         this.tvImg = s.add.image(tv.x + tv.c.width / 2, tv.y + tv.c.height, "house:tv").setOrigin(0.5, 1).setDepth(footBottom(RACK) + 2);
-        this.tvGlow = s.add.rectangle(tv.x + 2, tv.y - 2, tv.c.width - 4, 2, 0x9fd8ff, 0.6).setOrigin(0, 0).setDepth(footBottom(RACK) + 2.1);
+        this.tvGlow = s.add
+          .image(tv.x + 2, tv.y - 2, "__WHITE")
+          .setOrigin(0, 0)
+          .setDisplaySize(tv.c.width - 4, 2)
+          .setTint(0x9fd8ff)
+          .setAlpha(0.6)
+          .setDepth(footBottom(RACK) + 2.1);
       }
     }
+
+    this.buildStacks();
 
     // Chinelos da sapateira, em cima dela.
     const sap = pxRect(SAPATEIRA.rect);
@@ -266,6 +305,30 @@ export class HouseMap {
       .setDepth(9050)
       .setVisible(false);
     this.placeItems();
+  }
+
+  /** Pilhas do falso 3D (spec 029), montadas da mesma arte dos sprites. Só no WebGL. */
+  private buildStacks(): void {
+    if (this.scene.sys.renderer.type !== Phaser.WEBGL) return;
+    const sources: StackSource[] = [];
+    for (const { f, spr } of this.furn.values()) {
+      const back = f.kind === "cadeira" ? (f.rect[1] < MESA.rect[1] ? "n" : "s") : null;
+      const boxes = boxesOf(f.kind ?? f.id, Math.round(f.rect[2] * TILE), Math.round(f.rect[3] * TILE), -spr.oy, back);
+      if (!boxes) continue;
+      sources.push({ id: f.id, x: f.rect[0] * TILE, y: f.rect[1] * TILE, boxes, canvas: spr.c, ox: spr.ox ?? 0, depth: footBottom(f) });
+      if (spr.tv) {
+        const [tx, ty, , th] = RACK.tv!;
+        const tvBoxes = boxesOf("tv", spr.tv.c.width, Math.round(th * TILE), 0)!;
+        sources.push({ id: "tv", x: tx * TILE, y: ty * TILE, boxes: tvBoxes, canvas: spr.tv.c, ox: 0, depth: footBottom(RACK) + 2 });
+        // Brilho da tela: borda de cima, do lado da tela (norte), no topo da pilha da TV.
+        const x0 = tx * TILE + 2;
+        const x1 = tx * TILE + spr.tv.c.width - 2;
+        const yN = ty * TILE;
+        useFake3D(this.tvGlow, { mode: "quad3d", pts: [x0, yN, TV_Z.z1 + 2, x0, yN, TV_Z.z1, x1, yN, TV_Z.z1, x1, yN, TV_Z.z1 + 2] });
+      }
+    }
+    this.stacks = new HouseStacks(this.scene, sources, this.night);
+    this.syncStacks();
   }
 
   /** Textura de um item pequeno (desenhada uma vez). */
@@ -319,6 +382,8 @@ export class HouseMap {
     for (const { f, img } of this.furn.values()) img.setVisible(true).setRotation(0).setPosition(f.id === "planta" ? this.plantImgX : img.x, img.y);
     this.tvImg.setVisible(true).setRotation(0).setY(this.tvImg.getData("y0") ?? this.tvImg.y);
     this.tvGlow.setVisible(true);
+    if (this.stacks) for (const id of this.stacks.ids) this.stacks.hide(id, false);
+    this.syncStacks();
     this.itemImgs.forEach((img) => img.destroy());
     this.itemImgs.clear();
     this.fallingImg.setVisible(false);
@@ -391,6 +456,9 @@ export class HouseMap {
     }
     img.setDepth(img.depth + 0.01);
     this.tips.push({ id, dir, t: now, img, done: false });
+    // Em volume, o móvel volta ao sprite para tombar (os estados quebrados são planos).
+    this.stacks?.hide(id === "rack" ? "tv" : id, true);
+    img.setVisible(true);
   }
 
   private finishTip(tp: Tipping): void {

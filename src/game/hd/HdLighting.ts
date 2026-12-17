@@ -6,6 +6,7 @@ import { NormalQueue } from "./hdTextures";
 import { EYE_COLOR, eyeMask } from "./eyes";
 import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
 import { FpsGuard, features, graphics, type Gfx, type GfxFeatures } from "./quality";
+import { Fake3D } from "../stack/Fake3D";
 
 /** Profundidade a partir da qual nada recebe luz (véu, nomes, números, "!"). */
 export const UNLIT_DEPTH = 9500;
@@ -45,6 +46,8 @@ export class HdLighting {
   private readonly normals: NormalQueue;
   private readonly shadows: CastShadows;
   private readonly dust: Dust;
+  /** Falso 3D (spec 029): perspectiva e móveis em volume, no mesmo nível de gráficos. */
+  readonly fake3d: Fake3D;
   /** Abaixo de 45 fps por 5 s: desce um nível, uma vez por sessão. */
   private readonly fps = new FpsGuard();
   /** Pós da câmera e glow da TV, criados uma vez e ligados/desligados pelo nível. */
@@ -63,6 +66,7 @@ export class HdLighting {
     this.normals = new NormalQueue(scene);
     this.shadows = new CastShadows(scene, map.night);
     this.dust = new Dust(scene, map);
+    this.fake3d = new Fake3D(scene, map);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = (_t: number, deltaMs: number) => {
@@ -109,6 +113,7 @@ export class HdLighting {
   protected apply(): void {
     const lights = this.scene.lights;
     this.map.setHdLight(this.f.light);
+    this.fake3d.setLevel(this.level, this.f.tilt, this.f.shadows);
     this.applyPost();
     if (!this.f.light) {
       lights.disable();
@@ -179,6 +184,8 @@ export class HdLighting {
         else light.disableCone();
       });
     }
+    this.fake3d.setLights(this.f.light ? this.specs : null, this.map.night ? AMBIENT.night : AMBIENT.day);
+    this.fake3d.update();
     this.shadows.update(this.f.shadows);
     this.dust.update(this.f.dust);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
@@ -287,6 +294,7 @@ export class HdLighting {
     this.normals.destroy();
     this.shadows.destroy();
     this.dust.destroy();
+    this.fake3d.destroy();
     for (const e of this.eyes.values()) e.eye.destroy();
     this.eyes.clear();
     for (const l of this.pool) this.scene.lights?.removeLight(l);
