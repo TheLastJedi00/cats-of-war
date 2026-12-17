@@ -192,6 +192,11 @@ export class HouseMap {
     this.log(`${why}: TV <b>${this.tvOn ? "ligada" : "desligada"}</b>.`);
   }
 
+  /** Faixa de brilho da tela da TV (emissivo com glow no visual HD-2D, spec 028). */
+  get tvGlowObject(): Phaser.GameObjects.Rectangle {
+    return this.tvGlow;
+  }
+
   /** Visual HD-2D (spec 028): com luz dinâmica, some o véu da noite e o sol/TV chapados. */
   setHdLight(on: boolean): void {
     this.hdLight = on;

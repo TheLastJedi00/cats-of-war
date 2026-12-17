@@ -37,6 +37,8 @@ export class HdLighting {
   private readonly offGfx: () => void;
   private readonly normals: NormalQueue;
   private readonly shadows: CastShadows;
+  /** Pós da câmera e glow da TV, criados uma vez e ligados/desligados pelo nível. */
+  private post: { grade?: Phaser.Filters.ColorMatrix; tilt?: Phaser.Filters.Bokeh; vignette?: Phaser.Filters.Vignette; tvGlow?: Phaser.Filters.Glow | null } = {};
   /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
   private readonly eyes = new Map<Phaser.GameObjects.Sprite, { eye: Phaser.GameObjects.Sprite; glow: Phaser.Filters.Glow | null }>();
 
@@ -85,6 +87,7 @@ export class HdLighting {
   protected apply(): void {
     const lights = this.scene.lights;
     this.map.setHdLight(this.f.light);
+    this.applyPost();
     if (!this.f.light) {
       lights.disable();
       return;
@@ -92,6 +95,29 @@ export class HdLighting {
     lights.enable();
     lights.setAmbientColor(this.map.night ? AMBIENT.night : AMBIENT.day);
     while (this.pool.length < MAX_LIGHTS) this.pool.push(lights.addLight(0, 0, 0, 0xffffff, 0));
+  }
+
+  /** Cor (dia quente, noite fria) → tilt-shift → vinheta, na câmera; glow na faixa de luz da TV. */
+  private applyPost(): void {
+    if (this.scene.sys.renderer.type !== Phaser.WEBGL) return;
+    const night = this.map.night;
+    const fl = this.scene.cameras.main.filters.external;
+    const p = this.post;
+    if (this.f.grade && !p.grade) {
+      p.grade = fl.addColorMatrix();
+      p.grade.colorMatrix.saturate(night ? 0.1 : 0.15).contrast(night ? 0.1 : 0.06, true);
+    }
+    if (this.f.tilt && !p.tilt) p.tilt = fl.addTiltShift(0.22, 1, 0.2, 1, 1, 0.5);
+    if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, night ? 0.8 : 0.9, night ? 0.5 : 0.18, night ? 0x06061a : 0x140f24);
+    if (this.f.bloom && p.tvGlow === undefined) {
+      const glow = this.map.tvGlowObject;
+      glow.enableFilters();
+      p.tvGlow = glow.filters?.internal.addGlow(0x9fd8ff, 6, 0, 1, false, 8, 10) ?? null;
+    }
+    if (p.grade) p.grade.active = this.f.grade;
+    if (p.tilt) p.tilt.active = this.f.tilt;
+    if (p.vignette) p.vignette.active = this.f.grade;
+    if (p.tvGlow) p.tvGlow.active = this.f.bloom;
   }
 
   /** Golpe que acertou: luz curta na cor da classe. */
