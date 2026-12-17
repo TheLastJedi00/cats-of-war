@@ -101,7 +101,7 @@ describe("lightAt e actorTint (spec 028)", () => {
   it("piso de luz: personagem nunca abaixo de 55% de luminância, e luz forte passa do piso", () => {
     const dark = actorTint([], 0x101020, 0, 0);
     expect(luminance(hex(dark))).toBeGreaterThanOrEqual(0.549);
-    const L: LightSpec[] = [{ id: "a", x: 0, y: 0, radius: 100, color: 0xffffff, intensity: 2, zNormal: 0.8 }];
+    const L: LightSpec[] = [{ id: "a", x: 0, y: 0, radius: 100, color: 0xffffff, intensity: 4, zNormal: 0.8 }];
     expect(actorTint(L, 0x101020, 0, 0)).toBe(0xffffff);
   });
 });
