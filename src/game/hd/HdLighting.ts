@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { HouseMap } from "../HouseMap";
 import { CastShadows } from "./castShadows";
+import { Dust } from "./dust";
 import { NormalQueue } from "./hdTextures";
 import { EYE_COLOR, eyeMask } from "./eyes";
 import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
@@ -8,6 +9,8 @@ import { features, graphics, type Gfx, type GfxFeatures } from "./quality";
 
 /** Profundidade a partir da qual nada recebe luz (véu, nomes, números, "!"). */
 export const UNLIT_DEPTH = 9500;
+/** Marca de objeto emissivo (olhos, poeira): nunca recebe luz. */
+export const HD_UNLIT = "hdUnlit";
 
 /** Personagens: gatos, baratas e filhotes (à noite usam o piso de luz, spec 028). */
 const ACTOR = /^(sheet:|mob:|kitten_)/;
@@ -37,6 +40,7 @@ export class HdLighting {
   private readonly offGfx: () => void;
   private readonly normals: NormalQueue;
   private readonly shadows: CastShadows;
+  private readonly dust: Dust;
   /** Pós da câmera e glow da TV, criados uma vez e ligados/desligados pelo nível. */
   private post: { grade?: Phaser.Filters.ColorMatrix; tilt?: Phaser.Filters.Bokeh; vignette?: Phaser.Filters.Vignette; tvGlow?: Phaser.Filters.Glow | null } = {};
   /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
@@ -52,6 +56,7 @@ export class HdLighting {
     this.offGfx = graphics().onChange((g) => this.setLevel(g));
     this.normals = new NormalQueue(scene);
     this.shadows = new CastShadows(scene, map.night);
+    this.dust = new Dust(scene, map);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = () => this.update();
@@ -158,6 +163,7 @@ export class HdLighting {
       });
     }
     this.shadows.update(this.f.shadows);
+    this.dust.update(this.f.dust);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
     if (this.f.relief) this.normals.run();
     while (this.flashes.length && now - this.flashes[0].born > 1) this.flashes.shift();
@@ -174,7 +180,7 @@ export class HdLighting {
       if (!lit.setLighting) continue;
       const actor = isActor(go);
       // À noite os personagens não usam a luz do shader: recebem a luz do lugar como tint, com piso de 55%.
-      const want = on && lit.depth < UNLIT_DEPTH && !(go instanceof Phaser.GameObjects.Text) && !(night && actor);
+      const want = on && lit.depth < UNLIT_DEPTH && !(go instanceof Phaser.GameObjects.Text) && !(night && actor) && !go.getData(HD_UNLIT);
       if (lit.lighting !== want) lit.setLighting(want);
       if (actor) {
         this.nightTint(go, night);
@@ -236,7 +242,7 @@ export class HdLighting {
       if (!key) continue;
       if (!e) {
         const eye = this.scene.add.sprite(0, 0, key, 0);
-        eye.setLighting(false);
+        eye.setLighting(false).setData(HD_UNLIT, true);
         e = { eye, glow: null };
         this.eyes.set(cat, e);
       }
@@ -263,6 +269,7 @@ export class HdLighting {
     this.offGfx();
     this.normals.destroy();
     this.shadows.destroy();
+    this.dust.destroy();
     for (const e of this.eyes.values()) e.eye.destroy();
     this.eyes.clear();
     for (const l of this.pool) this.scene.lights?.removeLight(l);
