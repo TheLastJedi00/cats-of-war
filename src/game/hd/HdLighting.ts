@@ -113,7 +113,7 @@ export class HdLighting {
   protected apply(): void {
     const lights = this.scene.lights;
     this.map.setHdLight(this.f.light);
-    this.fake3d.setLevel(this.level, this.f.tilt, this.f.shadows);
+    this.fake3d.setLevel(this.level, this.f.shadows);
     this.applyPost();
     if (!this.f.light) {
       lights.disable();
@@ -165,18 +165,20 @@ export class HdLighting {
   update(): void {
     const scene = this.scene;
     const now = scene.time.now / 1000;
+    this.fake3d.update();
     if (this.f.light) {
       const flashes: Flash[] = this.flashes.map((f) => ({ x: f.x, y: f.y, color: f.color, age: now - f.born }));
       this.specs = roomLights({ night: this.map.night, tvOn: this.map.tvOn, sunT: this.map.eventTime(), t: now, spots: this.spots(), flashes });
       const zoom = scene.cameras.main.zoom;
+      const off = this.fake3d.lightOffset();
       this.pool.forEach((light, i) => {
         const s = this.specs[i];
         if (!s) {
           light.setRadius(0).setIntensity(0);
           return;
         }
-        light.x = s.x;
-        light.y = s.y;
+        light.x = s.x + off.x;
+        light.y = s.y + off.y;
         light.setRadius(s.radius).setColor(s.color).setIntensity(s.intensity);
         // O shader divide a altura pelo zoom da câmera: compensa para a luz ser a mesma em qualquer zoom.
         light.setZ(s.zNormal * s.radius * zoom);
@@ -185,7 +187,6 @@ export class HdLighting {
       });
     }
     this.fake3d.setLights(this.f.light ? this.specs : null, this.map.night ? AMBIENT.night : AMBIENT.day);
-    this.fake3d.update();
     this.shadows.update(this.f.shadows);
     this.dust.update(this.f.dust);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).

@@ -38,10 +38,10 @@ export class Fake3D {
     return this.camera?.on ?? false;
   }
 
-  /** `symmetric`: tilt-shift ligado (precisa do centro do framebuffer na área visível). `shadows`: camada de sombras da 028. */
-  setLevel(g: Gfx, symmetric: boolean, shadows: boolean): void {
+  /** `shadows`: camada de sombras da spec 028. */
+  setLevel(g: Gfx, shadows: boolean): void {
     this.level = g;
-    this.camera?.set(g === "baixo" ? 0 : DS_K, symmetric);
+    this.camera?.set(g === "baixo" ? 0 : DS_K);
     this.map.setFake3D(this.on, shadows);
     this.wall?.setFrame(this.camera?.frame ?? null);
   }
@@ -49,6 +49,16 @@ export class Fake3D {
   /** Luz da parede do fundo (fora da cena iluminada): as luzes da spec 028 deste quadro. */
   setLights(lights: LightSpec[] | null, ambient: number): void {
     this.wall?.setLights(lights, ambient);
+  }
+
+  /**
+   * Deslocamento (mundo) a somar na posição das luzes do Phaser. O shader de luz põe a luz com a
+   * matriz da câmera incluindo a posição da viewport, mas o pixel vem do framebuffer dela, que
+   * começa em (0, 0): com a viewport na folga (-side, -top), a luz sairia do lugar.
+   */
+  lightOffset(): { x: number; y: number } {
+    const fr = this.camera?.frame;
+    return fr ? { x: fr.side / fr.cam.zoom, y: fr.top / fr.cam.zoom } : { x: 0, y: 0 };
   }
 
   get gfx(): Gfx {
