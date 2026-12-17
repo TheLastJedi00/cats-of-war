@@ -66,7 +66,7 @@ export class HdLighting {
     this.normals = new NormalQueue(scene);
     this.shadows = new CastShadows(scene, map.night);
     this.dust = new Dust(scene, map);
-    this.fake3d = new Fake3D(scene);
+    this.fake3d = new Fake3D(scene, map);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = (_t: number, deltaMs: number) => {
@@ -184,6 +184,7 @@ export class HdLighting {
         else light.disableCone();
       });
     }
+    this.fake3d.setLights(this.f.light ? this.specs : null, this.map.night ? AMBIENT.night : AMBIENT.day);
     this.fake3d.update();
     this.shadows.update(this.f.shadows);
     this.dust.update(this.f.dust);
