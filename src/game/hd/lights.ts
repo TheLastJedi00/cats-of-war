@@ -48,8 +48,8 @@ export interface RoomLightsInput {
   flashes?: Flash[];
 }
 
-/** Luzes por câmera (`render.maxLights` das cenas). */
-export const MAX_LIGHTS = 12;
+export { MAX_LIGHTS } from "./quality";
+import { MAX_LIGHTS } from "./quality";
 /** Flash de golpe que acerta, em s. */
 export const FLASH_S = 0.12;
 export const AMBIENT = { day: 0xefe9f2, night: 0x5a62a0 } as const;

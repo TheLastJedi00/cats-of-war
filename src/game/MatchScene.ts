@@ -6,7 +6,7 @@ import type { FloorItem } from "../combat/items";
 import { jumpStats } from "../data/moves";
 import { Litter, type KittenCat } from "../match/kittens";
 import { moveIn, type Move } from "../data/moves";
-import { getCharacter } from "../data/characters";
+import { CLASSES, getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
 import { CAT_SPAWNS, furniture, LEVEL_Z, ROACH_ENTRIES, TILE, type Point } from "../data/house";
 import { getMob } from "../data/mobs";
@@ -36,6 +36,7 @@ import { PositionSender } from "../net/positionSender";
 import type { PosUpdate, RoomChannel, RoomPlayer } from "../net/RoomChannel";
 import { floatText } from "./effects";
 import type { HouseMapOptions } from "./HouseMap";
+import type { HdHooks } from "./hd/HdLighting";
 import { RemoteCat } from "./RemoteCat";
 import { toNet, type PropEvent } from "./houseProps";
 import { NetRoach, type RoachSink } from "./NetRoach";
@@ -174,6 +175,17 @@ export class MatchScene extends TrainingScene {
   }
 
   // ---------- Pontos de extensão do treino ----------
+
+  /** Holofote (spec 028): o meu gato e um foco menor, no tom da classe, em cada aliado à vista. */
+  protected hdHooks(): HdHooks {
+    return {
+      ...super.hdHooks(),
+      allies: () =>
+        [...this.remotes.values()]
+          .filter(({ cat }) => cat.sprite.visible && cat.sprite.alpha >= 0.99 && !cat.fainted)
+          .map(({ cat, player }) => ({ x: cat.sprite.x, y: cat.sprite.y, color: parseInt(CLASSES[getCharacter(player.character).class].color.slice(1), 16) })),
+    };
+  }
 
   protected houseOptions(): HouseMapOptions {
     // TV pelo relógio do servidor: todos veem a mesma luz.

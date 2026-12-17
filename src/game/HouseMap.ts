@@ -106,6 +106,10 @@ export class HouseMap {
   private sparksAt = 0;
   private zapReadyAt = new WeakMap<object, number>();
   private plantImgX = 0;
+  /** Véu azul da noite (só no visual de antes). */
+  private veil: Phaser.GameObjects.Rectangle | null = null;
+  /** Luz dinâmica ligada (spec 028): sol e cone da TV viram luz, não polígono chapado. */
+  private hdLight = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -188,6 +192,12 @@ export class HouseMap {
     this.log(`${why}: TV <b>${this.tvOn ? "ligada" : "desligada"}</b>.`);
   }
 
+  /** Visual HD-2D (spec 028): com luz dinâmica, some o véu da noite e o sol/TV chapados. */
+  setHdLight(on: boolean): void {
+    this.hdLight = on;
+    this.veil?.setVisible(!on);
+  }
+
   // ---------- Montagem ----------
 
   private build(): void {
@@ -212,7 +222,7 @@ export class HouseMap {
 
     this.floorG = s.add.graphics().setDepth(2);
     // Noite: um véu azul-escuro por cima da sala (abaixo dos nomes e números).
-    if (this.night) s.add.rectangle(0, 0, ROOM_W, ROOM_H, 0x0b1030, 0.32).setOrigin(0, 0).setDepth(9500);
+    if (this.night) this.veil = s.add.rectangle(0, 0, ROOM_W, ROOM_H, 0x0b1030, 0.32).setOrigin(0, 0).setDepth(9500);
 
     for (const f of HOUSE.furniture) {
       const back = f.kind === "cadeira" ? (f.rect[1] < MESA.rect[1] ? "n" : "s") : null;
@@ -558,9 +568,10 @@ export class HouseMap {
       g.fillRect(x - 1, y, 3, 2).fillRect(x - 2, y - 2, 1, 1).fillRect(x, y - 3, 1, 1).fillRect(x + 2, y - 2, 1, 1);
     }
     // Raio de sol (só de dia)
-    if (this.sunOn) g.fillStyle(0xffd678, 0.32).fillPoints(sunPoly(et) as Phaser.Math.Vector2[], true);
+    // Com luz dinâmica (spec 028) a luz faz o volume; fica só um véu leve para marcar a área de regra.
+    if (this.sunOn) g.fillStyle(0xffd678, this.hdLight ? 0.12 : 0.32).fillPoints(sunPoly(et) as Phaser.Math.Vector2[], true);
     // Luz da TV
-    if (this.tvOn) g.fillStyle(0x96cdff, 0.15 + 0.03 * Math.sin(now * 23) + 0.02 * Math.sin(now * 7)).fillPoints(TV_CONE_PX as Phaser.Math.Vector2[], true);
+    if (this.tvOn) g.fillStyle(0x96cdff, (this.hdLight ? 0.4 : 1) * (0.15 + 0.03 * Math.sin(now * 23) + 0.02 * Math.sin(now * 7))).fillPoints(TV_CONE_PX as Phaser.Math.Vector2[], true);
     // Sombra do chinelo que vai cair
     const f = this.props.falling;
     if (f) {

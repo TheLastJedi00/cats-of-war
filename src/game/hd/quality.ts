@@ -5,6 +5,8 @@
 export type Gfx = "alto" | "medio" | "baixo";
 
 export const GFX_STORAGE_KEY = "cats-of-war:graphics";
+/** Luzes por câmera (`render.maxLights` das cenas): 7 da sala + 3 holofotes + flashes. */
+export const MAX_LIGHTS = 12;
 const LEVELS: readonly Gfx[] = ["alto", "medio", "baixo"];
 const LABELS: Record<Gfx, string> = { alto: "Alto", medio: "Médio", baixo: "Baixo" };
 
