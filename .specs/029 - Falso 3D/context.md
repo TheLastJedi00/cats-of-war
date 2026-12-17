@@ -17,6 +17,21 @@ Depende das specs 008 (mapa e sala), 014 (mobile/joystick) e 028 (visual HD-2D).
 
 **Implementação: plano B** (filtro de perspectiva na tela, seção 3). A cena continua sendo desenhada e **iluminada exatamente como na spec 028**, sem perspectiva; a perspectiva vem depois, por cima da imagem pronta. Assim a iluminação da 028 não precisa ser refeita (seção 4).
 
+## Ajustes na execução
+
+Decisões tomadas ao implementar, mantendo o visual aprovado:
+
+| Item | Como ficou | Por quê |
+| --- | --- | --- |
+| Peças dos móveis | Em vez de uma fatia (ou três tiras) por px de altura, cada caixa vira **tampo, frente e duas laterais**, cortados nas alturas em que alguma caixa da pilha começa ou termina, e desenhados faixa a faixa de baixo para cima (`stack/HouseStacks.ts`). Os 4 cantos de cada peça são projetados pelo *render node* `Fake3DTransformer` (modo `quad3d`) | Mesma imagem das fatias (a frente é o recorte da arte; as laterais, a cor dominante de cada altura), com ~210 imagens na sala em vez de ~2000 e sem o custo da luz por pixel em fatias sobrepostas |
+| Médio | Mesmo volume do Alto (sem fatias de 2 px); o Médio continua sem bloom, poeira e tilt-shift da 028 | Com peças inteiras, fatias de 2 px não economizam nada |
+| Moldura da câmera | Viewport com folga **acima e dos lados** (para fora do canvas), `followOffset` e limites ajustados (`stack/Fake3DCamera.ts`) | O topo da tela lê linhas da cena acima da área visível |
+| Filtros da 028 | Cor, tilt-shift e vinheta (filtros externos) **sem mudança**: já trabalham sobre a área visível | Medido no jogo |
+| Luzes da 028 | Posição das luzes do Phaser somada à folga da câmera (`Fake3D.lightOffset`) | O shader de luz usa a matriz da câmera com a posição da viewport, mas o pixel vem do framebuffer dela, que começa em (0, 0) |
+| Direção das sombras | A de `shadowDir` da 028 (dia `(-0.75, -0.2)`; noite para longe da TV), uma sombra por pilha | Móveis e personagens com sombra na mesma direção; a pilha que tomba leva a sombra junto |
+| `screenToWorld` | Pronta e testada, mas sem uso hoje | O jogo não lê ponto do mundo pelo ponteiro (o joystick de toque é DOM) |
+| Parede do fundo | Faixas de 64 px de `house:room` e a parte de cima da porta numa câmera própria, com `setTint` por borda de faixa | Com a câmera fixa, o pé da parede é uma linha só: basta escalar pelo `s` dele |
+
 ## Decisões definidas
 
 | Item | Decisão | Motivo |
