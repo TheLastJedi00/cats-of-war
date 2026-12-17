@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Visual HD-2D (Spec 028)</title>
+<style>
+  :root {
+    --bg: #141221; --panel: #1e1b30; --panel2: #272340; --ink: #f2ecff;
+    --muted: #9a93b8; --line: #3a3458; --deep: #0b0a14; --accent: #ff5d73; --gold: #ffd23f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: radial-gradient(ellipse at top, #2a2350 0%, var(--bg) 60%) fixed;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .px { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--deep), 6px 6px 0 3px var(--deep); padding: 20px; }
+  h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0 0 14px; }
+  code { color: var(--gold); }
+  kbd { border: 2px solid var(--line); border-bottom-width: 3px; padding: 0 5px; background: var(--panel2); font: inherit; font-size: 11px; }
+
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border: 3px solid var(--line); background: var(--deep); }
+  #cv { display: block; width: 100%; height: 100%; cursor: ew-resize; outline: none; }
+  #cv:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
+  .fps { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: rgba(255,255,255,.55); pointer-events: none; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 22px; margin-top: 16px; }
+  .group { display: flex; flex-direction: column; gap: 6px; }
+  .group > b { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  button.small {
+    font: inherit; font-size: 11px; color: var(--ink); background: var(--panel2); border: 2px solid var(--line);
+    padding: 5px 9px; cursor: pointer; letter-spacing: 1px;
+  }
+  button.small:hover { border-color: var(--accent); }
+  button.small[aria-pressed="true"] { background: var(--accent); color: var(--deep); border-color: var(--accent); font-weight: bold; }
+  button.cat[aria-pressed="true"] { background: var(--c); border-color: var(--c); }
+  .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; }
+  .layers label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .layers input { accent-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); vertical-align: top; line-height: 1.5; }
+  th { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  td:first-child { color: var(--ink); font-weight: bold; white-space: nowrap; }
+  .tag { display: inline-block; padding: 1px 6px; font-size: 10px; letter-spacing: 1px; background: var(--panel2); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cats <span>of</span> War</h1>
+    <div class="sub">Spec 028 · Visual HD-2D · arena de treino</div>
+  </header>
+
+  <section class="px">
+    <h2>Atual × HD-2D planejado</h2>
+    <p class="note">
+      A arte é a mesma do jogo (<code>scripts/sprites/house.js</code>, sprites da spec 001 e <code>mobs.js</code>). À esquerda da divisória está o visual
+      de hoje, à direita o planejado. <b>Arraste no canvas</b> para mover a divisória. Ande com <kbd>WASD</kbd>/<kbd>setas</kbd> e dê patada com <kbd>Espaço</kbd>.
+      Aproximação em Canvas 2D: no jogo, o mesmo resultado sai do WebGL do Phaser 4.3 (tabela abaixo).
+    </p>
+    <div class="stage">
+      <canvas id="cv" width="960" height="540" tabindex="0" aria-label="Arena de treino: visual atual e HD-2D lado a lado"></canvas>
+      <div class="fps" id="fps"></div>
+    </div>
+
+    <div class="controls">
+      <div class="group"><b>Visualização</b><div class="seg" id="segView"></div></div>
+      <div class="group"><b>Hora</b><div class="seg" id="segTime"></div></div>
+      <div class="group"><b>Nível de gráficos</b><div class="seg" id="segGfx"></div></div>
+      <div class="group"><b>Ir para</b><div class="seg" id="segGo"></div></div>
+      <div class="group"><b>Gato</b><div class="seg" id="segCat"></div></div>
+      <div class="group"><b>Câmera e sala</b><div class="seg" id="segZoom"></div></div>
+      <div class="group" style="grid-column: 1 / -1"><b>Camadas do HD-2D</b><div class="layers" id="layers"></div></div>
+    </div>
+  </section>
+
+  <section class="px">
+    <h2>Cada camada no Phaser 4.3</h2>
+    <p class="note">Nenhum asset novo: normal maps e silhuetas saem das texturas que o jogo já gera. Gameplay, rede e regras não mudam.</p>
+    <table>
+      <thead><tr><th>Camada</th><th>No jogo</th><th>Nível</th></tr></thead>
+      <tbody>
+        <tr><td>Luz dinâmica</td><td><code>scene.lights.enable()</code>, <code>setAmbientColor</code>, <code>addLight</code> no sol (<code>sunPoly</code>), janela, corredor e cozinha; <code>addLight(...).setCone()</code> no cone da TV de <code>house.json</code>; <code>setLighting(true)</code> nos objetos do mundo</td><td><span class="tag">Médio</span> <span class="tag">Alto</span></td></tr>
+        <tr><td>Holofote</td><td>À noite, <code>addLight</code> de borda curta presa ao pé do próprio gato (raio 92) e foco menor nos aliados (raio 54, tom da classe); some quando o gato está Escondido</td><td><span class="tag">Médio</span> <span class="tag">Alto</span></td></tr>
+        <tr><td>Relevo</td><td>Normal map gerado por <code>src/game/hd/normals.ts</code> (alfa borrado + luminância → Sobel), ligado com <code>setDataSource</code> em cada textura</td><td><span class="tag">Médio</span> <span class="tag">Alto</span></td></tr>
+        <tr><td>Sombras projetadas</td><td>Silhuetas cisalhadas para longe da luz principal num <code>Layer</code> (profundidade 1.8) com <code>addBlur</code></td><td><span class="tag">Médio</span> <span class="tag">Alto</span></td></tr>
+        <tr><td>Bloom e emissivos</td><td><code>addGlow</code> na TV, janela, olhos (<code>pal.e</code>) à noite e flash de golpe (<code>addPointLight</code>, 120 ms)</td><td><span class="tag">Alto</span></td></tr>
+        <tr><td>Partículas</td><td>Emissor com <code>blendMode: ADD</code> dentro do raio de sol e do cone da TV, até 60</td><td><span class="tag">Alto</span></td></tr>
+        <tr><td>Tilt-shift</td><td><code>camera.filters.external.addTiltShift</code> (topo e base desfocados)</td><td><span class="tag">Alto</span></td></tr>
+        <tr><td>Cor e vinheta</td><td><code>addColorMatrix</code> (dia quente, noite fria) + <code>addVignette</code>; substitui o véu <code>0x0b1030</code> da noite</td><td><span class="tag">Médio</span> <span class="tag">Alto</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+const DATA = __CHARS__;
+const HOUSE = __HOUSE__;
+
+/*__SPRITES__*/
+
+/*__MOBS__*/
+
+/*__HOUSE_DRAW__*/
+
+/* ---------- Spec 028: dados da arena ---------- */
+const T = HT, W = 960, H = 540;
+const FL = HOUSE.floor;
+const LZ = HOUSE.levels.map(l => l.z);
+const furnOf = id => HOUSE.furniture.find(f => f.id === id);
+const MESA = furnOf("mesa"), RACK = furnOf("rack"), PLANTA = furnOf("planta");
+const SUN = HOUSE.events.find(e => e.id === "sol");
+const opening = id => HOUSE.openings.find(o => o.id === id);
+const footBottom = f => (f.rect[1] + f.rect[3]) * T;
+const classColor = id => DATA.classes[DATA.characters.find(c => c.id === id).class].color;
+const CAT_IDS = DATA.characters.map(c => c.id).filter(id => CHARS[id]);
+const newCanvas2 = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const now = () => performance.now() / 1000;
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+/* ---------- Estado da visualização ---------- */
+const V = {
+  view: "split", night: false, gfx: "alto", zoom: 2, tv: true, split: 0.5,
+  layers: { holofote: true, luz: true, relevo: true, sombras: true, bloom: true, particulas: true, tilt: true, cor: true },
+};
+const LAYERS = [
+  ["luz", "Luz dinâmica"], ["holofote", "Holofote no gato (noite)"], ["relevo", "Relevo (normal map)"], ["sombras", "Sombras projetadas"], ["bloom", "Bloom e emissivos"],
+  ["particulas", "Partículas de poeira"], ["tilt", "Tilt-shift"], ["cor", "Cor e vinheta"],
+];
+const GFX = {
+  alto: { holofote: true, luz: true, relevo: true, sombras: true, bloom: true, particulas: true, tilt: true, cor: true },
+  medio: { holofote: true, luz: true, relevo: true, sombras: true, bloom: false, particulas: false, tilt: false, cor: true },
+  baixo: { holofote: false, luz: false, relevo: false, sombras: false, bloom: false, particulas: false, tilt: false, cor: false },
+};
+
+/* ---------- Arte da sala ---------- */
+const room = newCanvas2(HW, HH); drawRoom(room.getContext("2d"));
+const doorC = newCanvas2(HW, 300); drawDoor(doorC.getContext("2d"), 0);
+
+const FURN = HOUSE.furniture.map(f => {
+  const back = f.kind === "cadeira" ? (f.rect[1] < MESA.rect[1] ? "n" : "s") : null;
+  const spr = furnitureSprite(f, back);
+  return { f, spr, x: f.rect[0] * T + (spr.ox ?? 0), y: f.rect[1] * T + spr.oy, sortY: f.id === "planta" ? PLANTA.pot[1] * T : footBottom(f) };
+});
+const RACK_F = FURN.find(F => F.f.id === "rack");
+
+// Arranhador do treino (mesmo desenho de src/game/ScratchPost.ts → drawPost)
+function postCanvas(ribbon) {
+  const c = newCanvas2(20, 40), ctx = c.getContext("2d");
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  r(1, 35, 18, 5, "#5e3b22"); r(1, 35, 18, 1, "#b07a4c");
+  r(6, 8, 8, 27, "#c9a46a"); for (let y = 9; y < 35; y += 3) r(6, y, 8, 1, "#9c7a44");
+  r(6, 8, 1, 27, "#e2c48d");
+  r(2, 3, 16, 5, "#5e3b22"); r(2, 3, 16, 1, "#b07a4c");
+  r(4, 8, 12, 2, ribbon); r(9, 10, 2, 6, ribbon);
+  return c;
+}
+const POSTS = HOUSE.trainingPosts.map((p, i) => ({ x: p[0] * T, y: p[1] * T, c: postCanvas(classColor(CAT_IDS[i % CAT_IDS.length])) }));
+
+// Itens pequenos (copos, controles) desenhados uma vez em caixinhas
+const ITEMS = HOUSE.items.filter(it => ITEM_DRAW[it.kind]).map(it => {
+  const c = newCanvas2(48, 40); ITEM_DRAW[it.kind](c.getContext("2d"), 24, 30, false, 1);
+  const on = it.on && furnOf(it.on);
+  return { c, x: it.at[0] * T - 24, y: it.at[1] * T - LZ[it.level] - 30, sortY: on ? footBottom(on) + 1 : it.at[1] * T + 0.5 };
+});
+
+/* ---------- Sprites de gatos e baratas ---------- */
+const sprCache = {};
+function spr(kind, id, anim, f, eyesOnly = false) {
+  const k = `${kind}:${id}:${anim}:${f}:${eyesOnly}`;
+  if (!sprCache[k]) {
+    const c = newCanvas2(32, 32);
+    if (kind === "cat") {
+      const pal = eyesOnly ? Object.fromEntries(Object.keys(CHARS[id].pal).map(key => [key, key === "e" ? CHARS[id].pal.e : "rgba(0,0,0,0)"])) : CHARS[id].pal;
+      drawSprite(c, FRAMES[id][anim][f], pal);
+    } else drawMobSprite(c, MOB_FRAMES[id][anim][f], MOB_PAL[id]);
+    sprCache[k] = c;
+  }
+  return sprCache[k];
+}
+
+/* ---------- Relevo: normal derivada (altura = alfa borrado + luminância → Sobel) ---------- */
+const LIGHT_DIR = { day: norm3(0.62, -0.22, 0.75), night: norm3(0.05, 0.62, 0.78) };
+function norm3(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
+function boxBlur(a, w, h, r) {
+  const t = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += a[y * w + xx]; n++; } } t[y * w + x] = s / n; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += t[yy * w + x]; n++; } } a[y * w + x] = s / n; }
+}
+const RELIEF = new WeakMap();
+function relief(src, mode, sprite = true) {
+  let m = RELIEF.get(src); if (!m) RELIEF.set(src, m = {});
+  if (m[mode]) return m[mode];
+  const w = src.width, h = src.height;
+  const d = src.getContext("2d").getImageData(0, 0, w, h).data;
+  const Hm = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) Hm[i] = sprite ? d[i * 4 + 3] / 255 : 0;
+  if (sprite) boxBlur(Hm, w, h, 2);
+  const wL = sprite ? 0.3 : 1;
+  for (let i = 0; i < w * h; i++) Hm[i] += wL * (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255 * (d[i * 4 + 3] / 255);
+  const [Lx, Ly, Lz] = LIGHT_DIR[mode], k = sprite ? 3.2 : 2.2, s = sprite ? 0.6 : 0.45;
+  const out = new ImageData(w, h), o = out.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, a = d[i * 4 + 3]; if (!a) continue;
+    const nx = (Hm[y * w + Math.max(0, x - 1)] - Hm[y * w + Math.min(w - 1, x + 1)]) * k;
+    const ny = (Hm[Math.max(0, y - 1) * w + x] - Hm[Math.min(h - 1, y + 1) * w + x]) * k;
+    const dot = (nx * Lx + ny * Ly + Lz) / Math.hypot(nx, ny, 1);
+    const f = Math.max(0.55, Math.min(1.55, 1 + s * (dot - Lz)));
+    o[i * 4] = d[i * 4] * f; o[i * 4 + 1] = d[i * 4 + 1] * f; o[i * 4 + 2] = d[i * 4 + 2] * f; o[i * 4 + 3] = a;
+  }
+  const c = newCanvas2(w, h); c.getContext("2d").putImageData(out, 0, 0);
+  return (m[mode] = c);
+}
+const SIL = new WeakMap();
+function silhouette(src) {
+  if (!SIL.has(src)) {
+    const c = newCanvas2(src.width, src.height), g = c.getContext("2d");
+    g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+    SIL.set(src, c);
+  }
+  return SIL.get(src);
+}
+
+/* ---------- Atores: jogador, gatos parados e baratas ---------- */
+const solids = FURN.filter(F => F.f.id !== "planta").map(F => F.f.rect.map(v => v * T)).concat(POSTS.map(p => [p.x - 9, p.y - 6, 18, 8]));
+const blocked = (x, y) => x < FL.x * T + 8 || y < FL.y * T + 6 || x > (FL.x + FL.w) * T - 8 || y > (FL.y + FL.h) * T - 2 || solids.some(([rx, ry, rw, rh]) => x > rx && x < rx + rw && y > ry && y < ry + rh);
+
+const GO = { arranhadores: [24, 22.8], tv: [44, 20.5], sol: [55, 16], porta: [9, 7] };
+const player = { id: "chico", x: GO.arranhadores[0] * T, y: GO.arranhadores[1] * T, anim: "sit", t: 0, still: 9, face: [1, 0], swipe: null };
+const npcs = [
+  { id: "nezuko", x: 20 * T, y: 27.6 * T, anim: "sit", t: 0.3 },
+  { id: "neskau", x: 32.5 * T, y: 21.6 * T, anim: "sit", t: 0.7 },
+];
+const roaches = [...Array(5)].map((_, i) => ({ x: (16 + i * 4.5) * T, y: (20 + (i % 2) * 7.5) * T, tx: 0, ty: 0, wait: Math.random() * 2, side: "right", t: Math.random(), hurt: 0 }));
+function pickTarget(r) {
+  for (let k = 0; k < 20; k++) {
+    const x = (13 + Math.random() * 23) * T, y = (19.5 + Math.random() * 9) * T;
+    if (!blocked(x, y)) { r.tx = x; r.ty = y; return; }
+  }
+}
+roaches.forEach(pickTarget);
+
+const keys = new Set();
+let fx = [], dust = [];
+
+function update(dt) {
+  const ax = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+  const ay = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+  player.t += dt;
+  if (ax || ay) {
+    const l = Math.hypot(ax, ay), sp = 150 * dt;
+    const nx = player.x + ax / l * sp, ny = player.y + ay / l * sp;
+    if (!blocked(nx, player.y)) player.x = nx;
+    if (!blocked(player.x, ny)) player.y = ny;
+    player.face = [ax / l, ay / l]; player.still = 0;
+    player.anim = Math.abs(ax) >= Math.abs(ay) ? (ax > 0 ? "run_right" : "run_left") : ay > 0 ? "run_down" : "run_up";
+  } else { player.still += dt; player.anim = player.still > 1.5 ? "sit" : "stand"; }
+  for (const n of npcs) n.t += dt;
+  for (const r of roaches) {
+    r.t += dt; r.hurt = Math.max(0, r.hurt - dt);
+    if (r.wait > 0) { r.wait -= dt; continue; }
+    const dx = r.tx - r.x, dy = r.ty - r.y, d = Math.hypot(dx, dy);
+    if (d < 4) { r.wait = 0.6 + Math.random() * 2.2; pickTarget(r); continue; }
+    const sp = 70 * dt, nx = r.x + dx / d * sp, ny = r.y + dy / d * sp;
+    if (blocked(nx, ny)) { pickTarget(r); continue; }
+    r.x = nx; r.y = ny; if (Math.abs(dx) > 2) r.side = dx > 0 ? "right" : "left";
+  }
+  if (player.swipe && now() - player.swipe > 0.25) player.swipe = null;
+  fx = fx.filter(f => now() - f.t0 < 0.5);
+  updateDust(dt);
+}
+function patada() {
+  player.swipe = now();
+  const hx = player.x + player.face[0] * 16, hy = player.y + player.face[1] * 10;
+  let hit = false;
+  for (const r of roaches) if (Math.hypot(r.x - hx, r.y - hy) < 26) { r.hurt = 0.25; r.x += player.face[0] * 10; r.y += player.face[1] * 6; hit = true; }
+  if (hit) fx.push({ x: hx, y: hy - 10, t0: now(), color: classColor(player.id), sparks: [...Array(10)].map(() => [Math.random() * 6.28, 30 + Math.random() * 50]) });
+}
+
+/* ---------- Luzes (derivadas de house.json, como em src/game/hd/lights.ts) ---------- */
+function sunPoly(t, swing = true) {
+  const j = opening("janela");
+  const yc = (j.from + j.to) / 2 * T, half = SUN.width * T / 2, L = SUN.length * T;
+  const skew = swing ? Math.sin(t / SUN.cycleS * Math.PI * 2) * SUN.swing * T / L : 0;
+  const x0 = (FL.x + FL.w) * T;
+  return [[x0, yc - half], [x0, yc + half], [x0 - L, yc + half + skew * L], [x0 - L, yc - half + skew * L]];
+}
+const tvCone = () => RACK.mechanic.cone.map(([a, b]) => [a * T, b * T]);
+// Luz da TV: o cone de regra cortado na borda de cima do rack (a luz sai da tela, não acende o móvel)
+function tvLightPoly() {
+  const c = tvCone(), yc = RACK.rect[1] * T;
+  const cut = (p, q) => { const u = (yc - p[1]) / (q[1] - p[1]); return [p[0] + (q[0] - p[0]) * u, yc]; };
+  return [cut(c[0], c[3]), cut(c[1], c[2]), c[2], c[3]];
+}
+const tvFlick = t => 0.85 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 7.3);
+
+function lightList(t) {
+  const L = [], night = V.night;
+  const j = opening("janela"), c = opening("corredor"), k = opening("cozinha");
+  if (!night) L.push({ kind: "beam", pts: sunPoly(t), color: [255, 205, 130], i: 0.95 });
+  else L.push({ kind: "beam", pts: sunPoly(t, false), color: [120, 150, 255], i: 0.5 });
+  // Preenchimento largo vindo da janela: a sala clareia na direção dela
+  L.push({ kind: "point", x: (FL.x + FL.w) * T, y: (j.from + j.to) / 2 * T, r: night ? 1100 : 1700, color: night ? [90, 110, 200] : [255, 236, 205], i: night ? 0.16 : 0.22 });
+  L.push({ kind: "point", x: (FL.x + FL.w) * T - 10, y: (j.from + j.to) / 2 * T, r: night ? 180 : 260, color: night ? [138, 164, 255] : [255, 244, 224], i: night ? 0.45 : 0.55 });
+  // Vãos da cozinha e do corredor: mesma luz (cor, raio e intensidade)
+  const doorway = { kind: "point", r: night ? 120 : 140, color: night ? [180, 220, 255] : [255, 220, 170], i: night ? 0.45 : 0.4 };
+  L.push({ ...doorway, x: T * 1.2, y: (k.from + k.to) / 2 * T });
+  L.push({ ...doorway, x: (c.from + c.to) / 2 * T, y: HH - T * 1.2 });
+  if (V.tv) L.push({ kind: "cone", pts: tvLightPoly(), color: night ? [110, 170, 240] : [140, 200, 255], i: (night ? 0.5 : 0.22) * tvFlick(t) });
+  // Holofote (só à noite): foco de borda nítida no próprio gato e foco menor nos aliados
+  if (night && V.layers.holofote) {
+    const breathe = 1 + 0.03 * Math.sin(t * 2.2);
+    L.push({ kind: "spot", x: player.x, y: player.y - 6, r: 112 * breathe, color: [255, 232, 200], i: 0.42 });
+    for (const n of npcs) L.push({ kind: "spot", x: n.x, y: n.y - 6, r: 64, color: hexRgb(classColor(n.id)).map(v => Math.round(v * 0.5 + 120)), i: 0.22 });
+  }
+  for (const f of fx) { const a = 1 - (now() - f.t0) / 0.12; if (a > 0) L.push({ kind: "point", x: f.x, y: f.y, r: night ? 64 : 48, color: hexRgb(f.color), i: a }); }
+  return L;
+}
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function drawLight(g, Lt, px) {
+  if (Lt.kind === "spot") {
+    // Foco de holofote: miolo uniforme e borda curta (achatado em 3/4, como um círculo no chão)
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, Lt.r);
+    gr.addColorStop(0, rgba(Lt.color, Lt.i)); gr.addColorStop(0.72, rgba(Lt.color, Lt.i * 0.85)); gr.addColorStop(0.86, rgba(Lt.color, Lt.i * 0.3)); gr.addColorStop(1, rgba(Lt.color, 0));
+    g.save(); g.translate(Lt.x, Lt.y); g.scale(1, 0.62); g.fillStyle = gr; g.fillRect(-Lt.r, -Lt.r, Lt.r * 2, Lt.r * 2); g.restore();
+    return;
+  }
+  if (Lt.kind === "point") {
+    const gr = g.createRadialGradient(Lt.x, Lt.y, 0, Lt.x, Lt.y, Lt.r);
+    gr.addColorStop(0, rgba(Lt.color, Lt.i)); gr.addColorStop(0.45, rgba(Lt.color, Lt.i * 0.45)); gr.addColorStop(1, rgba(Lt.color, 0));
+    g.fillStyle = gr; g.fillRect(Lt.x - Lt.r, Lt.y - Lt.r, Lt.r * 2, Lt.r * 2);
+    return;
+  }
+  const p = Lt.pts;
+  const [ax, ay] = Lt.kind === "beam" ? [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] : [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+  const [bx, by] = [(p[2][0] + p[3][0]) / 2, (p[2][1] + p[3][1]) / 2];
+  const gr = g.createLinearGradient(ax, ay, bx, by);
+  gr.addColorStop(0, rgba(Lt.color, Lt.i)); gr.addColorStop(1, rgba(Lt.color, Lt.i * 0.25));
+  g.save(); g.filter = `blur(${Math.max(1, 10 * px)}px)`; g.fillStyle = gr;
+  g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.restore();
+}
+
+/* ---------- Poeira na luz ---------- */
+function inPoly(poly, x, y) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+function updateDust(dt) {
+  const polys = [V.night ? null : sunPoly(now()), V.tv ? tvCone() : null].filter(Boolean);
+  dust = dust.filter(d => (d.t += dt) < d.life);
+  while (dust.length < 60 && polys.length) {
+    const poly = polys[Math.floor(Math.random() * polys.length)];
+    const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+    const x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)), y = Math.min(...ys) + Math.random() * (Math.max(...ys) - Math.min(...ys));
+    if (!inPoly(poly, x, y)) continue;
+    dust.push({ x, y, z: 4 + Math.random() * 40, vx: (Math.random() - 0.5) * 6, vz: 2 + Math.random() * 4, t: 0, life: 4 + Math.random() * 5, ph: Math.random() * 6 });
+  }
+  for (const d of dust) { d.x += d.vx * dt; d.z += d.vz * dt * 0.4; }
+}
+
+/* ---------- Cena: lista ordenada pelo pé ---------- */
+let camX = 0, camY = 0, Z = 2;
+function catFrame(c) {
+  const frames = FRAMES[c.id][c.anim];
+  return Math.floor(c.t * (c.anim.startsWith("run") ? 10 : 4)) % frames.length;
+}
+function things() {
+  const L = [];
+  for (const F of FURN) L.push({ sortY: F.sortY, img: F.spr.c, x: F.x, y: F.y, cast: true });
+  const tv = RACK_F.spr.tv;
+  L.push({ sortY: footBottom(RACK) + 2, img: tv.c, x: tv.x, y: tv.y, cast: false, tv: true });
+  for (const it of ITEMS) L.push({ sortY: it.sortY, img: it.c, x: it.x, y: it.y, cast: false });
+  for (const p of POSTS) L.push({ sortY: p.y, img: p.c, x: p.x - 10, y: p.y - 40, cast: true });
+  for (const c of [player, ...npcs]) {
+    const f = catFrame(c);
+    L.push({ sortY: c.y + 0.7, img: spr("cat", c.id, c.anim, f), eyes: spr("cat", c.id, c.anim, f, true), x: Math.round(c.x - 16), y: Math.round(c.y - 32), cast: true, actor: true, foot: c });
+  }
+  for (const r of roaches) {
+    const anim = r.hurt > 0 ? "hurt" : r.wait > 0 ? "idle" : "run";
+    const fr = MOB_FRAMES.barata[`${anim}_${r.side}`], fps = MOB_ANIMS.barata[anim].fps;
+    L.push({ sortY: r.y + 0.6, img: spr("mob", "barata", `${anim}_${r.side}`, Math.floor(r.t * fps) % fr.length), x: Math.round(r.x - 16), y: Math.round(r.y - 30), cast: true, actor: true, foot: r });
+  }
+  return L.sort((a, b) => a.sortY - b.sortY);
+}
+
+/* ---------- Desenho ---------- */
+const cv = document.getElementById("cv"), out = cv.getContext("2d");
+const baseC = newCanvas2(W, H), hdC = newCanvas2(W, H), shC = newCanvas2(W, H), tmpC = newCanvas2(W, H), tmp2 = newCanvas2(W, H);
+const lmC = newCanvas2(W / 2, H / 2), glowC = newCanvas2(W / 4, H / 4);
+const world = (g, s = 1) => g.setTransform(Z * s, 0, 0, Z * s, -Math.round(camX * Z) * s, -Math.round(camY * Z) * s);
+const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+
+function contactShadow(g, x, y, w) { g.fillStyle = "rgba(42,37,64,.35)"; g.beginPath(); g.ellipse(x, y - 1, w, 3, 0, 0, Math.PI * 2); g.fill(); }
+function drawSwipe(g) {
+  if (!player.swipe) return;
+  const a = Math.atan2(player.face[1], player.face[0]), cx = player.x + player.face[0] * 12, cy = player.y - 10 + player.face[1] * 8;
+  for (const [col, w] of [["#2a2540", 3], ["#e8423a", 1]]) {
+    g.strokeStyle = col; g.lineWidth = w;
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.arc(cx, cy, 11 + i * 3, a - 0.9, a + 0.9); g.stroke(); }
+  }
+}
+
+// Visual atual: exatamente o que o jogo faz hoje (sol e cone chapados, véu azul à noite)
+function drawBase(list, t) {
+  const g = baseC.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  g.fillStyle = "#0b0a14"; g.fillRect(0, 0, W, H);
+  world(g);
+  g.drawImage(room, 0, 0); g.drawImage(doorC, 0, 0);
+  if (!V.night) { g.fillStyle = "rgba(255, 214, 120, 0.32)"; poly(g, sunPoly(t)); g.fill(); }
+  if (V.tv) { g.fillStyle = `rgba(150, 205, 255, ${0.15 + 0.03 * Math.sin(t * 23)})`; poly(g, tvCone()); g.fill(); }
+  for (const o of list) {
+    if (o.actor) contactShadow(g, o.foot.x, o.foot.y, 9);
+    g.drawImage(o.img, o.x, o.y);
+    if (o.foot === player) drawSwipe(g);
+  }
+  if (V.night) { g.fillStyle = "rgba(11, 16, 48, 0.32)"; g.fillRect(0, 0, HW, HH); }
+}
+
+function drawHD(list, t) {
+  const Ly = V.layers, mode = V.night ? "night" : "day";
+  const g = hdC.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  g.fillStyle = "#0b0a14"; g.fillRect(0, 0, W, H);
+  world(g);
+  g.drawImage(Ly.relevo ? relief(room, mode, false) : room, 0, 0); g.drawImage(doorC, 0, 0);
+  if (!Ly.luz) {
+    if (!V.night) { g.fillStyle = "rgba(255, 214, 120, 0.32)"; poly(g, sunPoly(t)); g.fill(); }
+    if (V.tv) { g.fillStyle = `rgba(150, 205, 255, ${0.15 + 0.03 * Math.sin(t * 23)})`; poly(g, tvCone()); g.fill(); }
+  }
+
+  // Sombras projetadas: silhuetas cisalhadas para longe da luz principal (janela de dia, TV à noite)
+  if (Ly.sombras) {
+    const s = shC.getContext("2d");
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, W, H); world(s);
+    const tvX = (RACK.rect[0] + RACK.rect[2] / 2) * T, tvY = RACK.rect[1] * T;
+    for (const o of list) {
+      if (!o.cast) continue;
+      const w = o.img.width, h = o.img.height, X0 = o.x, Yf = o.y + h;
+      let sx = -0.75, sy = -0.2;
+      if (V.night) {
+        const cx = X0 + w / 2, dx = cx - tvX, dy = Yf - tvY, d = Math.hypot(dx, dy) || 1;
+        if (d > 700) continue;
+        sx = dx / d * 0.85; sy = dy / d * 0.85;
+      }
+      s.save(); s.transform(1, 0, -sx, -sy, X0 + h * sx, Yf + h * sy); s.drawImage(silhouette(o.img), 0, 0); s.restore();
+    }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = V.night ? 0.35 : 0.28; g.filter = `blur(${Z * 1.5}px)`; g.drawImage(shC, 0, 0); g.restore();
+  }
+
+  for (const o of list) {
+    if (o.actor) contactShadow(g, o.foot.x, o.foot.y, 9);
+    g.drawImage(Ly.relevo ? relief(o.img, mode) : o.img, o.x, o.y);
+    if (o.foot === player) drawSwipe(g);
+  }
+
+  // Luz: mapa de luz (ambiente + fontes) multiplicado, depois realce aditivo das fontes
+  const lights = lightList(t);
+  if (Ly.luz) {
+    const l = lmC.getContext("2d");
+    l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.filter = "none";
+    l.fillStyle = V.night ? "#5a62a0" : "#efe9f2"; l.fillRect(0, 0, lmC.width, lmC.height);
+    l.globalCompositeOperation = "lighter"; world(l, 0.5);
+    for (const Lt of lights) drawLight(l, Lt, 0.5);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.globalCompositeOperation = "multiply"; g.drawImage(lmC, 0, 0, W, H); g.restore();
+    // Piso de luz à noite: gatos e baratas nunca somem no escuro
+    if (V.night) {
+      g.save(); world(g); g.globalAlpha = 0.45;
+      for (const o of list) if (o.actor) g.drawImage(Ly.relevo ? relief(o.img, mode) : o.img, o.x, o.y);
+      g.restore();
+    }
+  } else if (V.night) { g.fillStyle = "rgba(11, 16, 48, 0.32)"; g.fillRect(0, 0, HW, HH); }
+
+  // Bloom: fontes e emissivos num buffer pequeno, borrado e somado em "screen"
+  if (Ly.bloom) {
+    const b = glowC.getContext("2d");
+    b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = "source-over"; b.filter = "none";
+    b.fillStyle = "#000"; b.fillRect(0, 0, glowC.width, glowC.height);
+    b.globalCompositeOperation = "lighter"; world(b, 0.25);
+    if (Ly.luz) for (const Lt of lights) if (Lt.kind !== "spot") drawLight(b, { ...Lt, i: Lt.i * 0.5 }, 0.25);
+    const j = opening("janela");
+    b.fillStyle = V.night ? "rgba(140,170,255,.8)" : "rgba(255,250,230,.9)"; b.fillRect(HW - T, j.from * T, T, (j.to - j.from) * T);
+    if (V.tv) { const tv = RACK_F.spr.tv; b.fillStyle = `rgba(150,210,255,${0.9 * tvFlick(t)})`; b.fillRect(tv.x + 3, tv.y + 3, tv.c.width - 6, tv.c.height * 0.55); }
+    for (const f of fx) { const a = 1 - (now() - f.t0) / 0.5; b.fillStyle = rgba(hexRgb(f.color), a); b.beginPath(); b.arc(f.x, f.y, 14, 0, 7); b.fill(); }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.globalCompositeOperation = "screen";
+    g.filter = "blur(10px)"; g.globalAlpha = 0.9; g.drawImage(glowC, 0, 0, W, H); g.filter = "blur(3px)"; g.globalAlpha = 0.5; g.drawImage(glowC, 0, 0, W, H); g.restore();
+  }
+
+  // Olhos acesos à noite e faíscas do golpe (por cima da luz)
+  world(g);
+  // Olhos acesos à noite na cor de cada gato (pal.e): pixel pleno + halo borrado da mesma cor
+  if (V.night && Ly.luz) for (const o of list) if (o.eyes) {
+    if (Ly.bloom) {
+      g.save(); g.globalCompositeOperation = "lighter";
+      g.filter = `blur(${Z * 1.5}px)`; g.globalAlpha = 0.9; g.drawImage(o.eyes, o.x, o.y); g.drawImage(o.eyes, o.x, o.y);
+      g.filter = `blur(${Z * 0.6}px)`; g.globalAlpha = 0.8; g.drawImage(o.eyes, o.x, o.y);
+      g.restore();
+    }
+    g.drawImage(o.eyes, o.x, o.y);
+  }
+  for (const f of fx) {
+    const u = (now() - f.t0) / 0.5;
+    g.fillStyle = f.color; g.globalAlpha = 1 - u;
+    for (const [ang, sp] of f.sparks) g.fillRect(Math.round(f.x + Math.cos(ang) * sp * u), Math.round(f.y + Math.sin(ang) * sp * u * 0.6), 2, 2);
+    g.globalAlpha = 1;
+  }
+
+  // Poeira flutuando dentro do raio de sol e do cone da TV
+  if (Ly.particulas) {
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const d of dust) {
+      const a = Math.sin(Math.PI * d.t / d.life) * (0.55 + 0.45 * Math.sin(t * 3 + d.ph));
+      g.fillStyle = V.night ? `rgba(170,210,255,${a * 0.7})` : `rgba(255,236,190,${a * 0.8})`;
+      g.fillRect(Math.round(d.x), Math.round(d.y - d.z), 1, 1);
+    }
+    g.restore();
+  }
+
+  // Pós da câmera: cor → tilt-shift → vinheta
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (Ly.cor) {
+    const tg = tmpC.getContext("2d"); tg.setTransform(1, 0, 0, 1, 0, 0); tg.filter = "none"; tg.clearRect(0, 0, W, H); tg.drawImage(hdC, 0, 0);
+    g.filter = V.night ? "saturate(1.1) contrast(1.1)" : "saturate(1.15) contrast(1.06)"; g.drawImage(tmpC, 0, 0); g.filter = "none";
+  }
+  if (Ly.tilt) {
+    const tg = tmp2.getContext("2d");
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = "source-over"; tg.clearRect(0, 0, W, H);
+    tg.filter = "blur(2.5px)"; tg.drawImage(hdC, 0, 0); tg.filter = "none";
+    const m = tg.createLinearGradient(0, 0, 0, H);
+    m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(0.28, "rgba(0,0,0,0)"); m.addColorStop(0.72, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,1)");
+    tg.globalCompositeOperation = "destination-in"; tg.fillStyle = m; tg.fillRect(0, 0, W, H); tg.globalCompositeOperation = "source-over";
+    g.drawImage(tmp2, 0, 0);
+  }
+  if (Ly.cor) {
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    v.addColorStop(0, "rgba(11,10,30,0)"); v.addColorStop(1, V.night ? "rgba(6,6,22,.6)" : "rgba(30,20,50,.38)");
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+}
+
+function label(text, x, align) {
+  out.font = "bold 12px ui-monospace, monospace"; out.textAlign = align; out.textBaseline = "top";
+  const w = out.measureText(text).width + 14, bx = align === "left" ? x : x - w;
+  out.fillStyle = "rgba(11,10,20,.78)"; out.fillRect(bx, 10, w, 22);
+  out.fillStyle = "#f2ecff"; out.fillText(text, align === "left" ? x + 7 : x - 7, 15);
+}
+
+function frame(t) {
+  Z = V.zoom;
+  const vw = W / Z, vh = H / Z;
+  camX = vw >= HW ? (HW - vw) / 2 : Math.max(0, Math.min(HW - vw, player.x - vw / 2));
+  camY = vh >= HH ? (HH - vh) / 2 : Math.max(0, Math.min(HH - vh, player.y - 16 - vh / 2));
+  const list = things();
+  out.setTransform(1, 0, 0, 1, 0, 0); out.imageSmoothingEnabled = false;
+  if (V.view !== "hd") drawBase(list, t);
+  if (V.view !== "atual") drawHD(list, t);
+  if (V.view === "atual") out.drawImage(baseC, 0, 0);
+  else if (V.view === "hd") out.drawImage(hdC, 0, 0);
+  else {
+    const sx = Math.round(V.split * W);
+    out.drawImage(baseC, 0, 0, sx, H, 0, 0, sx, H);
+    out.drawImage(hdC, sx, 0, W - sx, H, sx, 0, W - sx, H);
+    out.fillStyle = "#f2ecff"; out.fillRect(sx - 1, 0, 2, H);
+    out.fillStyle = "#0b0a14"; out.fillRect(sx - 9, H / 2 - 16, 18, 32); out.fillStyle = "#f2ecff"; out.fillRect(sx - 7, H / 2 - 14, 14, 28);
+    out.fillStyle = "#0b0a14"; out.fillRect(sx - 3, H / 2 - 8, 2, 16); out.fillRect(sx + 1, H / 2 - 8, 2, 16);
+    if (sx > 90) label("ATUAL", 10, "left");
+    if (sx < W - 90) label(`HD-2D · ${V.gfx === "custom" ? "personalizado" : V.gfx.toUpperCase()}`, W - 10, "right");
+  }
+}
+
+/* ---------- Laço ---------- */
+let last = performance.now(), fpsAcc = 0, fpsN = 0;
+function loop(ms) {
+  const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 0.5) { document.getElementById("fps").textContent = `${Math.round(fpsN / fpsAcc)} fps (Canvas 2D)`; fpsAcc = 0; fpsN = 0; }
+  update(dt); frame(now());
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Controles ---------- */
+function seg(id, items, get, set) {
+  const el = document.getElementById(id);
+  const render = () => el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(get()))));
+  for (const [v, text, extra] of items) {
+    const b = document.createElement("button"); b.className = "small"; b.type = "button"; b.dataset.v = v; b.textContent = text;
+    if (extra) extra(b);
+    b.onclick = () => { set(v); renderAll(); cv.focus(); };
+    el.appendChild(b);
+  }
+  return render;
+}
+const renders = [
+  seg("segView", [["split", "Comparar"], ["atual", "Só atual"], ["hd", "Só HD-2D"]], () => V.view, v => V.view = v),
+  seg("segTime", [["false", "Dia · Treino"], ["true", "Noite · Partida"]], () => V.night, v => V.night = v === "true"),
+  seg("segGfx", [["alto", "Alto"], ["medio", "Médio"], ["baixo", "Baixo"]], () => V.gfx, v => { V.gfx = v; V.layers = { ...GFX[v] }; }),
+  seg("segGo", [["arranhadores", "Arranhadores"], ["tv", "TV e rack"], ["sol", "Raio de sol"], ["porta", "Porta"]], () => "", v => { player.x = GO[v][0] * T; player.y = GO[v][1] * T; }),
+  seg("segCat", CAT_IDS.map(id => [id, DATA.characters.find(c => c.id === id).name, b => { b.classList.add("cat"); b.style.setProperty("--c", classColor(id)); }]), () => player.id, v => {
+    const other = npcs.find(n => n.id === v); if (other) other.id = player.id; player.id = v;
+  }),
+  seg("segZoom", [["2", "Zoom 2× (jogo)"], ["1", "Zoom 1×"], ["tv", "TV ligada"]], () => String(V.zoom), v => { if (v === "tv") V.tv = !V.tv; else V.zoom = +v; }),
+];
+const layersEl = document.getElementById("layers");
+for (const [k, text] of LAYERS) {
+  const lab = document.createElement("label"), inp = document.createElement("input");
+  inp.type = "checkbox"; inp.dataset.k = k;
+  inp.onchange = () => { V.layers[k] = inp.checked; const hit = Object.keys(GFX).find(g => LAYERS.every(([kk]) => GFX[g][kk] === V.layers[kk])); V.gfx = hit || "custom"; renderAll(); };
+  lab.append(inp, text); layersEl.appendChild(lab);
+}
+function renderAll() {
+  renders.forEach(r => r());
+  document.querySelector('#segZoom [data-v="tv"]').setAttribute("aria-pressed", String(V.tv));
+  layersEl.querySelectorAll("input").forEach(i => i.checked = V.layers[i.dataset.k]);
+}
+renderAll();
+
+cv.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === " ") { if (!e.repeat) patada(); e.preventDefault(); return; }
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) { keys.add(k); e.preventDefault(); }
+});
+cv.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+cv.addEventListener("blur", () => keys.clear());
+let dragging = false;
+const setSplit = e => { const r = cv.getBoundingClientRect(); V.split = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+cv.addEventListener("pointerdown", e => { cv.focus(); if (V.view === "split") { dragging = true; cv.setPointerCapture(e.pointerId); setSplit(e); } });
+cv.addEventListener("pointermove", e => { if (dragging) setSplit(e); });
+cv.addEventListener("pointerup", () => dragging = false);
+
+// Pré-calcula o relevo da sala (dia e noite) antes do primeiro quadro
+relief(room, "day", false); relief(room, "night", false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
