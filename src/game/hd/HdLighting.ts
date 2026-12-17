@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { HouseMap } from "../HouseMap";
+import { CastShadows } from "./castShadows";
 import { NormalQueue } from "./hdTextures";
 import { EYE_COLOR, eyeMask } from "./eyes";
 import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
@@ -35,6 +36,7 @@ export class HdLighting {
   private readonly flashes: { x: number; y: number; color: number; born: number }[] = [];
   private readonly offGfx: () => void;
   private readonly normals: NormalQueue;
+  private readonly shadows: CastShadows;
   /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
   private readonly eyes = new Map<Phaser.GameObjects.Sprite, { eye: Phaser.GameObjects.Sprite; glow: Phaser.Filters.Glow | null }>();
 
@@ -47,6 +49,7 @@ export class HdLighting {
     this.f = features(this.level);
     this.offGfx = graphics().onChange((g) => this.setLevel(g));
     this.normals = new NormalQueue(scene);
+    this.shadows = new CastShadows(scene, map.night);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = () => this.update();
@@ -128,6 +131,7 @@ export class HdLighting {
         else light.disableCone();
       });
     }
+    this.shadows.update(this.f.shadows);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
     if (this.f.relief) this.normals.run();
     while (this.flashes.length && now - this.flashes[0].born > 1) this.flashes.shift();
@@ -232,6 +236,7 @@ export class HdLighting {
   destroy(): void {
     this.offGfx();
     this.normals.destroy();
+    this.shadows.destroy();
     for (const e of this.eyes.values()) e.eye.destroy();
     this.eyes.clear();
     for (const l of this.pool) this.scene.lights?.removeLight(l);
