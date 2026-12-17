@@ -21,7 +21,7 @@ Depende das specs 008 (mapa e sala), 009 (partida à noite), 021 (menu de opçõ
 | Câmera | Zoom **inteiro de 2 a 4** e `pixelArt: true` mantidos | A luz é calculada por fragmento, então fica suave mesmo com textura *nearest* |
 | Normal maps | **Gerados por código ao carregar**, a partir de cada textura (altura = alfa borrado + luminância → Sobel). Uma função pura em `src/game/hd/normals.ts` | Sem asset novo e sem mexer nos geradores de arte (`house.js`, sprites da spec 001, `mobs.js`). Funciona para qualquer gato ou móvel futuro |
 | Fontes de luz | Derivadas dos dados: **sol** = `sunPoly()` do evento `sol`; **TV** = `rack.mechanic.cone` (luz em cone, só ligada); **corredor** = vão `corredor`; **cozinha** = vão `cozinha`; **janela** = vão `janela` | O que brilha é exatamente a área que tem regra: luz é informação, não enfeite |
-| Limite de luzes | No máximo **10 luzes** visíveis por câmera (`render.maxLights` padrão) | 6 fixas da sala (preenchimento, sol/luar, janela, TV, corredor, cozinha) + até 3 holofotes à noite + flashes de golpe no que sobrar; o flash mais antigo cede a vez |
+| Limite de luzes | No máximo **12 luzes** visíveis por câmera (`render.maxLights: MAX_LIGHTS`) | 7 fixas da sala (preenchimento, 2 do sol/luar, janela, TV, corredor, cozinha) + até 3 holofotes à noite + flashes de golpe no que sobrar; o flash mais antigo cede a vez |
 | Sombras projetadas | Silhueta de cada móvel, arranhador, gato e barata, **cisalhada para longe da luz principal** (dia: janela → esquerda; noite: TV → para cima), num `Layer` próprio abaixo dos objetos, com `addBlur` | Leitura clara de altura. A sombra de contato (elipse) continua |
 | Dia × noite | Treino e Lobby = **dia** (ambiente `#efe9f2`). Partida = **noite** (ambiente `#5a62a0` + TV, corredor e luar) | Segue a regra atual (`night` em `HouseMapOptions`) |
 | Legibilidade à noite | **Piso de luz** nos personagens: gatos e baratas nunca ficam abaixo de 55% de luminância (contorno de luz fria) | O escuro não pode esconder barata do jogador; *Escondido* continua sendo só a regra da spec 008 |
@@ -31,7 +31,7 @@ Depende das specs 008 (mapa e sala), 009 (partida à noite), 021 (menu de opçõ
 | Partículas | **Poeira** flutuando no raio de sol (dia) e no cone da TV (noite), no máximo **60** | Mostra o volume da luz; barato |
 | Tilt-shift | `addTiltShift` na câmera, foco na faixa central (topo e base levemente desfocados) | Assinatura visual do HD-2D (efeito miniatura) |
 | Gradação de cor | `addColorMatrix`: dia quente (`saturate 1.15`, `contrast 1.06`), noite fria (`saturate 1.1`, `contrast 1.1`) + vinheta | Unifica a paleta da sala com a luz |
-| Nível de gráficos | **Alto**: tudo. **Médio**: luz + relevo + sombras, sem tilt-shift, bloom e partículas. **Baixo**: visual atual (sem luz). Fica em `localStorage` (`cow:gfx`) | Mesma persistência das outras opções da spec 021 |
+| Nível de gráficos | **Alto**: tudo. **Médio**: luz + relevo + sombras, sem tilt-shift, bloom e partículas. **Baixo**: visual atual (sem luz). Fica em `localStorage` (`cats-of-war:graphics`) | Mesma persistência das outras opções da spec 021 |
 | Padrão e queda automática | Desktop = **Alto**, celular/touch = **Médio**, renderer Canvas = **Baixo**. Se a média ficar **abaixo de 45 fps por 5 s**, desce um nível uma vez por sessão e avisa no registro | Ninguém fica preso num jogo travando; respeita a escolha manual depois do aviso |
 | Interface | HUD, menus e resultado continuam em DOM. **Nada de filtro na UI** | A câmera do Phaser só pinta o canvas do jogo |
 | Download | **Nenhum asset novo**: normal maps e silhuetas gerados em tempo de carga | Bundle igual ao atual; importante para o wrapper Android (spec 004) |
@@ -89,7 +89,7 @@ export function normalMap(src: Uint8ClampedArray, w: number, h: number, o?: { bl
 | Campo | Valor |
 | --- | --- |
 | Tipo | `type Gfx = "alto" \| "medio" \| "baixo"` |
-| Chave | `localStorage["cow:gfx"]` |
+| Chave | `localStorage["cats-of-war:graphics"]` |
 | Padrão | `baixo` se `renderer.type !== WEBGL`; `medio` se `matchMedia("(pointer: coarse)")`; senão `alto` |
 | Queda automática | Média móvel de fps `< 45` por `5 s` → um nível abaixo, **uma vez por sessão**, linha no registro: *"Gráficos ajustados para Médio para manter o jogo fluido."* |
 | Menu de opções (spec 021) | Linha **Gráficos** com 3 botões (`Alto`, `Médio`, `Baixo`). A troca vale na hora (a cena relê o nível) |
