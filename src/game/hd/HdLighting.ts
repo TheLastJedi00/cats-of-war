@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { HouseMap } from "../HouseMap";
+import { NormalQueue } from "./hdTextures";
 import { AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
 import { features, graphics, type Gfx, type GfxFeatures } from "./quality";
 
@@ -24,6 +25,7 @@ export class HdLighting {
   protected specs: LightSpec[] = [];
   private readonly flashes: { x: number; y: number; color: number; born: number }[] = [];
   private readonly offGfx: () => void;
+  private readonly normals: NormalQueue;
 
   constructor(
     protected readonly scene: Phaser.Scene,
@@ -33,6 +35,7 @@ export class HdLighting {
     this.level = this.effective(graphics().level);
     this.f = features(this.level);
     this.offGfx = graphics().onChange((g) => this.setLevel(g));
+    this.normals = new NormalQueue(scene);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = () => this.update();
@@ -114,6 +117,8 @@ export class HdLighting {
         else light.disableCone();
       });
     }
+    // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
+    if (this.f.relief) this.normals.run();
     while (this.flashes.length && now - this.flashes[0].born > 1) this.flashes.shift();
     this.lightObjects();
   }
@@ -136,6 +141,7 @@ export class HdLighting {
 
   destroy(): void {
     this.offGfx();
+    this.normals.destroy();
     for (const l of this.pool) this.scene.lights?.removeLight(l);
     this.pool.length = 0;
   }
