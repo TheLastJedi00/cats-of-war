@@ -3,6 +3,7 @@ import { h } from "./dom";
 import { fullscreenLabel, fullscreenOffered, isFullscreen, toggleFullscreenWithSound } from "./fullscreen";
 import { Overlay, type OverlayHandle } from "./Overlay";
 import { MusicToggle, SfxToggle } from "./SoundToggle";
+import { GraphicsToggle } from "./GraphicsToggle";
 import { playToggleSound, playUiSound } from "./uiSound";
 
 export interface GameMenuOptions {
@@ -51,7 +52,7 @@ export function GameMenu(o: GameMenuOptions): GameMenuHandle {
 
   function open(): void {
     if (overlay) return;
-    const toggles = [MusicToggle(), SfxToggle({ short: true })];
+    const toggles = [MusicToggle(), SfxToggle({ short: true }), GraphicsToggle()];
     toggles.forEach((t) => t.el.classList.add("btn--block"));
 
     const full = Button({ label: fullscreenLabel(isFullscreen()), variant: "secondary", block: true, sfx: "off", onClick: () => void toggleFullscreenWithSound(playToggleSound) });

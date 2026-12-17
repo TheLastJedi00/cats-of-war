@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameMenuOptions } from "./GameMenu";
 
 const played: string[] = [];
@@ -8,6 +8,10 @@ vi.mock("./uiSound", async (orig) => ({
 }));
 const { GameMenu } = await import("./GameMenu");
 const { uiSoundFor } = await import("./uiSound");
+const { graphics } = await import("../game/hd/quality");
+
+// jsdom não tem WebGL: sem isto o nível padrão seria Baixo (spec 028).
+beforeEach(() => graphics().set("alto"));
 
 function setup(extra: Partial<GameMenuOptions> = {}) {
   const onExit = vi.fn();
@@ -86,13 +90,15 @@ describe("GameMenu (spec 018)", () => {
     menu.destroy();
   });
 
-  it("mostra Continuar, Música, Efeitos e, por último, a saída da tela (spec 021)", () => {
+  it("mostra Continuar, Música, Efeitos, Gráficos e, por último, a saída da tela (specs 021 e 028)", () => {
     const { menu } = setup();
     menu.open();
     const l = labels();
     expect(l[0]).toBe("Continuar");
     expect(l[1]).toBe("Música: On");
     expect(l[2]).toBe("Efeitos: On");
+    // Spec 028: nível de gráficos, aplicado na hora na cena aberta.
+    expect(l[3]).toBe("Gráficos: Alto");
     expect(l.some((t) => t?.startsWith("Som:"))).toBe(false);
     expect(l.at(-1)).toBe("Sair do treino");
     expect(l).not.toContain("Hordas");
