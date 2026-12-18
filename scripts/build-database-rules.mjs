@@ -14,13 +14,17 @@ const ANIMS = ["sit", "stand", "run_right", "run_left", "run_up", "run_down", "j
 const MAX_Z = 32;
 // Spec 009: partida.
 const ENTRIES = ["porta", "janela", "cozinha"];
-const ROACH_STATES = ["wander", "chase", "bite_windup", "windup", "charge", "recover", "climb", "investigate", "leave", "dead", "gone"];
+// Spec 030: "interrupted" (mergulho da mariposa anulado por um golpe).
+const ROACH_STATES = ["wander", "chase", "bite_windup", "windup", "charge", "recover", "climb", "investigate", "leave", "interrupted", "dead", "gone"];
+// Spec 030: mobs da noite.
+const MOBS = ["barata", "mariposa"];
 // Spec 027: "summon" (Ninhada em Ação) e a Lentidão.
 const ACTIONS = ["hit", "status", "push", "faint", "tag", "slipper_hit", "mess_pts", "summon"];
 const STATUSES = ["stun", "blind", "taunt", "slow"];
 // Spec 027: itens no chão da Coraline.
 const ITEM_KINDS = ["caca", "petisco"];
-const BITES = ["bite", "charge", "dodge"];
+// Spec 030: "dust" (Pó das Asas da mariposa, com a tontura em `stun`).
+const BITES = ["bite", "charge", "dodge", "dust"];
 const MESS = ["fall", "kick", "tip", "chin", "tv"];
 // Spec 011: sons sincronizados de outros gatos na partida.
 const SFX = [
@@ -271,6 +275,8 @@ const rules = {
           seed: number,
           h1: { ".validate": `newData.isString() && ${oneOf("newData.val()", ENTRIES)}` },
           h2: { ".validate": `newData.isString() && ${entryList}` },
+          // Spec 030: patente (1 a 7) que decide os mobs da noite.
+          tier: { ".validate": oneOf("newData.val()", [1, 2, 3, 4, 5, 6, 7]).replace(/'/g, "") },
           $other: deny,
         },
         t: { ".write": HOST_ONLY, ...number },
@@ -279,6 +285,11 @@ const rules = {
           ".write": HOST_ONLY,
           ".validate": "newData.hasChildren(['killed'])",
           killed: number,
+          // Spec 030: pontos dos abates e abates de cada mob.
+          killPoints: number,
+          byMob: {
+            $mob: { ".validate": and(oneOf("$mob", MOBS), "newData.isNumber() && newData.val() >= 0") },
+          },
           fastClearSec: number,
           byCat: {
             $cat: {
@@ -318,6 +329,12 @@ const rules = {
             ay: number,
             bx: number,
             by: number,
+            // Spec 030: mob (ausente = barata) e o último Pó das Asas.
+            m: { ".validate": oneOf("newData.val()", MOBS) },
+            px: number,
+            py: number,
+            pl: { ".validate": oneOf("newData.val()", [0, 1, 2]).replace(/'/g, "") },
+            pt: number,
             $other: deny,
           },
         },
@@ -360,6 +377,7 @@ const rules = {
               dx: number,
               dy: number,
               kb: number,
+              stun: { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
               $other: deny,
             },
           },
