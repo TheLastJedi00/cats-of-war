@@ -13,7 +13,6 @@ import { getMob } from "../data/mobs";
 import { BELL_DETECTION_BONUS, BELL_MAX_SPEED, BELL_TAG_R, type BellEvent, type BellState } from "../match/bell";
 import {
   clockLabel,
-  ENTRY_IDS,
   ENTRY_NAMES,
   hordes,
   hordeStatus,
@@ -22,6 +21,7 @@ import {
   phaseAt,
   TOTAL_ROACHES,
   warningAt,
+  wavesText,
   type EntryId,
   type HordeStatus,
   type NightPhase,
@@ -954,9 +954,3 @@ export class MatchScene extends TrainingScene {
 }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
-/** "10 pela Porta · 10 pela Janela" */
-export function wavesText(waves: { entry: EntryId; count: number }[]): string {
-  if (waves.length === ENTRY_IDS.length) return `${waves[0].count} por cada entrada`;
-  return waves.map((w) => `${w.count} pela ${ENTRY_NAMES[w.entry]}`).join(" · ");
-}

@@ -1,9 +1,10 @@
-# Fix 024.3 — Caprichos junto com as hordas e card compacto no celular
+# Fix 024.3 — Caprichos junto com as hordas, card compacto no celular e hordas sem contagem
 
 Problemas vistos em partidas depois do merge da spec 024 (e dos fixes 024 em `fix.md` e `fix-2.md`):
 
 1. Os Caprichos de Gato começam em momentos ruins: quase sempre com a horda já derrotada, esperando a próxima.
 2. O card do Capricho é grande demais no celular: cobre até metade da tela e o gato quando ele sobe até o alto da sala.
+3. Os textos das hordas dizem quantas baratas entram, o que só ocupa espaço (o HUD já mostra quantas estão na sala).
 
 A spec 024 já está em `main`: a correção vai no branch `fix/024-caprichos-nas-hordas` com PR para `main`.
 
@@ -48,13 +49,31 @@ O sorteio do tipo (`planWhims`) não muda. Nada muda na rede: o Capricho é calc
 
 **Arquivos:** `src/screens/matchHud.ts` (linha do Capricho no aviso da horda, faixa compacta), `src/styles/screens.css` (`.night__whim` no celular).
 
-## 3. Verificação
+## 3. Contagem de baratas nos textos das hordas
+
+**Problema:** o aviso "Vem horda!", o painel de Hordas e o registro dizem quantas baratas entram ("10 pela Janela · 10 pela Cozinha", "15 por cada entrada"). Isso ocupa espaço e não ajuda: o topo do HUD já mostra quantas estão na sala.
+
+**Correção:** os textos dizem só **por onde** a horda entra.
+
+| Antes | Agora |
+| --- | --- |
+| `10 pela Porta` | `pela Porta` |
+| `10 pela Janela · 10 pela Cozinha` | `pela Janela e pela Cozinha` |
+| `15 por cada entrada` | `por todas as entradas` |
+
+As setas de borda da sala (`Cozinha ×14`, quantas ainda vão sair por aquela entrada) continuam: dizem de onde vem o perigo, não o tamanho da horda.
+
+`wavesText` sai de `MatchScene.ts` (Phaser) para `src/match/night.ts`, junto das hordas, com teste em `night.test.ts` (nenhuma horda do plano mostra números).
+
+**Arquivos:** `src/match/night.ts`, `src/match/night.test.ts`, `src/game/MatchScene.ts`.
+
+## 4. Verificação
 
 - `npm test` e `npm run build`.
 - Noite solo no Chrome (desktop): os 2 Caprichos começam com a 2ª e a 4ª horda, com o aviso dentro do card "Vem horda!".
 - Celular deitado (844×390): faixa do Capricho no canto, acima dos golpes, sem cobrir o gato.
 
-## 4. Execução
+## 5. Execução
 
 - **Item 1:** conferido no Chrome (desktop e celular): Capricho começa às 01:00 e às 03:00, junto com a horda.
 - **Item 2:** a faixa compacta ganhou a linha do **objetivo** depois do teste (pedido no review: o canto acima dos golpes tinha espaço). A 1ª versão cortava os segundos com reticências; agora só o nome encolhe.

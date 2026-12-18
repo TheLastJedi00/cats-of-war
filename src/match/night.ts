@@ -149,3 +149,13 @@ export function hordeStatus(plan: NightPlan, t: number): HordeStatus[] {
     return s.some((x) => x.horde === h.index && x.at > t) ? "entrando" : "encerrada";
   });
 }
+
+/**
+ * Por onde a horda entra: "pela Porta", "pela Janela e pela Cozinha", "por todas as entradas".
+ * Fix 024.3: sem a contagem de baratas; o topo do HUD já mostra quantas estão na sala.
+ */
+export function wavesText(waves: readonly Wave[]): string {
+  if (waves.length === ENTRY_IDS.length) return "por todas as entradas";
+  return waves.map((w) => `pela ${ENTRY_NAMES[w.entry]}`).join(" e ");
+}
+
