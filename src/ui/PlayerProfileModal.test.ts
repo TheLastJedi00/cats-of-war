@@ -54,12 +54,12 @@ describe("PlayerProfileModal (spec 025)", () => {
     expect(panel()!.textContent).toContain("SEU PERFIL");
   });
 
-  it("mostra baratas derrotadas e desmaios", () => {
+  it("mostra mobs derrotados (spec 030) e desmaios", () => {
     const { svc } = fakeService(ME);
     openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
     const stats = panel()!.querySelectorAll(".profile__stat");
     expect(stats[0].textContent).toContain("812");
-    expect(stats[0].textContent).toContain("Baratas derrotadas");
+    expect(stats[0].textContent).toContain("Mobs derrotados");
     expect(stats[1].textContent).toContain("37");
     expect(stats[1].textContent).toContain("Desmaios");
   });
@@ -144,5 +144,58 @@ describe("PlayerProfileModal (spec 025)", () => {
     await Promise.resolve();
     expect(p.scrollTop).toBe(0);
     expect(document.activeElement?.textContent).toBe("Fechar");
+  });
+});
+
+describe("Trilha de Patentes (spec 030)", () => {
+  const steps = () => [...panel()!.querySelectorAll<HTMLElement>(".rank-trail__step")];
+  const cards = () => [...panel()!.querySelectorAll<HTMLButtonElement>("button.profile__track")];
+
+  it("mostra as 7 patentes da fila em destaque, com a atual, a próxima e as metas", () => {
+    const { svc } = fakeService(ME);
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
+    // Multi (1240) está em destaque: Sentinela da Janela é a atual.
+    expect(panel()!.querySelector(".rank-trail__title")!.textContent).toContain("MULTIPLAYER");
+    const s = steps();
+    expect(s).toHaveLength(7);
+    expect(s.map((x) => x.className.split(" ")[1])).toEqual(["is-done", "is-done", "is-current", "is-next", "is-locked", "is-locked", "is-locked"]);
+    expect(s[2].getAttribute("aria-current")).toBe("step");
+    expect(s[2].textContent).toContain("Faltam 360 pts");
+    expect(s[3].textContent).toContain("1.600 pts");
+    expect(s[6].textContent).toContain("7.000 pts");
+  });
+
+  it("Gato de Apartamento tem o selo da Mariposa: aceso quando conquistado, com cadeado antes", () => {
+    const { svc } = fakeService({ ...ME, soloPoints: 100, multiPoints: 120 });
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
+    const locked = steps()[1].querySelector(".rank-trail__unlock")!;
+    expect(locked.textContent).toContain("Mariposa");
+    expect(locked.classList.contains("is-locked")).toBe(true);
+    expect(steps()[0].querySelector(".rank-trail__unlock")).toBeNull();
+    document.body.innerHTML = "";
+
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, fakeService(ME).svc);
+    const open = steps()[1].querySelector(".rank-trail__unlock")!;
+    expect(open.classList.contains("is-locked")).toBe(false);
+    expect(open.textContent).toContain("DESBLOQUEOU");
+  });
+
+  it("os cards MULTIPLAYER e SOLO trocam a fila da trilha", () => {
+    const { svc } = fakeService(ME);
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
+    const [multi, solo] = cards();
+    expect(multi.getAttribute("aria-pressed")).toBe("true");
+    expect(solo.getAttribute("aria-pressed")).toBe("false");
+    solo.click();
+    expect(panel()!.querySelector(".rank-trail__title")!.textContent).toContain("SOLO");
+    // Solo (420): Gato de Apartamento é a atual.
+    expect(steps()[1].classList.contains("is-current")).toBe(true);
+    expect(cards()[1].getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("patente máxima diz que acabou", () => {
+    const { svc } = fakeService({ ...ME, multiPoints: 9000 });
+    openPlayerProfile({ uid: "eu", username: "theo_gato" }, svc);
+    expect(steps()[6].textContent).toContain("Patente máxima");
   });
 });

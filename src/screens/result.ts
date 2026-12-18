@@ -1,9 +1,11 @@
 import { getCharacter } from "../data/characters";
+import { getMob, MOBS, mobSpriteUrl, newlyUnlockedMobs, type MobId } from "../data/mobs";
 import { AWARD_DEFS, buildPodium, type AwardId } from "../match/awards";
 import { TOTAL_ROACHES } from "../match/night";
 import { applyRankGain } from "../match/ranks";
 import {
   houseScoreBreakdown,
+  mobPoints,
   multiRankPoints,
   soloRankPoints,
   starsFor,
@@ -28,6 +30,25 @@ export interface MatchResult {
   myCat?: CatId;
   seed?: number;
   whimsCompleted?: WhimSummary[];
+  /** Spec 030: mobs da noite (105 só com baratas; 126 com mariposas). Sem isso, 105. */
+  totalMobs?: number;
+}
+
+/**
+ * Conta dos abates (spec 030): "88 × 10" com um mob só; "88 × 10 + 18 × 15" quando a
+ * noite teve mais de um. Sem `byMob` (placar antigo), tudo é barata.
+ */
+export function killsCalc(score: Pick<ScoreJSON, "killed" | "byMob">): string {
+  const by = Object.entries(score.byMob ?? {}).filter(([, n]) => (n ?? 0) > 0) as [MobId, number][];
+  if (by.length <= 1) {
+    const mob = by[0]?.[0] ?? "barata";
+    return `${score.killed} × ${mobPoints(mob)}`;
+  }
+  const order = (id: MobId) => MOBS.findIndex((m) => m.id === id);
+  return by
+    .sort((a, b) => order(a[0]) - order(b[0]))
+    .map(([id, n]) => `${n} × ${mobPoints(id)}`)
+    .join(" + ");
 }
 
 /** Ícone pixel art de cada Prêmio Surpresa (fix da spec 024: sem emojis). */
@@ -62,8 +83,9 @@ export function ResultView(
   const solo = r.solo ?? activeCats.length <= 1;
   const myCat: CatId = r.myCat ?? activeCats[0] ?? "chico";
   const killed = r.score.killed;
-  const stars = starsFor(killed);
-  const house = houseScoreBreakdown(r.score, r.messPct);
+  const total = r.totalMobs ?? TOTAL_ROACHES;
+  const stars = starsFor(killed, total);
+  const house = houseScoreBreakdown(r.score, r.messPct, total);
   const animators: ReturnType<typeof SpriteAnimator>[] = [];
   const timers: number[] = [];
 
@@ -94,8 +116,8 @@ export function ResultView(
       "dl",
       { class: "result__score" },
       h("dt", {}, "Derrotadas"),
-      h("dd", {}, `${killed} / ${TOTAL_ROACHES}`),
-      ...bonusRow("Abates", house.kills, false, `${killed} × 10`),
+      h("dd", {}, `${killed} / ${total}`),
+      ...bonusRow("Abates", house.kills, false, killsCalc(r.score)),
       ...bonusRow("Chineladas", house.chineladas, true, `${house.chineladaCount} × 25`),
       ...bonusRow("Limpeza rápida", house.fastClear, true, `${house.fastClearSec} s × 2`),
       ...bonusRow("Esquivas perfeitas", house.dodges, true, `${house.dodgeCount} × 5`),
@@ -274,8 +296,12 @@ export function ResultView(
 
   // ---------- Etapa Final: Barra de Patente (Solo ou Multi, separados) ----------
   const queue = solo ? "solo" : "multi";
-  const beforePts = pointsOf(stats.current(), queue);
+  const before = stats.current();
+  const beforePts = pointsOf(before, queue);
   const rankRes = applyRankGain(beforePts, myRankGain);
+  // Spec 030: mob que estava bloqueado nas duas filas e liberou agora.
+  const after = { soloPoints: before.soloPoints, multiPoints: before.multiPoints, [queue === "solo" ? "soloPoints" : "multiPoints"]: rankRes.after };
+  const unlocked = newlyUnlockedMobs(before, after);
   // Spec 025: grava no Firestore (ou localStorage) sem travar a tela; sem rede, fica na fila.
   const mine = r.score.byCat[myCat];
   void stats
@@ -284,7 +310,14 @@ export function ResultView(
     )
     .catch(() => undefined);
 
-  steps.push(h("div", { class: "result__step result__step--rank" }, RankProgressBar(queue, rankRes)));
+  steps.push(
+    h(
+      "div",
+      { class: "result__step result__step--rank" },
+      RankProgressBar(queue, rankRes),
+      ...unlocked.map((m) => unlockBanner(m.id)),
+    ),
+  );
 
   // ---------- Modo em etapas no celular deitado ----------
   let currentStep = 0;
@@ -336,4 +369,22 @@ export function ResultView(
       animators.forEach((a) => a.destroy());
     },
   };
+}
+
+/** "Novo mob desbloqueado" abaixo da barra de patente (spec 030). */
+function unlockBanner(id: MobId): HTMLElement {
+  const m = getMob(id);
+  return h(
+    "div",
+    { class: "result__unlock", role: "status" },
+    h("span", { class: "result__unlock-icon", style: `background-image: url(${mobSpriteUrl(id, "idle", "right")})`, "aria-hidden": "true" }),
+    h(
+      "p",
+      {},
+      h("b", {}, "NOVO MOB DESBLOQUEADO"),
+      "Novo mob desbloqueado: ",
+      h("strong", {}, m.name),
+      " — liberada na Dex, no Treino e nas próximas noites!",
+    ),
+  );
 }

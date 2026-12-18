@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadLocalRankPoints } from "../match/ranks";
 import { Scoreboard } from "../match/score";
 import { emptyStats, type MatchStatsDelta, type PlayerStatsService } from "../stats/PlayerStatsService";
-import { ResultView } from "./result";
+import { killsCalc, ResultView } from "./result";
 
 describe("ResultView (spec 024)", () => {
   beforeEach(() => {
@@ -159,5 +159,58 @@ describe("ResultView grava as estatísticas (spec 025)", () => {
     expect(recordMatch).toHaveBeenCalledTimes(1);
     expect(view.el.textContent).toContain("SOLO");
     view.destroy();
+  });
+});
+
+describe("ResultView com vários mobs (spec 030)", () => {
+  const svc = (current = emptyStats()): PlayerStatsService => ({ current: () => current, watch: () => () => {}, recordMatch: async () => current });
+  const night = (roaches: number, moths: number, who: "chico" = "chico") => {
+    const s = new Scoreboard();
+    for (let i = 0; i < roaches; i++) s.kill(who);
+    for (let i = 0; i < moths; i++) s.kill(who, false, "mariposa");
+    return s.toJSON();
+  };
+  const row = (el: HTMLElement, label: string) => [...el.querySelectorAll("dt")].find((d) => d.textContent?.startsWith(label));
+
+  it("mostra o total da noite, as estrelas pelo total e a conta dos abates por mob", () => {
+    const view = ResultView({ score: night(88, 18), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico", totalMobs: 126 }, vi.fn(), svc());
+    const dds = [...view.el.querySelectorAll(".result__score dd")];
+    expect(dds[0].textContent).toBe("106 / 126");
+    expect(row(view.el, "Abates")?.textContent).toContain("88 × 10 + 18 × 15");
+    expect(dds[1].textContent).toBe("+1.150");
+    // 106 de 126 é 2★ (precisa de 114 para 3★).
+    expect(view.el.querySelector(".result__stars")?.getAttribute("aria-label")).toBe("2 de 3 estrelas");
+    view.destroy();
+  });
+
+  it("noite só de baratas segue com 105 e killed × 10", () => {
+    const view = ResultView({ score: night(95, 0), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico" }, vi.fn(), svc());
+    expect(view.el.querySelector(".result__score dd")?.textContent).toBe("95 / 105");
+    expect(row(view.el, "Abates")?.textContent).toContain("95 × 10");
+    expect(view.el.querySelector(".result__stars")?.getAttribute("aria-label")).toBe("3 de 3 estrelas");
+    view.destroy();
+  });
+
+  it("banner de mob novo só quando a Mariposa estava bloqueada nas duas filas e liberou agora", () => {
+    const first = ResultView({ score: night(95, 0), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico" }, vi.fn(), svc({ ...emptyStats(), soloPoints: 250 }));
+    expect(first.el.querySelector(".result__unlock")?.textContent).toContain("Mariposa");
+    first.destroy();
+
+    // Já tinha liberado no Multi: subir no Solo não mostra de novo.
+    const again = ResultView({ score: night(95, 0), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico" }, vi.fn(), svc({ ...emptyStats(), soloPoints: 250, multiPoints: 300 }));
+    expect(again.el.querySelector(".result__unlock")).toBeNull();
+    again.destroy();
+
+    // Não chegou a 300: sem banner.
+    const short = ResultView({ score: night(1, 0), players: { chico: "Gato_Um" }, messPct: 0, solo: true, myCat: "chico" }, vi.fn(), svc());
+    expect(short.el.querySelector(".result__unlock")).toBeNull();
+    short.destroy();
+  });
+
+  it("killsCalc: um mob, dois mobs e placar antigo", () => {
+    expect(killsCalc({ killed: 3, byMob: { barata: 3 } })).toBe("3 × 10");
+    expect(killsCalc({ killed: 2, byMob: { mariposa: 2 } })).toBe("2 × 15");
+    expect(killsCalc({ killed: 5, byMob: { mariposa: 2, barata: 3 } })).toBe("3 × 10 + 2 × 15");
+    expect(killsCalc({ killed: 4 })).toBe("4 × 10");
   });
 });

@@ -9,6 +9,8 @@ export interface DexEntry {
   /** Cor de destaque (classe do gato, ameaça do mob). */
   color: string;
   sprite: HTMLElement;
+  /** Mob ainda bloqueado (spec 030): silhueta e "???". */
+  locked?: boolean;
 }
 
 export interface DexListEl extends HTMLElement {
@@ -23,7 +25,7 @@ export function DexList(label: string, entries: DexEntry[], selected: string, on
   const buttons = entries.map((e) => {
     const b = h(
       "button",
-      { class: "dex-list__item", type: "button", role: "tab", "data-id": e.id },
+      { class: `dex-list__item${e.locked ? " is-locked" : ""}`, type: "button", role: "tab", "data-id": e.id },
       e.sprite,
       h("span", { class: "dex-list__text" }, h("span", { class: "dex-list__no" }, e.number), h("span", { class: "dex-list__name" }, e.name), h("span", { class: "dex-list__sub" }, e.sub)),
     );

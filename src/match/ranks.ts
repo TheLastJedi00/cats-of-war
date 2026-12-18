@@ -56,6 +56,11 @@ export interface RankGainResult {
 
 const sanitizePoints = (pts: number): number => Math.max(0, Math.floor(Number.isFinite(pts) ? pts : 0));
 
+/** Patente pelo id (spec 030: patente que libera cada mob). */
+export function rankById(id: RankId): RankDef {
+  return RANKS.find((r) => r.id === id) ?? RANKS[0];
+}
+
 export function rankFor(points: number): RankDef {
   const p = sanitizePoints(points);
   let found = RANKS[0];

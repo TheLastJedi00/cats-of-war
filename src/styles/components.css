@@ -803,6 +803,17 @@ body:has(.fs-fab:not([hidden])) .play__mode {
   box-shadow: 0 0 0 2px var(--color-line);
 }
 .profile__track.is-featured { box-shadow: 0 0 0 2px var(--color-gold); }
+/* Spec 030: os cards escolhem a fila da Trilha de Patentes. */
+button.profile__track {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.profile__track[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-primary), 0 0 0 4px var(--color-deep); }
+.profile__track.is-featured[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-primary), 0 0 0 5px var(--color-gold); }
+.profile__track:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 4px; }
 .profile__queue {
   grid-area: q;
   display: flex;
@@ -928,4 +939,137 @@ body:has(.fs-fab:not([hidden])) .play__mode {
 }
 @media (prefers-reduced-motion: reduce) {
   .profile__dots i { animation: none; }
+}
+
+/* --- Spec 030: Trilha horizontal de patentes (PlayerProfileModal) --- */
+.rank-trail {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  min-width: 0;
+}
+.rank-trail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rank-trail__title {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--color-muted);
+}
+.rank-trail__title b { font-weight: normal; color: var(--color-ink); }
+.rank-trail__nav { display: flex; gap: var(--space-2); }
+.rank-trail__arrow {
+  --frame: var(--color-line);
+  width: 32px;
+  height: 28px;
+  border: 0;
+  cursor: pointer;
+  background: var(--color-panel-2, #2a2542);
+  box-shadow: var(--pixel-border);
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--color-ink);
+}
+.rank-trail__arrow:disabled { opacity: 0.35; cursor: default; }
+.rank-trail__arrow:focus-visible,
+.rank-trail__scroller:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+.rank-trail__scroller {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: var(--space-3) var(--space-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+.rank-trail__step {
+  --rc: var(--color-line);
+  --frame: var(--color-line);
+  position: relative;
+  flex: 0 0 150px;
+  scroll-snap-align: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  background: var(--color-deep);
+  box-shadow: var(--pixel-border);
+  margin: var(--px);
+  text-align: center;
+}
+.rank-trail__tag { font-family: var(--font-display); font-size: 7px; letter-spacing: 1px; color: var(--color-muted); min-height: 10px; }
+.rank-trail__name { font-family: var(--font-display); font-size: 8px; line-height: 1.6; min-height: 26px; color: var(--color-muted); }
+.rank-trail__pts { font-size: var(--text-sm); color: var(--color-muted); }
+.rank-trail__step .rank-icon { filter: grayscale(1) brightness(0.55); opacity: 0.7; }
+.rank-trail__step .rank-meter { width: 100%; height: 10px; }
+.rank-trail__step .rank-meter i { background: var(--rc); }
+.rank-trail__link { flex: 0 0 18px; align-self: center; height: 4px; background: var(--color-line); }
+.rank-trail__link.is-done { background: var(--color-gold); }
+/* já superada */
+.rank-trail__step.is-done { --frame: color-mix(in srgb, var(--rc) 55%, var(--color-line)); }
+.rank-trail__step.is-done .rank-icon { filter: none; opacity: 1; }
+.rank-trail__step.is-done .rank-trail__name { color: var(--color-ink); }
+.rank-trail__step.is-done .rank-trail__tag { color: var(--color-success); }
+/* atual */
+.rank-trail__step.is-current {
+  --frame: var(--rc);
+  background: var(--color-panel);
+  box-shadow: var(--pixel-border), 0 0 0 6px color-mix(in srgb, var(--rc) 25%, transparent);
+}
+.rank-trail__step.is-current .rank-icon { filter: none; opacity: 1; }
+.rank-trail__step.is-current .rank-trail__name,
+.rank-trail__step.is-current .rank-trail__tag { color: var(--rc); }
+.rank-trail__step.is-current .rank-trail__pts { color: var(--color-ink); }
+/* próxima meta */
+.rank-trail__step.is-next { --frame: color-mix(in srgb, var(--color-gold) 60%, var(--color-line)); }
+.rank-trail__step.is-next .rank-trail__tag { color: var(--color-gold); }
+.rank-trail__step.is-next .rank-trail__pts,
+.rank-trail__step.is-locked .rank-trail__pts { color: var(--color-ink); font-size: var(--text-md); }
+.rank-trail__unlock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 3px 4px;
+  background: rgb(255 209 102 / 0.08);
+  box-shadow: 0 0 0 2px rgb(255 209 102 / 0.35);
+  text-align: left;
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+.rank-trail__unlock small { grid-column: 2; font-family: var(--font-display); font-size: 6px; color: var(--color-gold); }
+.rank-trail__unlock-icon {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  background-size: auto 32px;
+  background-position: 0 0;
+  image-rendering: pixelated;
+}
+.rank-trail__unlock.is-locked { background: none; box-shadow: 0 0 0 2px var(--color-line); color: var(--color-muted); }
+.rank-trail__unlock.is-locked small { color: var(--color-muted); }
+.rank-trail__unlock.is-locked .rank-trail__unlock-icon { filter: brightness(0); opacity: 0.85; }
+.rank-trail__none { margin-top: 2px; font-size: var(--text-sm); color: var(--color-line); }
+@media (max-width: 560px) {
+  .rank-trail__step { flex-basis: 124px; }
+  .rank-trail__nav { display: none; }
+}
+@media (max-height: 500px) {
+  .rank-trail__step { flex-basis: 120px; padding: var(--space-2) 4px; }
+  .rank-trail__name { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-trail__scroller { scroll-behavior: auto; }
 }
