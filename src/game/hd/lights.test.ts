@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { inPoly } from "../terrain";
 import { sunPoly } from "../houseEvents";
-import { actorTint, AMBIENT, FLASH_S, lightAt, luminance, MAX_LIGHTS, roomLights, type LightSpec } from "./lights";
+import { HOUSE, TILE } from "../../data/house";
+import { actorTint, AMBIENT, FLASH_S, lightAt, lightAtRaw, luminance, MAX_LIGHTS, roomLights, type LightSpec } from "./lights";
 
 const ids = (l: LightSpec[]) => l.map((x) => x.id);
 const day = { night: false, tvOn: true, sunT: 0 };
@@ -80,10 +81,42 @@ describe("roomLights (spec 028)", () => {
   });
 });
 
+describe("luz do dia e holofote (fix 029)", () => {
+  const F = HOUSE.floor;
+  const floorPoints = function* () {
+    for (let y = F.y * TILE; y <= (F.y + F.h) * TILE; y += 16) for (let x = F.x * TILE; x <= (F.x + F.w) * TILE; x += 16) yield [x, y] as const;
+  };
+
+  it("de dia nenhum ponto do chão estoura: todo canal até 0,98 antes do corte", () => {
+    for (const sunT of [0, 10, 20, 30, 45]) {
+      const l = roomLights({ ...day, sunT });
+      let max = 0;
+      for (const [x, y] of floorPoints()) max = Math.max(max, ...lightAtRaw(l, AMBIENT.day, x, y));
+      expect(max).toBeLessThanOrEqual(0.98);
+    }
+  });
+
+  it("o sol ainda clareia o chão em relação à sombra", () => {
+    const l = roomLights(day);
+    const sun = l.find((x) => x.id === "sol:0")!;
+    expect(luminance(lightAt(l, AMBIENT.day, sun.x, sun.y))).toBeGreaterThan(luminance(lightAt([], AMBIENT.day, 0, 0)) + 0.1);
+  });
+
+  it("holofote largo: ainda acende a 120 px do gato e não estoura no centro", () => {
+    const cx = 32 * TILE;
+    const cy = 20 * TILE;
+    const own = roomLights({ ...night, tvOn: false, spots: [{ x: cx, y: cy, own: true }] }).filter((x) => x.id.startsWith("holofote"));
+    expect(luminance(lightAt(own, 0, cx + 120, cy - 12))).toBeGreaterThan(0);
+    const all = roomLights({ ...night, spots: [{ x: cx, y: cy, own: true }] });
+    for (const v of lightAtRaw(all, AMBIENT.night, cx, cy - 12)) expect(v).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("lightAt e actorTint (spec 028)", () => {
   it("longe de tudo, sobra o ambiente", () => {
     const [r, g, b] = lightAt([], AMBIENT.night, 0, 0);
-    expect([r, g, b].map((v) => Math.round(v * 255))).toEqual([0x5a, 0x62, 0xa0]);
+    const a = AMBIENT.night;
+    expect([r, g, b].map((v) => Math.round(v * 255))).toEqual([(a >> 16) & 255, (a >> 8) & 255, a & 255]);
   });
 
   it("perto de uma luz clareia; fora do raio, não", () => {

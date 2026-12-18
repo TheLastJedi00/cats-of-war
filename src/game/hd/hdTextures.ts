@@ -3,7 +3,8 @@ import { normalMap, ROOM_NORMALS, SPRITE_NORMALS, type NormalOptions } from "./n
 
 /** Texturas que mudam todo quadro (porta, sujeira) ou que não são do mundo: ficam com a normal plana. */
 const SKIP = new Set(["house:door", "house:dirt", "status", "shadow", "puff", "__DEFAULT", "__MISSING", "__WHITE", "__NORMAL"]);
-const skip = (key: string) => SKIP.has(key) || key.startsWith("__") || key.startsWith("hd:") || key.endsWith(":eyes");
+/** As pilhas e as paredes do falso 3D (spec 029) já nascem com normal map próprio. */
+const skip = (key: string) => SKIP.has(key) || key.startsWith("__") || key.startsWith("hd:") || key.startsWith("house:stack:") || key.startsWith("house:wall") || key.endsWith(":eyes");
 
 /** Normal map de uma textura (spec 028), lido da imagem dela e ligado com `setDataSource`. */
 export function applyNormalMap(tex: Phaser.Textures.Texture, o: NormalOptions): boolean {

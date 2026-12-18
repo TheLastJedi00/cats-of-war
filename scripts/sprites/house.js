@@ -108,11 +108,51 @@ function drawRoom(ctx) {
   hr(ctx, p.from * HT, 14, (p.to - p.from) * HT, 82, "#1b1a24");
 }
 
-/** Folha da porta. a = 0 fechada (na parede), 1 aberta (90°, rente à sapateira). */
-function drawDoor(ctx, a) {
+/**
+ * Face em pé de uma parede lateral (falso 3D, fix 029): `side` "left" ou "right", `h` px de altura.
+ * Coluna u = y - 3 tiles (norte à esquerda), linha 0 = topo. Mesmo acabamento da parede do fundo;
+ * a direita tem a janela, a esquerda o vão da cozinha (transparente: mostra o piso atrás).
+ */
+function drawSideWall(side, h = 3 * HT) {
+  const y0 = 3 * HT, L = HH - HT - y0;
+  const c = newCanvas(L, h), ctx = c.getContext("2d");
+  const k = h / (3 * HT);
+  const Y = (v) => Math.round(v * k);
+  hr(ctx, 0, 0, L, h, HC.wall);
+  for (let x = 0; x < L; x += 6) hr(ctx, x, Y(8), 1, Y(82) - Y(8), HC.wallD);
+  hr(ctx, 0, 0, L, Y(8), HC.wallTop);
+  hr(ctx, 0, Y(8) - 1, L, 1, HC.wallEdge);
+  hr(ctx, 0, h - Y(12), L, Y(12), HC.board);
+  hr(ctx, 0, h - Y(12), L, 1, HC.boardD);
+  hr(ctx, 0, h - 1, L, 1, HC.boardD);
+  if (side === "right") {
+    // Janela em pé: batente, vidro com reflexos, travessa e cortinas nas pontas
+    const j = hOpening("janela");
+    const a = j.from * HT - y0, b = j.to * HT - y0;
+    hr(ctx, a, Y(12), b - a, Y(70), HC.white);
+    hr(ctx, a + 6, Y(16), b - a - 12, Y(62), HC.glass);
+    for (let x = a + 14; x < b - 20; x += 22) hr(ctx, x, Y(22), 2, Y(20), HC.glassL);
+    hr(ctx, (a + b) / 2 - 1, Y(16), 3, Y(62), HC.white);
+    hr(ctx, a - 4, Y(80), b - a + 8, Y(4), HC.boardD);
+    for (const x0 of [a - 10, b - 14]) { hr(ctx, x0, Y(6), 24, Y(80), "#e85d75"); for (let i = 0; i < 24; i += 4) hr(ctx, x0 + i, Y(6), 1, Y(80), "#b8435a"); }
+  } else {
+    // Vão da cozinha: batente e o buraco transparente até o chão
+    const q = hOpening("cozinha");
+    const a = q.from * HT - y0, b = q.to * HT - y0;
+    hr(ctx, a - 6, Y(8), b - a + 12, h - Y(8), HC.board);
+    ctx.clearRect(a, Y(14), b - a, h - Y(14));
+  }
+  return c;
+}
+
+/**
+ * Folha da porta. a = 0 fechada (na parede), 1 aberta (90°, rente à sapateira).
+ * `leaf = false` (falso 3D, fix 029): só o vão, sempre aberto; a folha é uma peça em pé à parte.
+ */
+function drawDoor(ctx, a, leaf = true) {
   const p = hOpening("porta");
   const x0 = p.from * HT, w = (p.to - p.from) * HT;
-  if (a <= 0.001) {
+  if (leaf && a <= 0.001) {
     hr(ctx, x0, 14, w, 82, HC.wood);
     hr(ctx, x0 + 8, 22, w - 16, 28, HC.woodD); hr(ctx, x0 + 10, 24, w - 20, 24, HC.woodL);
     hr(ctx, x0 + 8, 56, w - 16, 32, HC.woodD); hr(ctx, x0 + 10, 58, w - 20, 28, HC.woodL);
@@ -122,6 +162,7 @@ function drawDoor(ctx, a) {
   // Vão escuro com o lado de fora e a folha vista de cima, girando na dobradiça
   hr(ctx, x0, 14, w, 82, "#3b3555");
   hr(ctx, x0, 60, w, 36, "#5b5480");
+  if (!leaf) return;
   const ang = a * Math.PI / 2;
   const hx = x0, hy = 3 * HT;
   ctx.save();

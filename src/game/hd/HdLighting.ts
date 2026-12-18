@@ -6,6 +6,9 @@ import { NormalQueue } from "./hdTextures";
 import { EYE_COLOR, eyeMask } from "./eyes";
 import { actorTint, AMBIENT, MAX_LIGHTS, roomLights, type Flash, type LightSpec, type Spot } from "./lights";
 import { FpsGuard, features, graphics, type Gfx, type GfxFeatures } from "./quality";
+import { Fake3D } from "../stack/Fake3D";
+import { focusRadii } from "./focus";
+import { FocusBlurController, registerFocusBlur } from "./FocusBlur";
 
 /** Profundidade a partir da qual nada recebe luz (véu, nomes, números, "!"). */
 export const UNLIT_DEPTH = 9500;
@@ -45,10 +48,12 @@ export class HdLighting {
   private readonly normals: NormalQueue;
   private readonly shadows: CastShadows;
   private readonly dust: Dust;
+  /** Falso 3D (spec 029): perspectiva e móveis em volume, no mesmo nível de gráficos. */
+  readonly fake3d: Fake3D;
   /** Abaixo de 45 fps por 5 s: desce um nível, uma vez por sessão. */
   private readonly fps = new FpsGuard();
   /** Pós da câmera e glow da TV, criados uma vez e ligados/desligados pelo nível. */
-  private post: { grade?: Phaser.Filters.ColorMatrix; tilt?: Phaser.Filters.Bokeh; vignette?: Phaser.Filters.Vignette; tvGlow?: Phaser.Filters.Glow | null } = {};
+  private post: { grade?: Phaser.Filters.ColorMatrix; focus?: FocusBlurController | null; vignette?: Phaser.Filters.Vignette; tvGlow?: Phaser.Filters.Glow | null } = {};
   /** Olhos de cada gato à vista (sprite sem luz por cima do gato). */
   private readonly eyes = new Map<Phaser.GameObjects.Sprite, { eye: Phaser.GameObjects.Sprite; glow: Phaser.Filters.Glow | null }>();
 
@@ -63,6 +68,7 @@ export class HdLighting {
     this.normals = new NormalQueue(scene);
     this.shadows = new CastShadows(scene, map.night);
     this.dust = new Dust(scene, map);
+    this.fake3d = new Fake3D(scene, map);
     this.apply();
     // Depois de toda a lógica do quadro (a MatchScene mexe nos gatos remotos depois do super.update).
     const tick = (_t: number, deltaMs: number) => {
@@ -109,6 +115,7 @@ export class HdLighting {
   protected apply(): void {
     const lights = this.scene.lights;
     this.map.setHdLight(this.f.light);
+    this.fake3d.setLevel(this.level, this.f.shadows);
     this.applyPost();
     if (!this.f.light) {
       lights.disable();
@@ -119,7 +126,7 @@ export class HdLighting {
     while (this.pool.length < MAX_LIGHTS) this.pool.push(lights.addLight(0, 0, 0, 0xffffff, 0));
   }
 
-  /** Cor (dia quente, noite fria) → tilt-shift → vinheta, na câmera; glow na faixa de luz da TV. */
+  /** Cor (dia quente, noite fria) → blur em volta do gato → vinheta, na câmera; glow na faixa de luz da TV. */
   private applyPost(): void {
     if (this.scene.sys.renderer.type !== Phaser.WEBGL) return;
     const night = this.map.night;
@@ -127,17 +134,24 @@ export class HdLighting {
     const p = this.post;
     if (this.f.grade && !p.grade) {
       p.grade = fl.addColorMatrix();
-      p.grade.colorMatrix.saturate(night ? 0.1 : 0.15).contrast(night ? 0.1 : 0.06, true);
+      // Dia sem contraste extra (fix 029): o piso branco já fica perto do teto.
+      p.grade.colorMatrix.saturate(night ? 0.1 : 0.15);
+      if (night) p.grade.colorMatrix.contrast(0.1, true);
     }
-    if (this.f.tilt && !p.tilt) p.tilt = fl.addTiltShift(0.22, 1, 0.2, 1, 1, 0.5);
-    if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, night ? 0.8 : 0.9, night ? 0.5 : 0.18, night ? 0x06061a : 0x140f24);
+    // Blur em volta do gato (fix 029), no lugar do tilt-shift da 028 (faixa fixa que caía no gato).
+    if (this.f.tilt && p.focus === undefined) {
+      const cam = this.scene.cameras.main;
+      p.focus = registerFocusBlur(this.scene) ? new FocusBlurController(cam) : null;
+      if (p.focus) fl.add(p.focus);
+    }
+    if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, 0.9, night ? 0.32 : 0.18, night ? 0x06061a : 0x140f24);
     if (this.f.bloom && p.tvGlow === undefined) {
       const glow = this.map.tvGlowObject;
       glow.enableFilters();
       p.tvGlow = glow.filters?.internal.addGlow(0x9fd8ff, 6, 0, 1, false, 8, 10) ?? null;
     }
     if (p.grade) p.grade.active = this.f.grade;
-    if (p.tilt) p.tilt.active = this.f.tilt;
+    if (p.focus) p.focus.active = this.f.tilt;
     if (p.vignette) p.vignette.active = this.f.grade;
     if (p.tvGlow) p.tvGlow.active = this.f.bloom;
   }
@@ -160,31 +174,51 @@ export class HdLighting {
   update(): void {
     const scene = this.scene;
     const now = scene.time.now / 1000;
+    this.fake3d.update();
     if (this.f.light) {
       const flashes: Flash[] = this.flashes.map((f) => ({ x: f.x, y: f.y, color: f.color, age: now - f.born }));
       this.specs = roomLights({ night: this.map.night, tvOn: this.map.tvOn, sunT: this.map.eventTime(), t: now, spots: this.spots(), flashes });
-      const zoom = scene.cameras.main.zoom;
+      const off = this.fake3d.lightOffset();
       this.pool.forEach((light, i) => {
         const s = this.specs[i];
         if (!s) {
           light.setRadius(0).setIntensity(0);
           return;
         }
-        light.x = s.x;
-        light.y = s.y;
+        light.x = s.x + off.x;
+        light.y = s.y + off.y;
         light.setRadius(s.radius).setColor(s.color).setIntensity(s.intensity);
-        // O shader divide a altura pelo zoom da câmera: compensa para a luz ser a mesma em qualquer zoom.
-        light.setZ(s.zNormal * s.radius * zoom);
+        // O shader do Phaser já escala altura e raio pelo zoom do mesmo jeito: a altura vai em px do
+        // mundo, como em `lightAt` (fix 029). Multiplicar pelo zoom aqui punha a luz acima do próprio
+        // raio com zoom 2 e `zNormal` > 0,5 (o holofote apagava) e deixava todas mais fracas.
+        light.setZ(s.zNormal * s.radius);
         if (s.cone) light.setCone(s.cone.rotation, s.cone.inner, s.cone.outer);
         else light.disableCone();
       });
     }
+    this.updateFocus();
     this.shadows.update(this.f.shadows);
     this.dust.update(this.f.dust);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
     if (this.f.relief) this.normals.run();
     while (this.flashes.length && now - this.flashes[0].born > 1) this.flashes.shift();
     this.lightObjects();
+  }
+
+  /** Centro do blur no gato do jogador (ou no alvo da câmera), na tela já com a perspectiva. */
+  private updateFocus(): void {
+    const fc = this.post.focus;
+    if (!fc?.active) return;
+    const cam = this.scene.cameras.main;
+    const { width: w, height: h } = this.scene.scale.gameSize;
+    const me = this.hooks.self?.() ?? (cam as unknown as { _follow?: { x: number; y: number } | null })._follow ?? null;
+    const p = me ? this.fake3d.worldToScreen(me.x, me.y) : { x: w / 2, y: h / 2, s: 1 };
+    // Meio do corpo do gato, não o pé.
+    fc.centerX = p.x;
+    fc.centerY = p.y - 14 * cam.zoom * p.s;
+    const r = focusRadii(w, h);
+    fc.r0 = r.r0;
+    fc.r1 = r.r1;
   }
 
   /** Objetos do mundo recebem luz; nomes, números e o que fica acima do véu, não. */
@@ -287,6 +321,7 @@ export class HdLighting {
     this.normals.destroy();
     this.shadows.destroy();
     this.dust.destroy();
+    this.fake3d.destroy();
     for (const e of this.eyes.values()) e.eye.destroy();
     this.eyes.clear();
     for (const l of this.pool) this.scene.lights?.removeLight(l);
