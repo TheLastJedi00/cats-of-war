@@ -3,8 +3,8 @@
  * área que já tem regra (raio de sol, cone da TV, janela, cozinha, corredor). Puro: a cena
  * só copia esta lista para o LightsManager do Phaser.
  */
-import { furniture, HOUSE, ROOM_H, TILE } from "../../data/house";
-import { sunPoly } from "../houseEvents";
+import { HOUSE, ROOM_H, TILE } from "../../data/house";
+import { sunPoly, TV } from "../houseEvents";
 
 export interface LightSpec {
   id: string;
@@ -61,7 +61,6 @@ const opening = (id: string) => HOUSE.openings.find((o) => o.id === id)!;
 const JANELA = opening("janela");
 const COZINHA = opening("cozinha");
 const CORREDOR = opening("corredor");
-const RACK = furniture("rack");
 const RIGHT = (HOUSE.floor.x + HOUSE.floor.w) * TILE;
 
 /** Mistura a cor da classe com branco para o foco do aliado. */
@@ -69,6 +68,39 @@ export const spotTint = (c: number) => {
   const ch = (s: number) => Math.round(((c >> s) & 255) * 0.5 + 120);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
+
+/** Quantas luzes desenham a faixa da TV. */
+export const TV_LIGHTS = 3;
+/** Recuo das luzes da TV atrás da tela, em tiles: o leque já tem largura ao passar por ela. */
+const TV_BACK = 2;
+
+/**
+ * Luz da TV (fix 029.2): leques lado a lado ao longo da tela, tirados do mesmo polígono da regra
+ * de jogo (`TV.cone`: 2 pontos da tela e depois 2 do lado do sofá). Uma luz só, no meio do rack,
+ * virava uma lanterna e deixava os cantos da faixa no escuro.
+ */
+function tvLights(intensity: number, color: number, flick: number): LightSpec[] {
+  const [s0, s1, f1, f0] = TV.cone;
+  const lerp = (a: readonly number[], b: readonly number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  return Array.from({ length: TV_LIGHTS }, (_, i) => {
+    const u = (i + 0.5) / TV_LIGHTS;
+    const [sx, sy] = lerp(s0, s1, u);
+    const [fx, fy] = lerp(f0, f1, u);
+    const len = Math.hypot(fx - sx, fy - sy);
+    const ux = (fx - sx) / len;
+    const uy = (fy - sy) / len;
+    return {
+      id: `tv:${i}`,
+      x: (sx - ux * TV_BACK) * TILE,
+      y: (sy - uy * TV_BACK) * TILE,
+      radius: (len + TV_BACK) * 1.6 * TILE,
+      color,
+      intensity: intensity * flick,
+      zNormal: 0.6,
+      cone: { rotation: Math.atan2(uy, ux), inner: 0.6, outer: 1.6 },
+    };
+  });
+}
 
 /** Luzes ao longo da faixa de sol/luar (o Phaser não tem luz em polígono). */
 function beam(prefix: string, t: number, color: number, intensity: number): LightSpec[] {
@@ -101,16 +133,7 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
   ];
   if (o.tvOn) {
     const flick = 0.85 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 7.3);
-    fixed.push({
-      id: "tv",
-      x: (RACK.rect[0] + RACK.rect[2] / 2) * TILE,
-      y: RACK.rect[1] * TILE,
-      radius: 560,
-      color: night ? 0x6eaaf0 : 0x8cc8ff,
-      intensity: (night ? 0.5 : 0.06) * flick,
-      zNormal: 0.4,
-      cone: { rotation: -Math.PI / 2, inner: 1.0, outer: 1.9 },
-    });
+    fixed.push(...tvLights(night ? 0.65 : 0.04, night ? 0x6eaaf0 : 0x8cc8ff, flick));
   }
   // Cozinha e corredor: a mesma luz nos dois vãos.
   const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.08, zNormal: 0.3 };
