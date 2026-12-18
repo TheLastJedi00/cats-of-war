@@ -2648,6 +2648,15 @@ body:has(#app[data-route="training"]) {
   font-size: var(--text-sm);
   color: var(--color-ink);
 }
+/* Fix 024.3: a linha compacta só aparece no celular (abaixo). */
+.night__whim-mini { display: none; }
+/* Fix 024.3: aviso do Capricho dentro do card "Vem horda!". */
+.night__warn-whim {
+  max-width: 440px;
+  font-size: var(--text-sm);
+  color: var(--color-gold);
+}
+.night__warn-whim[hidden] { display: none; }
 .night__whim-scores {
   font-size: var(--text-sm);
   color: var(--color-gold);
@@ -2686,16 +2695,63 @@ body:has(#app[data-route="training"]) {
 @media (max-width: 900px), (max-height: 500px) {
   .night__highlights { display: none !important; }
 }
-@media (max-height: 500px) {
+@media (max-height: 500px), (max-width: 600px) {
+  /* Fix 024.3: faixa de uma linha no canto superior direito, abaixo do ☰, longe do gato. */
   .night__whim {
-    top: calc(var(--edge-t) + 46px);
-    width: min(calc(100vw - 2 * var(--space-8)), 400px);
-    padding: var(--space-1) var(--space-3);
+    top: calc(var(--edge-t) + 52px) !important;
+    left: auto;
+    right: var(--edge-r);
+    transform: none;
+    width: auto;
+    max-width: min(260px, 36vw);
+    padding: 2px var(--space-2);
+    gap: 0;
+    text-align: left;
   }
-  .night__whim-rule,
-  .night__whim-scores {
+  .night__whim-head,
+  .night__whim-scores { display: none; }
+  /* O objetivo fica embaixo do nome, em até 2 linhas: o canto acima dos golpes comporta. */
+  .night__whim-rule {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+  /* Só o nome encolhe (reticências); progresso e segundos ficam sempre à vista. */
+  .night__whim-mini {
+    display: flex;
+    gap: var(--space-2);
+    white-space: nowrap;
     font-size: var(--text-sm);
-    line-height: 1;
+    line-height: 1.2;
+    color: var(--color-gold);
+  }
+  .night__whim-mini-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .night__whim-mini-tail {
+    flex-shrink: 0;
+    font-weight: normal;
+    color: var(--color-ink);
+  }
+  .night__whim-bar {
+    height: 3px;
+    margin-top: 2px;
+  }
+  /* O card da horda é uma linha só no celular: o Capricho vai numa segunda linha inteira. */
+  .night__warn-whim {
+    grid-row: 2;
+    grid-column: 1 / span 3;
+    /* Segue a largura da linha da horda em vez de alargar o card (quebra em até 2 linhas). */
+    width: 0;
+    min-width: 100%;
+    max-width: none;
+    line-height: 1.1;
   }
   /* Entre o joystick (esquerda) e os golpes (direita), sem cobrir a sala. */
   .night__bell-toast {

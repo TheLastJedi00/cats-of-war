@@ -38,13 +38,13 @@ O sorteio do tipo (`planWhims`) não muda. Nada muda na rede: o Capricho é calc
 
 | Parte | Como fica |
 | --- | --- |
-| Aviso (5 s antes) | **Dentro do card "Vem horda!"**, numa linha a mais: `★ Capricho: Hora do Chinelo`. Some o card separado de aviso (com o item 1 os dois avisos sempre coincidem) |
-| Ativo, no celular (`max-height: 500px` deitado e `max-width: 600px` em pé) | Faixa de **uma linha** no **canto superior direito**, abaixo do ☰, longe do centro: `★ Hora do Chinelo · 0/2 · 14s`, com a barra de progresso de 3 px embaixo. Largura máxima de 240 px; nome cortado com reticências se não couber. A regra não aparece (já foi lida no aviso) |
+| Aviso (5 s antes) | **Dentro do card "Vem horda!"**, numa linha a mais com nome e regra: `★ Capricho: Hora do Chinelo — Esmague 2 baratas com chinelada!`. No celular essa linha segue a largura da linha da horda (quebra em até 2 linhas, sem alargar o card). Some o card separado de aviso (com o item 1 os dois avisos sempre coincidem) |
+| Ativo, no celular (`max-height: 500px` deitado e `max-width: 600px` em pé) | Faixa no **canto superior direito**, abaixo do ☰ e acima dos golpes, longe do centro: na 1ª linha `★ Hora do Chinelo  0/2 · 14s` (só o nome encolhe com reticências; progresso e segundos ficam sempre à vista), na 2ª o **objetivo** em até 2 linhas, e a barra de progresso de 3 px embaixo. Largura máxima `min(260px, 36vw)` |
 | Ativo, no desktop | Como hoje (card no centro do topo, com regra e placar), que não cobre o gato |
 | Placar do Multi | No celular, só o líder e os pontos dele na mesma linha (`Bia 3`); a lista completa continua no desktop |
 | Limite | No celular o card nunca passa de **15% da altura da tela** (teste visual nos dois tamanhos) |
 
-**Teste no Chrome:** celular deitado 844×390 e em pé 390×760, noite solo e Multi: aviso dentro do card da horda; durante o Capricho, gato andando até o topo da sala sem nada por cima dele.
+**Teste no Chrome:** celular deitado 844×390 (em pé o jogo pede para girar o aparelho, então a regra `max-width: 600px` é só segurança), noite solo: aviso dentro do card da horda; durante o Capricho, gato andando até o topo da sala sem nada por cima dele.
 
 **Arquivos:** `src/screens/matchHud.ts` (linha do Capricho no aviso da horda, faixa compacta), `src/styles/screens.css` (`.night__whim` no celular).
 
@@ -52,4 +52,10 @@ O sorteio do tipo (`planWhims`) não muda. Nada muda na rede: o Capricho é calc
 
 - `npm test` e `npm run build`.
 - Noite solo no Chrome (desktop): os 2 Caprichos começam com a 2ª e a 4ª horda, com o aviso dentro do card "Vem horda!".
-- Celular deitado (844×390) e em pé (390×760): faixa do Capricho no canto, sem cobrir o gato no topo da sala.
+- Celular deitado (844×390): faixa do Capricho no canto, acima dos golpes, sem cobrir o gato.
+
+## 4. Execução
+
+- **Item 1:** conferido no Chrome (desktop e celular): Capricho começa às 01:00 e às 03:00, junto com a horda.
+- **Item 2:** a faixa compacta ganhou a linha do **objetivo** depois do teste (pedido no review: o canto acima dos golpes tinha espaço). A 1ª versão cortava os segundos com reticências; agora só o nome encolhe.
+- **Não testado:** Multi (placar do líder na faixa e Guizo Quente), só coberto pelo código de `miniProgress`.

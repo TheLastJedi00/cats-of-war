@@ -30,7 +30,17 @@ export function MatchHudView() {
 
   const warnText = h("span", { class: "night__warn-text" });
   const warnSecs = h("b", { class: "night__warn-secs" });
-  const warn = h("div", { class: "night__warn", role: "status" }, h("span", { class: "night__warn-title" }, "Vem horda!"), warnText, warnSecs);
+  // Fix 024.3: o aviso do Capricho vem junto com o da horda, numa linha a mais do mesmo card.
+  const warnWhim = h("span", { class: "night__warn-whim" });
+  warnWhim.hidden = true;
+  const warn = h(
+    "div",
+    { class: "night__warn", role: "status" },
+    h("span", { class: "night__warn-title" }, "Vem horda!"),
+    warnText,
+    warnSecs,
+    warnWhim,
+  );
   warn.hidden = true;
 
   // Spec 024: Faixa do Capricho de Gato (abaixo do placar do topo).
@@ -38,12 +48,17 @@ export function MatchHudView() {
   const whimRule = h("span", { class: "night__whim-rule" });
   const whimScores = h("div", { class: "night__whim-scores" });
   const whimSecs = h("b", { class: "night__whim-secs" });
+  // Fix 024.3: no celular só esta linha aparece (nome · progresso · segundos), no canto.
+  const whimMiniName = h("span", { class: "night__whim-mini-name" });
+  const whimMiniTail = h("b", { class: "night__whim-mini-tail" });
+  const whimMini = h("div", { class: "night__whim-mini" }, whimMiniName, whimMiniTail);
   const whimFill = h("div", { class: "night__whim-fill" });
   const whimBar = h("div", { class: "night__whim-bar" }, whimFill);
   const whim = h(
     "div",
     { class: "night__whim", role: "status" },
     h("div", { class: "night__whim-head" }, whimTitle, whimSecs),
+    whimMini,
     whimRule,
     whimScores,
     whimBar,
@@ -102,11 +117,16 @@ export function MatchHudView() {
         set(warnSecs, String(s.warning.secs));
       }
 
+      // Fix 024.3: o Capricho começa junto com uma horda, então o aviso dele entra no card da horda.
+      const whimInWarn = !!s.whim && s.whim.phase === "warn" && !!s.warning;
+      warnWhim.hidden = !whimInWarn;
+      if (whimInWarn && s.whim) set(warnWhim, `★ Capricho: ${s.whim.name} — ${s.whim.rule}`);
+
       // Faixa do Capricho. Fix spec 024: com o aviso de horda na tela, desce para logo
       // abaixo dele em vez de sumir (o cronômetro e a meta continuam visíveis).
-      whim.hidden = !s.whim;
+      whim.hidden = !s.whim || whimInWarn;
       whim.style.top = s.whim && s.warning ? `${warn.offsetTop + warn.offsetHeight + 8}px` : "";
-      if (s.whim) {
+      if (s.whim && !whimInWarn) {
         const w = s.whim;
         whim.classList.toggle("is-warn", w.phase === "warn");
         set(whimTitle, w.phase === "warn" ? `CAPRICHO DE GATO EM ${w.secsLeft}` : `★ ${w.name}`);
@@ -129,6 +149,8 @@ export function MatchHudView() {
               .join(" · ");
           }
         }
+        set(whimMiniName, `★ ${w.name}`);
+        set(whimMiniTail, [w.phase === "active" ? miniProgress(s, w) : "", `${w.secsLeft}s`].filter(Boolean).join(" · "));
         if (scoreText !== whimScoresKey) {
           whimScoresKey = scoreText;
           set(whimScores, scoreText);
@@ -190,4 +212,16 @@ export function MatchHudView() {
 
 function set(el: HTMLElement, text: string): void {
   if (el.textContent !== text) el.textContent = text;
+}
+
+/** Progresso do Capricho numa palavra, para a faixa compacta do celular (fix 024.3). */
+function miniProgress(s: MatchHud, w: NonNullable<MatchHud["whim"]>): string {
+  if (w.kind === "guizo_quente") return s.highlights.find((x) => x.hasBell)?.username ?? "livre";
+  if (s.solo) return `${Object.values(w.scores)[0] ?? 0}/${w.target}`;
+  let best: { name: string; pts: number } | null = null;
+  for (const x of s.highlights) {
+    const pts = w.scores[x.cat as CatId] ?? 0;
+    if (pts > 0 && (!best || pts > best.pts)) best = { name: x.username, pts };
+  }
+  return best ? `${best.name} ${best.pts}` : "";
 }
