@@ -499,6 +499,45 @@ const RECIPES = {
     pulse2: { duty: 0.25, arp: [1, 0], vol: 0.6, steps: [["A3", 6, 24, "A4", 9]] },
     noise: { delay: 24, steps: [[15000, 14, 3], [9000, 9, 7, 6000, 0]] },
   },
+  // ---------- Mariposa (spec 030) ----------
+  atk_mariposa_po: {
+    priority: P.mob,
+    cooldownMs: 200,
+    // Asas sacudindo (ruído fofo) e o pó cintilando: arpejo agudo descendo de leve.
+    noise: { steps: [[11000, 7, 3], [null, 0, 2], [12000, 6, 3], [null, 0, 2], [9000, 4, 8, 7000, 0]] },
+    pulse1: { duty: 0.125, delay: 2, steps: [["E7", 7, 3], ["B6", 6, 3], ["G#6", 6, 3], ["E6", 5, 3], ["B6", 4, 3], ["G#6", 3, 3], ["E6", 2, 6, "E6", 0]] },
+  },
+  atk_mariposa_mergulho: {
+    priority: P.mob,
+    cooldownMs: 150,
+    // Mergulho rasante: assobio caindo rápido e o vento no fim.
+    pulse1: { duty: 0.25, steps: [["A6", 11, 16, "A3", 8], ["A3", 8, 6, "E3", 0]] },
+    pulse2: { duty: 0.125, delay: 1, vol: 0.5, arp: [0, 7], steps: [["A6", 8, 16, "A3", 3]] },
+    noise: { delay: 6, steps: [[20000, 5, 12, 6000, 9], [6000, 9, 6, 4000, 0]] },
+  },
+  moth_dive_warn: {
+    priority: P.mob,
+    cooldownMs: 300,
+    // Trinado de aviso: as asas vibrando fortes antes do mergulho.
+    pulse1: { duty: 0.125, arp: [0, 2], steps: [["C#7", 9, 22, "C#7", 5]] },
+    pulse2: { duty: 0.25, vol: 0.4, vibrato: { depth: 0.8, rate: 18 }, steps: [["F#6", 6, 22, "F#6", 0]] },
+  },
+  moth_interrupt: {
+    priority: P.mob + 1,
+    cooldownMs: 150,
+    // Estalo seco e a mariposa caindo tonta.
+    noise: { steps: [[30000, 15, 2], [8000, 10, 3, 4000, 0]] },
+    pulse1: { duty: 0.5, delay: 2, steps: [["G5", 12, 4], ["D5", 10, 4], ["G4", 8, 6, "C4", 0]] },
+    pulse2: { duty: 0.125, delay: 10, vol: 0.5, vibrato: { depth: 1, rate: 10 }, steps: [["E6", 6, 14, "C6", 0]] },
+  },
+  cat_stun: {
+    priority: P.attack,
+    cooldownMs: 400,
+    // "Atchim!": puxa o ar (sobe), espirra (ruído) e fica tonto (vibrato descendo).
+    pulse1: { duty: 0.5, steps: [["A4", 6, 8, "E5", 9], [null, 0, 2], ["E5", 10, 3, "A4", 6]] },
+    noise: { delay: 10, steps: [[16000, 14, 4], [12000, 8, 4, 8000, 0]] },
+    pulse2: { duty: 0.25, delay: 18, vol: 0.6, vibrato: { depth: 1.2, rate: 8 }, steps: [["C6", 7, 16, "G5", 0]] },
+  },
 } satisfies Record<string, SoundDef>;
 
 export type SoundId = keyof typeof RECIPES;
@@ -572,6 +611,8 @@ export const BOOSTED_PATADA_SOUNDS: Record<FighterId, NetSfxId> = {
 export const MOB_ATTACK_SOUNDS: Record<string, SoundId> = {
   "barata:mordida": "atk_barata_mordida",
   "barata:investida": "atk_barata_investida",
+  "mariposa:po-das-asas": "atk_mariposa_po",
+  "mariposa:mergulho": "atk_mariposa_mergulho",
 };
 
 export function basicAttackSoundId(cat: string, boosted: boolean): NetSfxId {
