@@ -23,12 +23,14 @@ import { HdLighting, type HdHooks } from "./hd/HdLighting";
 import { PlayerCat } from "./PlayerCat";
 import { drawStatusIcons, POST_STATUSES, ScratchPost } from "./ScratchPost";
 import type { Target } from "./targets";
+import { DustFx } from "./DustFx";
 import { preloadMob, Roach } from "./Roach";
+import { cloudAlive, cloudTouches, DustGuard, type DustCloud } from "../combat/dust";
 import { CHINELADA, chineladaHits, type PropEvent } from "./houseProps";
 import type { CatView, RoachEvent } from "../combat/roach";
-import { getMob } from "../data/mobs";
+import { getMob, type MobId } from "../data/mobs";
 import { catDerived } from "../data/dex";
-import { CAT_SPAWNS, FLOOR_BOUNDS, furniture, HOUSE, TILE, LEVEL_NAMES, LEVEL_Z, ROACH_ENTRIES, ROOM_H, ROOM_W, tilePoint, type RoachEntry } from "../data/house";
+import { CAT_SPAWNS, FLOOR_BOUNDS, furniture, HOUSE, TILE, LEVEL_NAMES, LEVEL_Z, ROACH_ENTRIES, ROOM_H, ROOM_W, tilePoint, type Level, type RoachEntry } from "../data/house";
 
 export interface TrainingData {
   characterId: string;
@@ -125,6 +127,11 @@ export class TrainingScene extends Phaser.Scene {
   private holdBar!: Phaser.GameObjects.Graphics;
   /** Atordoado (chinelo, faíscas) até este tempo. */
   protected stunUntil = 0;
+  /** Tontura do Pó das Asas (spec 030): trava andar, pular e golpes; 2 s de imunidade depois. */
+  protected readonly dust = new DustGuard();
+  /** Nuvens de pó do treino (no Multi elas são do anfitrião; aqui só o desenho vem pela rede). */
+  private dustClouds: DustCloud[] = [];
+  private dustFx: DustFx[] = [];
   private tightSaid = 0;
   private last = { x: 0, y: 0 };
   private queuedSlot: Slot | null = null;
@@ -154,6 +161,7 @@ export class TrainingScene extends Phaser.Scene {
   preload(): void {
     preloadCats(this);
     preloadMob(this, "barata");
+    preloadMob(this, "mariposa");
     preloadCoraline(this);
   }
 
@@ -283,13 +291,45 @@ export class TrainingScene extends Phaser.Scene {
     return [...this.posts, ...this.roaches];
   }
 
-  /** Solta uma barata por uma entrada da sala (até 3 vivas). Devolve quantas há. */
-  spawnRoach(entry: RoachEntry["id"] = "porta"): number {
+  /**
+   * Solta um mob por uma entrada da sala (até 3 vivos, somando todos). A mariposa só entra
+   * pelas entradas permitidas na ficha (Janela e Cozinha). Devolve quantos há.
+   */
+  spawnRoach(entry: RoachEntry["id"] = "porta", mobId: MobId = "barata"): number {
     if (this.roaches.length >= MAX_ROACHES) return this.roaches.length;
+    const mob = getMob(mobId);
+    if (!(mob.allowedEntries as readonly string[]).includes(entry)) return this.roaches.length;
     const e = ROACH_ENTRIES.find((x) => x.id === entry) ?? ROACH_ENTRIES[0];
-    this.roaches.push(new Roach(this, getMob("barata"), e.at, e.home, this.map));
-    this.log(`Uma <b>barata</b> entrou pela ${e.name.toLowerCase()} (${this.roaches.length}/${MAX_ROACHES}).`);
+    this.roaches.push(new Roach(this, mob, e.at, e.home, this.map));
+    this.log(`Uma <b>${mob.name.toLowerCase()}</b> entrou pela ${e.name.toLowerCase()} (${this.roaches.length}/${MAX_ROACHES}).`);
     return this.roaches.length;
+  }
+
+  /**
+   * Pó das Asas no gato (spec 030): o DustGuard decide (no ar, com a Muralha, tonto ou
+   * imune, não pega). Devolve true se atordoou.
+   */
+  protected dustStun(now: number, secs?: number): boolean {
+    const f = this.player.fighter;
+    if (!this.dust.tryStun(now, { airborne: f.airborne, muralha: f.knockbackImmune(now), secs })) return false;
+    playSfx("cat_stun");
+    floatText(this, this.player.x, this.player.y - 46, "ATCHIM!", "#d9c48a", true);
+    this.log("<b>Pó das Asas</b>: tonto por 1 s (sem andar, pular nem golpear).");
+    return true;
+  }
+
+  /** Nuvem de pó nova no treino: desenho e o que pega o gato. */
+  private dropDust(x: number, y: number, level: Level, owner: string, now: number): void {
+    this.dustClouds.push({ x, y, level, at: now, owner });
+    this.dustFx.push(new DustFx(this, x, y, level, now, this.map));
+  }
+
+  private updateDust(now: number): void {
+    for (let i = this.dustFx.length - 1; i >= 0; i--) if (!this.dustFx[i].update(now)) this.dustFx.splice(i, 1);
+    if (!this.dustClouds.length) return;
+    this.dustClouds = this.dustClouds.filter((c) => cloudAlive(c, now));
+    const p = this.player;
+    if (this.dustClouds.some((c) => cloudTouches(c, { x: p.x, y: p.y, level: p.level }, now))) this.dustStun(now);
   }
 
   // ---------- Comandos (teclado e botões da tela) ----------
@@ -298,7 +338,7 @@ export class TrainingScene extends Phaser.Scene {
   readonly pointerHeld = new Set<Slot>();
 
   press(slot: Slot): void {
-    if (this.locked()) return;
+    if (this.locked() || this.dust.stunned(this.now())) return;
     const f = this.player.fighter;
     const intent = f.use(slot, this.now());
     if (intent.kind === "queued") this.queuedSlot = slot;
@@ -317,7 +357,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   jump(): void {
-    if (this.locked()) return;
+    if (this.locked() || this.dust.stunned(this.now())) return;
     this.player.jump(this.now(), this.map.jumpScale(this.player));
   }
 
@@ -443,7 +483,7 @@ export class TrainingScene extends Phaser.Scene {
       };
       // Teclado e joystick de toque somam (spec 014).
       const keys = mergeKeys(typed, stick.keys);
-      const stunned = now < this.stunUntil || this.locked();
+      const stunned = now < this.stunUntil || this.dust.stunned(now) || this.locked();
       const rawSpeed = f.speed(now) * this.room.speedMul(now);
       const cap = this.maxSpeed();
       const speed = cap !== null ? Math.min(rawSpeed, cap) : rawSpeed;
@@ -1067,6 +1107,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   protected updateRoaches(now: number, dt: number): void {
+    this.updateDust(now);
     if (!this.roaches.length) return;
     const p = this.player;
     const f = p.fighter;
@@ -1095,11 +1136,18 @@ export class TrainingScene extends Phaser.Scene {
         }
       }
       if (bleed) this.hitPost(roach, bleed, { flat: true, keepCamo: true, crit: false });
-      for (const e of events) this.onRoachEvent(roach, e);
+      for (const e of events) {
+        if (e.type === "dust") {
+          playSfx(mobAttackSoundId(roach.mob.id, "po-das-asas")!, { gain: ROACH_SFX_GAIN });
+          this.dropDust(e.x, e.y, e.level, roach.name, now);
+        } else this.onRoachEvent(roach, e);
+      }
     }
   }
 
   protected onRoachEvent(roach: Target, e: RoachEvent): void {
+    const moth = roach instanceof Roach && roach.mob.id === "mariposa";
+    if (moth && this.onMothEvent(roach, e)) return;
     switch (e.type) {
       case "aggro":
         this.log("Uma barata percebeu você.");
@@ -1136,6 +1184,28 @@ export class TrainingScene extends Phaser.Scene {
         this.log("A barata <b>achou</b> você na planta.");
         return;
     }
+  }
+
+  /** Eventos da mariposa (spec 030). Devolve true se tratou. */
+  private onMothEvent(roach: Roach, e: RoachEvent): boolean {
+    switch (e.type) {
+      case "aggro":
+        this.log("Uma mariposa percebeu você.");
+        return true;
+      case "windup":
+        playSfx("moth_dive_warn", { gain: ROACH_SFX_GAIN });
+        this.log("A mariposa <b>mirou</b>: vem a Investida Rasante! Acerte um golpe no aviso para anular.");
+        return true;
+      case "charge_hit":
+        playSfx(mobAttackSoundId("mariposa", "mergulho")!, { gain: ROACH_SFX_GAIN });
+        this.log(`<b>Investida Rasante</b>: ${this.hurtPlayer(e.base, roach, { dir: e.dir, px: e.knockback })} de dano e empurrão.`);
+        return true;
+      case "dodge":
+        floatText(this, this.player.x, this.player.y - 46, "Esquiva!", "#5fd38d", true);
+        this.log("<b>Esquiva!</b> O mergulho passou por baixo do salto.");
+        return true;
+    }
+    return false;
   }
 
   private updateClouds(now: number): void {
