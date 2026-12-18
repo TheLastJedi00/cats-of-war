@@ -14,6 +14,9 @@ import { MoveButtons } from "../ui/MoveButtons";
 import { CatStatus, Meter } from "../ui/CatStatus";
 import { GameMenu } from "../ui/GameMenu";
 import { MAX_LIGHTS } from "../game/hd/quality";
+import { dexMobs } from "../data/dex";
+import { getMob, isMobUnlocked, mobSpriteUrl, type MobId } from "../data/mobs";
+import { playerStats } from "../stats";
 
 export const trainingScreen: Screen = async (root) => {
   const char = getCharacter(selectedCharacter().id);
@@ -34,8 +37,16 @@ export const trainingScreen: Screen = async (root) => {
   const exit = () => navigate("/menu");
   const hurt = Button({ label: "Tomar golpe (60)", variant: "secondary", onClick: () => scene?.takeHit(60) });
   hurt.title = "Seu gato recebe 60 de dano: enche a Energia do Chico, testa a Muralha e tira Embalo da Neskau.";
-  // Baratas entram pela porta, pela janela e pela cozinha (até 3 vivas).
-  const roachCount = h("p", { class: "training__source" }, "Soltar barata pela… (0/3)");
+  // Mobs entram pela porta, pela janela e pela cozinha (até 3 vivos, somando todos).
+  // Spec 030: com a Mariposa liberada (Gato de Apartamento em qualquer fila), aparece o
+  // seletor Barata | Mariposa; a Mariposa só entra pela Janela e pela Cozinha.
+  const stats = playerStats.current();
+  const choices = dexMobs().filter((m) => isMobUnlocked(m, stats));
+  /** Igual ao MAX_ROACHES da cena (importar de lá traria o Phaser para a tela). */
+  const MAX_ROACHES = 3;
+  let mobId: MobId = "barata";
+  let alive = 0;
+  const roachCount = h("p", { class: "training__source" });
   const entries = [
     { id: "porta", label: "Porta" },
     { id: "janela", label: "Janela" },
@@ -46,14 +57,52 @@ export const trainingScreen: Screen = async (root) => {
       label: e.label,
       variant: "secondary",
       onClick: () => {
-        const n = scene?.spawnRoach(e.id) ?? 0;
-        roachCount.textContent = `Soltar barata pela… (${n}/3)`;
-        roachButtons.forEach((b) => (b.disabled = n >= 3));
+        alive = scene?.spawnRoach(e.id, mobId) ?? 0;
+        syncMobs();
       },
     }),
   );
-  roachButtons.forEach((b) => (b.title = "Solta uma barata por esta entrada: ela persegue, morde, investe e escala os móveis."));
-  const roach = h("div", { class: "training__roaches" }, roachCount, ...roachButtons);
+  const mobIcon = (id: MobId) => h("span", { class: "training__mob-icon", style: `background-image: url(${mobSpriteUrl(id, "idle", "right")})`, "aria-hidden": "true" });
+  const radios = choices.length > 1
+    ? choices.map((m) =>
+        h(
+          "button",
+          {
+            class: "training__mob",
+            type: "button",
+            role: "radio",
+            onclick: () => {
+              mobId = m.id;
+              syncMobs();
+            },
+          },
+          mobIcon(m.id),
+          m.name,
+        ),
+      )
+    : [];
+  function syncMobs(): void {
+    const mob = getMob(mobId);
+    roachCount.textContent = `Soltar ${mob.name.toLowerCase()} pela… (${alive}/${MAX_ROACHES})`;
+    radios.forEach((r, i) => r.setAttribute("aria-checked", String(choices[i].id === mobId)));
+    roachButtons.forEach((b, i) => {
+      const ok = (mob.allowedEntries as readonly string[]).includes(entries[i].id);
+      b.disabled = alive >= MAX_ROACHES || !ok;
+      b.title = !ok
+        ? `A ${mob.name} só entra pela Janela ou pela Cozinha.`
+        : mobId === "mariposa"
+          ? "Solta uma mariposa por esta entrada: voa alto, solta pó, é atraída pela TV e mergulha."
+          : "Solta uma barata por esta entrada: ela persegue, morde, investe e escala os móveis.";
+    });
+  }
+  syncMobs();
+  const roach = h(
+    "div",
+    { class: "training__roaches" },
+    radios.length ? h("div", { class: "training__mobs", role: "radiogroup", "aria-label": "Mob do treino" }, ...radios) : null,
+    roachCount,
+    ...roachButtons,
+  );
 
   // Bagunça da rodada: medidor, faixa, o que quebrou e "Nova rodada".
   const mess = Meter("Bagunça", "mess");

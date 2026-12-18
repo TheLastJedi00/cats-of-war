@@ -1,10 +1,13 @@
 import Phaser from "phaser";
-import { RoachAI, type CatView, type Lane, type RoachEvent, type RoachState, type RoachWorld } from "../combat/roach";
+import { playSfx, ROACH_SFX_GAIN } from "../audio/sounds";
+import type { MobAI } from "../combat/mobAI";
+import { createMobAI } from "../combat/mobFactory";
+import type { CatView, Lane, RoachEvent, RoachState, RoachWorld } from "../combat/roach";
 import type { Point } from "../combat/shapes";
 import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type MobAnim, type MobSide } from "../data/mobs";
 import { LEVEL_Z, type Level } from "../data/house";
 import type { HouseMap } from "./HouseMap";
-import { puff } from "./scene";
+import { makeLabel, puff } from "./scene";
 import { Bleed, isAiStatus, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
 const sheet = (id: string, anim: MobAnim, side: MobSide) => `mob:${id}:${anim}:${side}`;
@@ -51,6 +54,8 @@ export class RoachSprite {
   private readonly bang: Phaser.GameObjects.Text;
   private readonly icons: Phaser.GameObjects.Image[];
   private shownAnim = "";
+  /** Voador (mariposa, spec 030): sombra no apoio abaixo e balanço do voo. */
+  private readonly flying: boolean;
 
   constructor(
     scene: Phaser.Scene,
@@ -60,6 +65,7 @@ export class RoachSprite {
     private readonly charge: { width?: number },
   ) {
     createAnims(scene, mob.id);
+    this.flying = Boolean(mob.flying);
     this.shadow = scene.add.image(at.x, at.y, "shadow").setOrigin(0.5, 0.5);
     this.sprite = scene.add.sprite(at.x, at.y, sheet(mob.id, "idle", "left")).setOrigin(0.5, 1);
     this.bar = scene.add.graphics().setDepth(10000);
@@ -83,8 +89,22 @@ export class RoachSprite {
     }
     const z = LEVEL_Z[v.level];
     const depth = this.map.sortY(v.x, v.y, v.level) + 0.6;
-    this.sprite.setPosition(x, y + 2 - z).setDepth(depth).setAlpha(fade);
-    this.shadow.setPosition(x, y - z).setDepth(depth - 0.05).setAlpha(fade).setScale(1.1, 1);
+    if (this.flying) {
+      // Sombra no tampo/chão embaixo; o corpo balança no ar enquanto voa.
+      const below = this.map.terrain.supportAt(v.x, v.y, v.level).level;
+      const bob = alive && v.level > below ? Math.round(Math.sin(now * 7) * 2) : 0;
+      const zs = LEVEL_Z[below];
+      const high = (z - zs) / 40;
+      this.sprite.setPosition(x, y + 2 - z + bob).setDepth(depth).setAlpha(fade);
+      this.shadow
+        .setPosition(x, y - zs)
+        .setDepth(this.map.sortY(v.x, v.y, below) + 0.55)
+        .setAlpha(fade * Math.max(0.35, 1 - high * 0.5))
+        .setScale(Math.max(0.6, 1 - high * 0.3), Math.max(0.5, 0.9 - high * 0.3));
+    } else {
+      this.sprite.setPosition(x, y + 2 - z).setDepth(depth).setAlpha(fade);
+      this.shadow.setPosition(x, y - z).setDepth(depth - 0.05).setAlpha(fade).setScale(1.1, 1);
+    }
 
     // Aviso da investida: faixa vermelha piscando no chão e "!" em cima.
     this.warn.clear();
@@ -120,6 +140,15 @@ export class RoachSprite {
   }
 }
 
+/** "INTERROMPIDA!" subindo e sumindo em cima da mariposa (spec 030). */
+export function interruptedLabel(scene: Phaser.Scene, x: number, y: number): void {
+  const t = makeLabel(scene, "INTERROMPIDA!", "#ffd166").setPosition(Math.round(x), Math.round(y)).setDepth(10003);
+  scene.tweens.add({ targets: t, y: y - 18, alpha: 0, duration: 900, ease: "Quad.easeOut", onComplete: () => t.destroy() });
+}
+
+/** Texto do log ao derrotar um mob (concorda com o gênero do nome). */
+export const defeatedWord = (mob: Mob): string => (mob.id === "barata" || mob.id === "mariposa" ? "derrotada" : "derrotado");
+
 /** Ícones de status ativos (índices em TARGET_STATUSES). */
 export function activeIcons(until: Map<TargetStatus, number>, now: number): number[] {
   return TARGET_STATUSES.map((s, i) => [s, i] as const)
@@ -127,9 +156,9 @@ export function activeIcons(until: Map<TargetStatus, number>, now: number): numb
     .map(([, i]) => i);
 }
 
-/** Barata no campo de treino: a IA pura (RoachAI) + o desenho (RoachSprite). */
+/** Mob no campo de treino: a IA pura (RoachAI ou MothAI) + o desenho (RoachSprite). */
 export class Roach implements Target {
-  readonly ai: RoachAI;
+  readonly ai: MobAI;
   readonly name: string;
   readonly reduction: number;
   readonly top = 26;
@@ -147,10 +176,10 @@ export class Roach implements Target {
     home: Point,
     map: HouseMap,
   ) {
-    this.ai = new RoachAI(mob, home, Math.random, at);
+    this.ai = createMobAI(mob, home, Math.random, at);
     this.name = mob.name;
     this.reduction = mobReduction(mob);
-    this.defeatText = `<b>${mob.name}</b> derrotada. Outra entra em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
+    this.defeatText = `<b>${mob.name}</b> ${defeatedWord(mob)}. Outra entra em ${(mob.respawnMs / 1000).toLocaleString("pt-BR")} s.`;
     this.view = new RoachSprite(scene, mob, home, map, this.ai.charge);
     puff(scene, home.x, home.y - 6);
     this.render(0);
@@ -177,7 +206,12 @@ export class Roach implements Target {
   }
 
   damage(amount: number, now: number): boolean {
+    const diving = this.ai.state === "windup" || this.ai.state === "charge";
     const killed = this.ai.damage(amount, now);
+    if (!killed && diving && this.ai.state === "interrupted") {
+      interruptedLabel(this.scene, this.x, this.y - LEVEL_Z[this.level] - this.top - 6);
+      playSfx("moth_interrupt", { gain: ROACH_SFX_GAIN });
+    }
     if (killed) {
       this.deadAt = now;
       this.until.clear();
