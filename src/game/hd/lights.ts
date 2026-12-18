@@ -53,7 +53,7 @@ import { MAX_LIGHTS } from "./quality";
 /** Flash de golpe que acerta, em s. */
 export const FLASH_S = 0.12;
 /** Dia mais baixo (fix 029): com o sol e a janela por cima, o piso branco não estoura. */
-export const AMBIENT = { day: 0xaaa4b8, night: 0x5a62a0 } as const;
+export const AMBIENT = { day: 0xaaa4b8, night: 0x666ea8 } as const;
 /** Piso de luz dos personagens à noite. */
 export const ACTOR_FLOOR = 0.55;
 
@@ -120,8 +120,9 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
   const spots: LightSpec[] = night
     ? (o.spots ?? []).map((s, i) =>
         s.own
-          ? { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 112, color: 0xffe8c8, intensity: 0.9, zNormal: 0.25 }
-          : { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 64, color: spotTint(s.color ?? 0xffffff), intensity: 0.5, zNormal: 0.25 },
+          ? // Largo e de queda suave (fix 029): uma área de leitura, não um buraco de luz.
+            { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 200, color: 0xffe8c8, intensity: 0.5, zNormal: 0.5 }
+          : { id: `holofote:${i}`, x: s.x, y: s.y - 12, radius: 120, color: spotTint(s.color ?? 0xffffff), intensity: 0.35, zNormal: 0.5 },
       )
     : [];
 

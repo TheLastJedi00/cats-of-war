@@ -137,7 +137,7 @@ export class HdLighting {
       if (night) p.grade.colorMatrix.contrast(0.1, true);
     }
     if (this.f.tilt && !p.tilt) p.tilt = fl.addTiltShift(0.22, 1, 0.2, 1, 1, 0.5);
-    if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, night ? 0.8 : 0.9, night ? 0.5 : 0.18, night ? 0x06061a : 0x140f24);
+    if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, 0.9, night ? 0.32 : 0.18, night ? 0x06061a : 0x140f24);
     if (this.f.bloom && p.tvGlow === undefined) {
       const glow = this.map.tvGlowObject;
       glow.enableFilters();

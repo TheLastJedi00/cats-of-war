@@ -102,7 +102,7 @@ describe("luz do dia e holofote (fix 029)", () => {
     expect(luminance(lightAt(l, AMBIENT.day, sun.x, sun.y))).toBeGreaterThan(luminance(lightAt([], AMBIENT.day, 0, 0)) + 0.1);
   });
 
-  it.skip("holofote largo: ainda acende a 120 px do gato e não estoura no centro", () => {
+  it("holofote largo: ainda acende a 120 px do gato e não estoura no centro", () => {
     const cx = 32 * TILE;
     const cy = 20 * TILE;
     const own = roomLights({ ...night, tvOn: false, spots: [{ x: cx, y: cy, own: true }] }).filter((x) => x.id.startsWith("holofote"));
