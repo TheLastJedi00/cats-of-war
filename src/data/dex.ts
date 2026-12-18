@@ -13,6 +13,11 @@ export function dexMobs(): Mob[] {
   return [...MOBS].sort((a, b) => a.number - b.number);
 }
 
+/** "1/2 catalogados": mobs liberados de todos (spec 030). */
+export function mobCatalogText(mobs: readonly Mob[], unlocked: number): string {
+  return `${unlocked}/${mobs.length} ${mobs.length === 1 ? "catalogado" : "catalogados"}`;
+}
+
 /** "#001" para gatos, "#M01" para mobs. */
 export function dexNumber(n: number, kind: "cat" | "mob"): string {
   return kind === "cat" ? `#${String(n).padStart(3, "0")}` : `#M${String(n).padStart(2, "0")}`;
