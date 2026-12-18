@@ -178,7 +178,6 @@ export class HdLighting {
     if (this.f.light) {
       const flashes: Flash[] = this.flashes.map((f) => ({ x: f.x, y: f.y, color: f.color, age: now - f.born }));
       this.specs = roomLights({ night: this.map.night, tvOn: this.map.tvOn, sunT: this.map.eventTime(), t: now, spots: this.spots(), flashes });
-      const zoom = scene.cameras.main.zoom;
       const off = this.fake3d.lightOffset();
       this.pool.forEach((light, i) => {
         const s = this.specs[i];
@@ -189,8 +188,10 @@ export class HdLighting {
         light.x = s.x + off.x;
         light.y = s.y + off.y;
         light.setRadius(s.radius).setColor(s.color).setIntensity(s.intensity);
-        // O shader divide a altura pelo zoom da câmera: compensa para a luz ser a mesma em qualquer zoom.
-        light.setZ(s.zNormal * s.radius * zoom);
+        // O shader do Phaser já escala altura e raio pelo zoom do mesmo jeito: a altura vai em px do
+        // mundo, como em `lightAt` (fix 029). Multiplicar pelo zoom aqui punha a luz acima do próprio
+        // raio com zoom 2 e `zNormal` > 0,5 (o holofote apagava) e deixava todas mais fracas.
+        light.setZ(s.zNormal * s.radius);
         if (s.cone) light.setCone(s.cone.rotation, s.cone.inner, s.cone.outer);
         else light.disableCone();
       });
