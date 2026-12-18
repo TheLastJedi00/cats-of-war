@@ -25,7 +25,7 @@ import { CHINELADA, FALL_S, HouseProps, TIP_S, type PropEvent, type PropItem } f
 import { MessState } from "./mess";
 import type { JumpScale } from "./PlayerCat";
 import { chairTippedRect, Terrain, TV_CONE_PX } from "./terrain";
-import { WALL_H } from "./stack/BackWall";
+import { WALL_H } from "./stack/walls";
 import { useFake3D } from "./stack/Fake3DTransformer";
 import { HouseStacks, type StackSource } from "./stack/HouseStacks";
 import { boxesOf, TV_Z } from "./stack/model";
@@ -215,7 +215,7 @@ export class HouseMap {
   setFake3D(on: boolean, shadows: boolean): void {
     this.stacks?.setOn(on);
     this.stacks?.setShadows(shadows);
-    // A face da parede do fundo sai do chão e vai em pé para a câmera dela (BackWall).
+    // A face da parede do fundo sai do chão e vai em pé (RoomWalls).
     if (on) {
       this.roomImg.setCrop(0, WALL_H, ROOM_W, ROOM_H - WALL_H);
       this.doorImg.setCrop(0, WALL_H - DOOR_BOX.y, DOOR_BOX.w, DOOR_BOX.h - WALL_H + DOOR_BOX.y);

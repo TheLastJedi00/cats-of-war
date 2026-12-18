@@ -188,7 +188,6 @@ export class HdLighting {
         else light.disableCone();
       });
     }
-    this.fake3d.setLights(this.f.light ? this.specs : null, this.map.night ? AMBIENT.night : AMBIENT.day);
     this.shadows.update(this.f.shadows);
     this.dust.update(this.f.dust);
     // Relevo: normal map de cada textura do mundo, uma vez (spec 028).
