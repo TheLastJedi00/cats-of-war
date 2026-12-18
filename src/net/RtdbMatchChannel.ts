@@ -15,7 +15,7 @@ import {
 } from "firebase/database";
 import type { NetSfxId } from "../audio/sounds";
 import type { BellState } from "../match/bell";
-import { ENTRY_IDS, type EntryId, type NightPlan } from "../match/night";
+import { ENTRY_IDS, planTier, type EntryId, type NightPlan } from "../match/night";
 import type { ScoreJSON } from "../match/score";
 import type { Bite, RoachSnap, SimAction, Snapshot } from "../match/sim";
 import type { WhimState } from "../match/whims";
@@ -27,7 +27,8 @@ export function toPlan(v: Record<string, unknown> | null): NightPlan | null {
   if (!v || typeof v.seed !== "number" || typeof v.h1 !== "string" || typeof v.h2 !== "string") return null;
   const h1 = [v.h1].filter(isEntry);
   const h2 = v.h2.split("|").filter(isEntry);
-  return h1.length === 1 && h2.length === 2 ? { seed: v.seed, h1, h2 } : null;
+  // Spec 030: planos sem tier (partidas antigas) são do tier 1.
+  return h1.length === 1 && h2.length === 2 ? { seed: v.seed, h1, h2, tier: planTier({ tier: v.tier as number | undefined }) } : null;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -67,6 +68,7 @@ function toBite(to: string, v: Record<string, unknown>): Bite {
   const b: Bite = { to, roach: String(v.roach), kind: v.kind as Bite["kind"], base: Number(v.base) || 0 };
   if (typeof v.dx === "number" && typeof v.dy === "number") b.dir = { x: v.dx, y: v.dy };
   if (typeof v.kb === "number") b.knockback = v.kb;
+  if (typeof v.stun === "number") b.stun = v.stun;
   return b;
 }
 
@@ -129,7 +131,7 @@ export class RtdbMatchChannel implements MatchChannel {
   }
 
   async setPlan(plan: NightPlan): Promise<void> {
-    await set(this.r("plan"), { seed: plan.seed, h1: plan.h1[0], h2: plan.h2.join("|") });
+    await set(this.r("plan"), { seed: plan.seed, h1: plan.h1[0], h2: plan.h2.join("|"), tier: planTier(plan) });
   }
 
   onRoach(cb: (id: string, snap: RoachSnap | null) => void): () => void {
@@ -216,7 +218,7 @@ export class RtdbMatchChannel implements MatchChannel {
   }
 
   sendBite(b: Bite): void {
-    const v = clean({ roach: b.roach, kind: b.kind, base: b.base, t: round1(this.clock()), dx: b.dir ? round1(b.dir.x) : undefined, dy: b.dir ? round1(b.dir.y) : undefined, kb: b.knockback });
+    const v = clean({ roach: b.roach, kind: b.kind, base: b.base, t: round1(this.clock()), dx: b.dir ? round1(b.dir.x) : undefined, dy: b.dir ? round1(b.dir.y) : undefined, kb: b.knockback, stun: b.stun });
     void push(this.r(`bites/${b.to}`), v).catch(() => {});
   }
 

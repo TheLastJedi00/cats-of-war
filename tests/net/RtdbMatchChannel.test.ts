@@ -108,6 +108,26 @@ describe("RtdbMatchChannel", () => {
     expect(await bite).toEqual({ to: bob.uid, roach: "h0-porta-0", kind: "charge", base: 18, dir: { x: 1, y: 0 }, knockback: 16 });
   });
 
+  it("spec 030: tier do plano, mariposa com o pó, Pó das Asas com tontura e pontos por mob", async () => {
+    const { alice, bob, a, b } = await room();
+    await a.claimHost([alice.uid, bob.uid]);
+    const plan = makePlan(9, 3);
+    await a.setPlan(plan);
+    expect(await next((cb) => b.onPlan(cb), (p) => p !== null)).toEqual(plan);
+
+    const moth = roach({ m: "mariposa", l: 2, s: "interrupted", h: 120, px: 10, py: 20, pl: 1, pt: 61.5 });
+    const seen = next<[string, RoachSnap | null]>((cb) => b.onRoach((id, s) => cb([id, s])));
+    await a.sendRoaches({ t: 61.6, set: { "h0-janela-m0": moth }, removed: [] });
+    expect(await seen).toEqual(["h0-janela-m0", moth]);
+
+    const bite = next<Bite>((cb) => b.onBites(cb));
+    a.sendBite({ to: bob.uid, roach: "h0-janela-m0", kind: "dust", base: 0, stun: 1 });
+    expect(await bite).toEqual({ to: bob.uid, roach: "h0-janela-m0", kind: "dust", base: 0, stun: 1 });
+
+    await a.sendScore({ killed: 2, killPoints: 25, byMob: { barata: 1, mariposa: 1 }, byCat: {} as ScoreJSON["byCat"] });
+    expect(await next<ScoreJSON | null>((cb) => b.onScore(cb), (s) => s !== null)).toMatchObject({ killPoints: 25, byMob: { barata: 1, mariposa: 1 } });
+  });
+
   it("bagunça de um jogador chega aos outros (e não volta para quem fez)", async () => {
     const { a, b } = await room();
     const mine: NetMess[] = [];
