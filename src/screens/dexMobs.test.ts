@@ -4,9 +4,10 @@ import { emptyStats, type PlayerStats } from "../stats/PlayerStatsService";
 let stats: PlayerStats = emptyStats();
 vi.mock("../stats", () => ({ playerStats: { current: () => stats } }));
 vi.mock("../ui/MobSprite", () => ({
-  MobSprite: () => {
+  MobSprite: (id: string) => {
     const el = document.createElement("canvas");
-    return { el, side: "right", play: () => {}, destroy: () => {} };
+    el.dataset.mob = id;
+    return { el, side: "right", play: () => {}, setMob: (m: string) => (el.dataset.mob = m), destroy: () => {} };
   },
 }));
 
@@ -54,5 +55,17 @@ describe("Dex de mobs (spec 030)", () => {
     const root = open("barata");
     const heads = [...root.querySelectorAll(".dex-table thead th")].map((th) => th.textContent);
     expect(heads.slice(3, 5)).toEqual(["Mordidinha", "Investida"]);
+  });
+
+  it("o palco troca o sprite ao escolher outro mob na lista", () => {
+    stats = { ...emptyStats(), soloPoints: 300 };
+    const root = open("barata");
+    const stageMob = () => (root.querySelector(".dex-stage canvas") as HTMLElement).dataset.mob;
+    expect(stageMob()).toBe("barata");
+    (root.querySelector('[data-id="mariposa"]') as HTMLElement).click();
+    expect(stageMob()).toBe("mariposa");
+    expect(root.querySelector(".dex-stage__no")!.textContent).toBe("#M02");
+    (root.querySelector('[data-id="barata"]') as HTMLElement).click();
+    expect(stageMob()).toBe("barata");
   });
 });

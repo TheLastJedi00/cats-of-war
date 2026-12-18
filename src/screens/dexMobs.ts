@@ -93,6 +93,7 @@ export const dexMobsScreen: Screen = (root, route) => {
   function render(): void {
     const m = current;
     stageNo.textContent = dexNumber(m.number, "mob");
+    stageSprite.setMob(m.id);
     const unlocked = open(m);
     stage.classList.toggle("is-locked", !unlocked);
     anims.hidden = !unlocked;

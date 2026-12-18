@@ -4,13 +4,15 @@ import { FRAME } from "./SpriteAnimator";
 export interface MobSprite {
   el: HTMLCanvasElement;
   play(anim: MobAnim, side?: MobSide): void;
+  /** Troca o mob desenhado (Dex: o palco é um só para a lista toda). */
+  setMob(id: string): void;
   readonly anim: MobAnim;
   readonly side: MobSide;
   destroy(): void;
 }
 
 /** Sprite animado de um mob nas telas DOM (Dex). Com movimento reduzido, mostra só o primeiro quadro. */
-export function MobSprite(id: string, anim: MobAnim, scale = 3, side: MobSide = "right"): MobSprite {
+export function MobSprite(mobId: string, anim: MobAnim, scale = 3, side: MobSide = "right"): MobSprite {
   const el = document.createElement("canvas");
   el.width = FRAME;
   el.height = FRAME;
@@ -20,6 +22,7 @@ export function MobSprite(id: string, anim: MobAnim, scale = 3, side: MobSide = 
   el.setAttribute("aria-hidden", "true");
   const ctx = el.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let id = mobId;
   let cur = anim;
   let curSide = side;
   let img: HTMLImageElement | null = null;
@@ -70,6 +73,11 @@ export function MobSprite(id: string, anim: MobAnim, scale = 3, side: MobSide = 
       if (a === cur && s === curSide) return;
       cur = a;
       curSide = s;
+      load();
+    },
+    setMob(next) {
+      if (next === id) return;
+      id = next;
       load();
     },
     destroy() {
