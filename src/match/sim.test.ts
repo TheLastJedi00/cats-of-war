@@ -240,3 +240,81 @@ describe("simulação do anfitrião: mordidas, rede e amanhecer", () => {
     expect(sim.score.byCat.nezuko.messPct).toBe(20);
   });
 });
+
+describe("simulação do anfitrião: mariposas (spec 030)", () => {
+  const P2 = makePlan(3, 2);
+  const firstMoth = schedule(P2).find((s) => s.mob === "mariposa")!;
+
+  it("no tier 2 as mariposas nascem no meio da fila, com o próprio id e o mob no snapshot", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    const m = sim.roaches().find((r) => r.id === firstMoth.id)!;
+    expect(m.mob).toBe("mariposa");
+    expect(m.level).toBe(2);
+    const snap = sim.snapshot(true).set[firstMoth.id];
+    expect(snap).toMatchObject({ m: "mariposa", l: 2, h: 120 });
+    // Barata não manda o campo do mob.
+    const barata = sim.roaches().find((r) => r.mob === "barata")!;
+    expect(sim.snapshot(true).set[barata.id].m).toBeUndefined();
+  });
+
+  it("noite tier 1 não tem mariposa", () => {
+    const sim = new MatchSim(makePlan(3, 1));
+    run(sim, 0, H0 + 12);
+    expect(sim.roaches().every((r) => r.mob === "barata")).toBe(true);
+  });
+
+  it("abate de mariposa vale 15 e entra em byMob", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    sim.apply({ type: "hit", uid: "u1", cat: "chico", roach: firstMoth.id, dmg: 999 }, firstMoth.at + 0.1);
+    expect(sim.score.killPoints).toBe(15);
+    expect(sim.score.byMob).toEqual({ mariposa: 1 });
+  });
+
+  it("Pó das Asas: o pó vai no snapshot e o gato em cima da nuvem recebe no máximo um a cada 3 s", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    const ai = sim.roach(firstMoth.id)!;
+    // Gato longe da percepção, parado embaixo da mariposa.
+    const under = () => [cat({ x: ai.x, y: ai.y, detection: 0, hidden: true, level: 0 })];
+    const { bites, t } = run(sim, firstMoth.at + 0.05, firstMoth.at + 3, under);
+    const snap = sim.snapshot(true).set[firstMoth.id];
+    expect(snap.pt).toBeGreaterThan(firstMoth.at);
+    expect([snap.px, snap.py, snap.pl]).not.toContain(undefined);
+    expect(sim.dustClouds().length).toBeGreaterThan(0);
+    const dust = bites.filter((b) => b.kind === "dust");
+    expect(dust.length).toBe(1);
+    expect(dust[0]).toMatchObject({ to: "u1", base: 0, stun: 1 });
+    const more = run(sim, t, t + 2.5, under).bites.filter((b) => b.kind === "dust");
+    expect(more.length).toBeLessThanOrEqual(1);
+  });
+
+  it("gato no ar não pega o pó", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    const ai = sim.roach(firstMoth.id)!;
+    const { bites } = run(sim, firstMoth.at + 0.05, firstMoth.at + 3, () => [cat({ x: ai.x, y: ai.y, detection: 0, hidden: true, airborne: true })]);
+    expect(bites.some((b) => b.kind === "dust")).toBe(false);
+  });
+
+  it("retoma mariposa com o mob certo", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    const snap = sim.snapshot(true);
+    const back = MatchSim.resume(P2, firstMoth.at + 0.05, snap.set, sim.score.toJSON());
+    expect(back.roaches().find((r) => r.id === firstMoth.id)?.mob).toBe("mariposa");
+  });
+
+  it("estado interrupted vai no snapshot quando um golpe anula o mergulho", () => {
+    const sim = new MatchSim(P2);
+    run(sim, 0, firstMoth.at + 0.05);
+    const ai = sim.roach(firstMoth.id)!;
+    const near = () => [cat({ x: ai.x + 100, y: ai.y, detection: 160 })];
+    let t = firstMoth.at + 0.05;
+    for (let i = 0; i < 200 && ai.state !== "windup"; i++) t = run(sim, t, t + DT, near).t;
+    expect(ai.state).toBe("windup");
+    sim.apply({ type: "hit", uid: "u1", cat: "chico", roach: firstMoth.id, dmg: 10 }, t);
+    expect(sim.snapshot().set[firstMoth.id].s).toBe("interrupted");
+  });
+});

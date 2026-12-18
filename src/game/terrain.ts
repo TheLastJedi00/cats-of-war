@@ -47,6 +47,16 @@ export function inPoly(poly: Point[], x: number, y: number): boolean {
 
 export const inTvCone = (x: number, y: number) => inPoly(TV_CONE, x, y);
 export const TV_CONE_PX = TV_CONE;
+/**
+ * Para onde a luz da TV atrai os mobs voadores (spec 030): o meio do cone, longe da tela.
+ * Média dos vértices, empurrada para dentro do cone se cair fora.
+ */
+export const TV_TARGET: Point = (() => {
+  const c = { x: TV_CONE.reduce((s, p) => s + p.x, 0) / TV_CONE.length, y: TV_CONE.reduce((s, p) => s + p.y, 0) / TV_CONE.length };
+  if (inPoly(TV_CONE, c.x, c.y)) return c;
+  const far = TV_CONE.reduce((a, b) => (b.y > a.y ? b : a));
+  return { x: (c.x + far.x) / 2, y: (c.y + far.y) / 2 };
+})();
 
 /**
  * Terreno da sala por alturas, sem Phaser: onde dá para ficar em cima, o que bloqueia

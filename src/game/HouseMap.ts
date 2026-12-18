@@ -24,7 +24,7 @@ import { DOOR, doorState, sunPoly, TvSwitch, type DoorState } from "./houseEvent
 import { CHINELADA, FALL_S, HouseProps, TIP_S, type PropEvent, type PropItem } from "./houseProps";
 import { MessState } from "./mess";
 import type { JumpScale } from "./PlayerCat";
-import { chairTippedRect, Terrain, TV_CONE_PX } from "./terrain";
+import { chairTippedRect, Terrain, TV_CONE_PX, TV_TARGET } from "./terrain";
 import { WALL_H } from "./stack/walls";
 import { useFake3D } from "./stack/Fake3DTransformer";
 import { DoorLeaf } from "./stack/DoorLeaf";
@@ -175,6 +175,8 @@ export class HouseMap {
       blocked: (x, y) => inRect(toca, x, y),
       lit: (x, y, level) => t.lit(x, y, level, on),
       puddle: (x, y) => this.mess.inPuddle(x, y, now),
+      // Spec 030: a mariposa voa até a luz da TV ligada.
+      tvTarget: () => (on ? TV_TARGET : null),
     };
   }
 
