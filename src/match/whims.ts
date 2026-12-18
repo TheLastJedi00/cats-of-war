@@ -1,12 +1,17 @@
 import type { CatId } from "../net/MatchService";
-import { PREP_S, seededRng } from "./night";
+import { HOUR_S, PREP_S, seededRng, WARN_S } from "./night";
 
-/** Aviso antes de cada Capricho começar, s. */
-export const WHIM_WARN_S = 3;
+/** Aviso antes de cada Capricho começar, s: o mesmo da horda (fix 024.3), um anúncio só. */
+export const WHIM_WARN_S = WARN_S;
 /** Duração de cada Capricho, s. */
 export const WHIM_DURATION_S = 20;
-/** Início dos 2 Caprichos da noite (00:45 e 02:15). */
-export const WHIM_TIMES_S = [PREP_S + 45, PREP_S + 135] as const;
+/**
+ * Hordas (índice em `hordes()`) que trazem um Capricho junto (fix 024.3): a 2ª e a 4ª (01:00 e 03:00).
+ * Antes eram horários soltos (00:45 e 02:15), quase sempre com a horda já derrotada.
+ */
+export const WHIM_HORDES = [1, 3] as const;
+/** Início dos 2 Caprichos da noite: o mesmo segundo da horda (`hordes()[i].at`). */
+export const WHIM_TIMES_S = WHIM_HORDES.map((i) => PREP_S + i * HOUR_S);
 
 export const WHIM_MULTI_WIN_PTS = 60;
 export const WHIM_MULTI_TIE_PTS = 40;

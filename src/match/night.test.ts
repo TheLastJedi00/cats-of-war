@@ -17,6 +17,7 @@ import {
   spawnsBetween,
   TOTAL_ROACHES,
   warningAt,
+  wavesText,
 } from "./night";
 
 const PLAN = makePlan(7);
@@ -129,3 +130,16 @@ describe("plano das hordas", () => {
     expect(hordeStatus(PLAN, at(3, 30))).toEqual(["encerrada", "encerrada", "encerrada", "encerrada"]);
   });
 });
+
+describe("texto das hordas (fix 024.3)", () => {
+  it("diz só por onde as baratas entram, sem a contagem", () => {
+    expect(wavesText([{ entry: "porta", count: 10 }])).toBe("pela Porta");
+    expect(wavesText([{ entry: "janela", count: 10 }, { entry: "cozinha", count: 10 }])).toBe("pela Janela e pela Cozinha");
+    expect(wavesText(ENTRY_IDS.map((entry) => ({ entry, count: 15 })))).toBe("por todas as entradas");
+  });
+
+  it("nenhuma horda do plano mostra números", () => {
+    for (const h of hordes(makePlan(3))) expect(wavesText(h.waves)).not.toMatch(/\d/);
+  });
+});
+
