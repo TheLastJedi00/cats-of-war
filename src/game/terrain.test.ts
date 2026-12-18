@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { furniture, pxRect, TILE } from "../data/house";
-import { hideState, Terrain, type Body } from "./terrain";
+import { hideState, inTvCone, Terrain, TV_TARGET, type Body } from "./terrain";
 
 const T = TILE;
 const at = (tx: number, ty: number, level = 0): Body => ({ x: tx * T, y: ty * T, level: level as Body["level"] });
@@ -175,6 +175,10 @@ describe("Esconder, Sombra e luz", () => {
 
   it("atacar revela por um tempo: escondido, mas não Escondido", () => {
     expect(hideState(fresh(), { ...base, revealed: true, x: 2 * T, y: 10 * T, who: "neskau" }).hidden).toBe(false);
+  });
+
+  it("spec 030: o ponto que atrai a mariposa fica dentro do cone da TV", () => {
+    expect(inTvCone(TV_TARGET.x, TV_TARGET.y)).toBe(true);
   });
 
   it("a luz não chega no móvel alto", () => {

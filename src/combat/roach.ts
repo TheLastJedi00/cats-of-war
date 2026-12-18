@@ -1,5 +1,6 @@
 import type { Level } from "../data/house";
 import { mobAttack, type Mob, type MobAnim, type MobAttack, type MobSide } from "../data/mobs";
+import type { MobAI } from "./mobAI";
 import { HIT_PAD, inLine, inMelee, type Point } from "./shapes";
 
 /** O que a barata enxerga do gato. */
@@ -30,6 +31,11 @@ export interface RoachWorld {
   lit(x: number, y: number, level: number): boolean;
   /** Na poça: anda na metade. */
   puddle(x: number, y: number): boolean;
+  /**
+   * Ponto no cone da TV ligada que atrai mobs voadores (spec 030); null/ausente com a TV
+   * desligada. Necessário porque a luz só chega ao móvel baixo (`lit` é false no nível 2).
+   */
+  tvTarget?(): Point | null;
 }
 
 export const OPEN_WORLD: RoachWorld = { supportAt: () => 0, blocked: () => false, lit: () => false, puddle: () => false };
@@ -69,9 +75,12 @@ export type RoachEvent =
   /** Chegou na planta e o gato ainda estava lá: revela. */
   | { type: "found" }
   /** Amanheceu: saiu pela entrada. */
-  | { type: "gone" };
+  | { type: "gone" }
+  /** Spec 030: soltou uma nuvem de Pó das Asas em (x, y), no apoio `level`. */
+  | { type: "dust"; x: number; y: number; level: Level };
 
-export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "leave" | "dead" | "gone";
+/** Estados da IA dos mobs. `interrupted`: mergulho anulado por um golpe (mariposa, spec 030). */
+export type RoachState = "wander" | "chase" | "bite_windup" | "windup" | "charge" | "recover" | "climb" | "investigate" | "leave" | "interrupted" | "dead" | "gone";
 /** Lentidão (spec 027): Bola de Pelo e Sopro Protetor. */
 export type RoachStatus = "stun" | "blind" | "taunt" | "slow";
 /** Quanto a Lentidão tira da velocidade. */
@@ -93,7 +102,7 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * Golpes em linha não acertam quem está no ar: o salto esquiva a investida.
  * O tempo vem de fora (`now`, em segundos).
  */
-export class RoachAI {
+export class RoachAI implements MobAI {
   readonly bite: MobAttack;
   readonly charge: MobAttack;
   x: number;
