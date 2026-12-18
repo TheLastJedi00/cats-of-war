@@ -16,6 +16,7 @@ import {
   SPAWN_EVERY_S,
   spawnsBetween,
   TOTAL_ROACHES,
+  totalSpawns,
   warningAt,
   wavesText,
 } from "./night";
@@ -86,8 +87,8 @@ describe("plano das hordas", () => {
     const hs = hordes(PLAN);
     expect(hs.map((h) => h.total)).toEqual([10, 20, 30, 45]);
     expect(hs.map((h) => h.hour)).toEqual([0, 1, 2, 3]);
-    expect(hs[0].waves).toEqual([{ entry: PLAN.h1[0], count: 10 }]);
-    expect(hs[1].waves).toEqual(PLAN.h2.map((entry) => ({ entry, count: 10 })));
+    expect(hs[0].waves).toEqual([{ entry: PLAN.h1[0], count: 10, mob: "barata" }]);
+    expect(hs[1].waves).toEqual(PLAN.h2.map((entry) => ({ entry, count: 10, mob: "barata" })));
     expect(hs[2].waves.map((w) => [w.entry, w.count])).toEqual(ENTRY_IDS.map((e) => [e, 10]));
     expect(hs[3].waves.map((w) => [w.entry, w.count])).toEqual(ENTRY_IDS.map((e) => [e, 15]));
     expect(schedule(PLAN)).toHaveLength(TOTAL_ROACHES);
@@ -131,11 +132,83 @@ describe("plano das hordas", () => {
   });
 });
 
+describe("mariposas na noite (spec 030)", () => {
+  const moths = (p: ReturnType<typeof makePlan>) => schedule(p).filter((x) => x.mob === "mariposa");
+  const seedWith = (h1: string) => Array.from({ length: 60 }, (_, i) => i + 1).find((s) => makePlan(s).h1[0] === h1)!;
+
+  it("tier 1: só as 105 baratas, igual à spec 009", () => {
+    const p = makePlan(7, 1);
+    expect(p.tier).toBe(1);
+    expect(totalSpawns(p)).toBe(105);
+    expect(moths(p)).toEqual([]);
+    expect(totalSpawns(makePlan(7))).toBe(105);
+  });
+
+  it("tier 2+: 1 mariposa a cada 5 baratas, somando: 105 + 21 = 126", () => {
+    for (const tier of [2, 5, 7]) {
+      const p = makePlan(7, tier);
+      expect(totalSpawns(p)).toBe(126);
+      expect(schedule(p).filter((x) => x.mob === "barata")).toHaveLength(105);
+      expect(hordes(p).map((h) => h.total)).toEqual([12, 24, 36, 54]);
+    }
+  });
+
+  it("mariposas só entram pela Janela e pela Cozinha", () => {
+    for (let seed = 1; seed < 30; seed++) for (const m of moths(makePlan(seed, 2))) expect(["janela", "cozinha"]).toContain(m.entry);
+  });
+
+  it("1ª horda pela Porta: 1 pela Janela e 1 pela Cozinha; pela Janela: as 2 pela Janela", () => {
+    const porta = moths(makePlan(seedWith("porta"), 2)).filter((m) => m.horde === 0);
+    expect(porta.map((m) => m.entry).sort()).toEqual(["cozinha", "janela"]);
+    const janela = moths(makePlan(seedWith("janela"), 2)).filter((m) => m.horde === 0);
+    expect(janela.map((m) => m.entry)).toEqual(["janela", "janela"]);
+  });
+
+  it("4ª horda: 9 divididas 5/4 entre Janela e Cozinha, pela seed", () => {
+    const counts = (seed: number) => {
+      const h4 = moths(makePlan(seed, 2)).filter((m) => m.horde === 3);
+      return [h4.filter((m) => m.entry === "janela").length, h4.filter((m) => m.entry === "cozinha").length];
+    };
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 30; seed++) {
+      const [j, c] = counts(seed);
+      expect(j + c).toBe(9);
+      expect(Math.abs(j - c)).toBe(1);
+      seen.add(`${j}/${c}`);
+      expect(counts(seed)).toEqual([j, c]);
+    }
+    expect(seen.size).toBe(2);
+  });
+
+  it("ids próprios (h<horda>-<entrada>-m<n>) e uma a cada 3 s, no meio da fila", () => {
+    const p = makePlan(7, 2);
+    const all = schedule(p);
+    expect(new Set(all.map((x) => x.id)).size).toBe(126);
+    const h3 = moths(p).filter((m) => m.horde === 2 && m.entry === "janela");
+    expect(h3.map((m) => m.id)).toEqual(["h2-janela-m0", "h2-janela-m1", "h2-janela-m2"]);
+    expect(h3[0].at).toBeCloseTo(at(2) + 1.5);
+    expect(h3[1].at - h3[0].at).toBeCloseTo(3);
+    let got = 0;
+    for (let t = 0; t < at(4); t += 0.25) got += spawnsBetween(p, t, t + 0.25).length;
+    expect(got).toBe(126);
+  });
+
+  it("tier fora da faixa vira 1..7", () => {
+    expect(makePlan(1, 0).tier).toBe(1);
+    expect(makePlan(1, 99).tier).toBe(7);
+  });
+});
+
 describe("texto das hordas (fix 024.3)", () => {
   it("diz só por onde as baratas entram, sem a contagem", () => {
     expect(wavesText([{ entry: "porta", count: 10 }])).toBe("pela Porta");
     expect(wavesText([{ entry: "janela", count: 10 }, { entry: "cozinha", count: 10 }])).toBe("pela Janela e pela Cozinha");
     expect(wavesText(ENTRY_IDS.map((entry) => ({ entry, count: 15 })))).toBe("por todas as entradas");
+  });
+
+  it("spec 030: conta entradas distintas (baratas pela Porta e mariposas pela Janela e Cozinha = todas)", () => {
+    expect(wavesText([{ entry: "porta", count: 10 }, { entry: "janela", count: 1, mob: "mariposa" }, { entry: "cozinha", count: 1, mob: "mariposa" }])).toBe("por todas as entradas");
+    expect(wavesText([{ entry: "janela", count: 10 }, { entry: "janela", count: 2, mob: "mariposa" }])).toBe("pela Janela");
   });
 
   it("nenhuma horda do plano mostra números", () => {

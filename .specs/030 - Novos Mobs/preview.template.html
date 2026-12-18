@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats of War · Novos Mobs (Spec 030)</title>
+<style>
+/* ===== CSS real do app (tokens, base, components, dex, screens), copiado pelo build-preview.mjs ===== */
+/*__APP_CSS__*/
+</style>
+<style>
+/* ===== CSS NOVO proposto pela spec 030 (vai para components.css / dex.css / screens.css) ===== */
+
+/* --- Trilha horizontal de patentes (PlayerProfileModal) --- */
+.profile__track { font: inherit; color: inherit; border: 0; cursor: pointer; text-align: left; }
+.profile__track[aria-pressed="true"] { --frame: var(--color-primary); box-shadow: var(--pixel-border); }
+.profile__track.is-featured[aria-pressed="true"] { box-shadow: var(--pixel-border), 0 0 0 6px var(--color-gold); }
+.profile__track:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 4px; }
+.rank-trail { display: grid; gap: var(--space-2); }
+.rank-trail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.rank-trail__title { font-family: var(--font-display); font-size: 9px; letter-spacing: 1px; color: var(--color-muted); }
+.rank-trail__title b { font-weight: normal; color: var(--color-ink); }
+.rank-trail__nav { display: flex; gap: var(--space-2); }
+.rank-trail__arrow {
+  --frame: var(--color-line);
+  width: 32px; height: 28px; border: 0; cursor: pointer;
+  background: var(--color-panel-2, #2a2542); box-shadow: var(--pixel-border);
+  font-family: var(--font-display); font-size: 10px; color: var(--color-ink);
+}
+.rank-trail__arrow:disabled { opacity: 0.35; cursor: default; }
+.rank-trail__scroller {
+  display: flex; align-items: stretch; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  padding: var(--space-3) var(--space-2) var(--space-3);
+  scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+.rank-trail__step {
+  --rc: var(--color-line);
+  --frame: var(--color-line);
+  position: relative; flex: 0 0 150px; scroll-snap-align: center;
+  display: grid; justify-items: center; align-content: start; gap: 4px;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  background: var(--color-deep); box-shadow: var(--pixel-border); margin: var(--px);
+  text-align: center;
+}
+.rank-trail__tag { font-family: var(--font-display); font-size: 7px; letter-spacing: 1px; color: var(--color-muted); min-height: 10px; }
+.rank-trail__name { font-family: var(--font-display); font-size: 8px; line-height: 1.6; min-height: 26px; color: var(--color-muted); }
+.rank-trail__pts { font-size: var(--text-sm); color: var(--color-muted); }
+.rank-trail__step .rank-icon { filter: grayscale(1) brightness(0.55); opacity: 0.7; }
+.rank-trail__step .rank-meter { width: 100%; height: 10px; }
+.rank-trail__step .rank-meter i { background: var(--rc); }
+.rank-trail__link { flex: 0 0 18px; align-self: center; height: 4px; background: var(--color-line); }
+.rank-trail__link.is-done { background: var(--color-gold); }
+/* já superada */
+.rank-trail__step.is-done { --frame: color-mix(in srgb, var(--rc) 55%, var(--color-line)); }
+.rank-trail__step.is-done .rank-icon { filter: none; opacity: 1; }
+.rank-trail__step.is-done .rank-trail__name { color: var(--color-ink); }
+.rank-trail__step.is-done .rank-trail__tag { color: var(--color-success); }
+/* atual */
+.rank-trail__step.is-current { --frame: var(--rc); background: var(--color-panel); box-shadow: var(--pixel-border), 0 0 0 6px color-mix(in srgb, var(--rc) 25%, transparent); }
+.rank-trail__step.is-current .rank-icon { filter: none; opacity: 1; }
+.rank-trail__step.is-current .rank-trail__name { color: var(--rc); }
+.rank-trail__step.is-current .rank-trail__tag { color: var(--rc); }
+.rank-trail__step.is-current .rank-trail__pts { color: var(--color-ink); }
+/* próxima meta */
+.rank-trail__step.is-next { --frame: color-mix(in srgb, var(--color-gold) 60%, var(--color-line)); }
+.rank-trail__step.is-next .rank-trail__tag { color: var(--color-gold); }
+.rank-trail__step.is-next .rank-trail__pts,
+.rank-trail__step.is-locked .rank-trail__pts { color: var(--color-ink); font-size: var(--text-md); }
+.rank-trail__unlock {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px; width: 100%;
+  margin-top: 2px; padding: 3px 4px; background: rgb(255 209 102 / 0.08); box-shadow: 0 0 0 2px rgb(255 209 102 / 0.35);
+  text-align: left; font-size: var(--text-sm); line-height: 1;
+}
+.rank-trail__unlock small { grid-column: 2; font-family: var(--font-display); font-size: 6px; color: var(--color-gold); }
+.rank-trail__unlock canvas { grid-row: span 2; width: 32px; height: 32px; image-rendering: pixelated; }
+.rank-trail__unlock.is-locked { background: none; box-shadow: 0 0 0 2px var(--color-line); color: var(--color-muted); }
+.rank-trail__unlock.is-locked small { color: var(--color-muted); }
+.rank-trail__unlock.is-locked canvas { filter: brightness(0) drop-shadow(0 0 0 #3a3458); opacity: 0.85; }
+.rank-trail__none { margin-top: 2px; font-size: var(--text-sm); color: var(--color-line); }
+@media (max-width: 560px) { .rank-trail__step { flex-basis: 124px; } .rank-trail__nav { display: none; } }
+@media (max-height: 500px) { .rank-trail__step { flex-basis: 120px; padding: var(--space-2) 4px; } .rank-trail__name { min-height: 0; } }
+
+/* --- Dex: mob oculto --- */
+.dex-list__item.is-locked .dex-list__name { color: var(--color-muted); letter-spacing: 2px; }
+.dex-list__item.is-locked canvas,
+.dex-stage.is-locked canvas { filter: brightness(0); }
+.dex-list__item.is-locked .dex-list__sub::before { content: "🔒 "; }
+.dex-stage.is-locked { background: linear-gradient(180deg, transparent 0 74%, var(--color-deep) 74% 100%), radial-gradient(ellipse at 50% 55%, #2c2840 0%, #15131f 72%); }
+.dex-stage.is-locked::after {
+  content: "?"; position: absolute; inset: 18% 0 auto; text-align: center;
+  font-family: var(--font-display); font-size: 40px; color: rgb(242 236 255 / 0.18);
+}
+.dex-lock { display: grid; gap: var(--space-4); justify-items: start; }
+.dex-lock__rank { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--color-deep); box-shadow: 0 0 0 2px var(--color-line); }
+.dex-lock__rank b { font-family: var(--font-display); font-size: 9px; font-weight: normal; }
+.dex-lock__rank span { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+.dex-lock__text { font-size: var(--text-md); color: var(--color-muted); line-height: 1.25; }
+.dex-lock__text b { color: var(--color-ink); font-weight: normal; }
+
+/* --- Treino: seletor de mob --- */
+.training__mobs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.training__mob {
+  --frame: var(--color-line);
+  display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 6px;
+  border: 0; cursor: pointer; background: var(--color-deep); box-shadow: var(--pixel-border); margin: var(--px);
+  font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-muted);
+}
+.training__mob canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+.training__mob[aria-checked="true"] { --frame: var(--color-gold); color: var(--color-ink); background: var(--color-panel-2, #2a2542); }
+.training__roaches .btn:disabled { opacity: 0.4; }
+
+/* --- Resultado: banner de mob desbloqueado --- */
+.result__unlock {
+  --frame: var(--color-gold);
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-4);
+  padding: var(--space-3) var(--space-4); background: linear-gradient(90deg, rgb(255 209 102 / 0.16), rgb(155 143 214 / 0.12));
+  box-shadow: var(--pixel-border); text-align: left; animation: unlock-in 0.5s steps(5) both 0.6s;
+}
+.result__unlock canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+.result__unlock b { display: block; font-family: var(--font-display); font-size: 9px; font-weight: normal; color: var(--color-gold); margin-bottom: 4px; }
+.result__unlock p { font-size: var(--text-md); line-height: 1.2; }
+.result__unlock p strong { color: var(--color-ink); font-weight: normal; text-decoration: underline; text-decoration-color: var(--color-gold); }
+@keyframes unlock-in { from { transform: translateY(8px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .result__unlock { animation: none; } }
+
+/* ===== Moldura do preview (não vai para o jogo) ===== */
+.pv { max-width: 1240px; margin: 0 auto; padding: 20px 16px 64px; display: grid; gap: 20px; }
+.pv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pv-head h1 { font-size: 14px; color: var(--color-gold); }
+.pv-head small { color: var(--color-muted); font-size: 20px; }
+.pv-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.pv-tab { font-family: var(--font-display); font-size: 9px; padding: 11px 13px; border: 0; cursor: pointer; background: var(--color-panel); color: var(--color-ink); box-shadow: var(--pixel-border); --frame: var(--color-line); margin: 4px; }
+.pv-tab[aria-selected="true"] { background: var(--color-primary); color: var(--color-deep); --frame: #c23a52; }
+.pv-view { display: none; gap: 20px; }
+.pv-view.is-on { display: grid; }
+.pv-notes { padding: 14px 18px; font-size: 19px; color: var(--color-muted); line-height: 1.2; }
+.pv-notes b { color: var(--color-ink); font-weight: normal; }
+.pv-notes ul { margin: 6px 0 0; padding-left: 20px; }
+.pv-notes code { font-family: var(--font-body); color: var(--color-gold); }
+.pv-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; font-size: 18px; }
+.pv-ctl b { font-family: var(--font-display); font-size: 8px; color: var(--color-muted); font-weight: normal; letter-spacing: 1px; }
+.pv-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.pv-btn { font-family: var(--font-body); font-size: 18px; padding: 3px 10px; border: 0; cursor: pointer; background: var(--color-deep); color: var(--color-ink); box-shadow: 0 0 0 2px var(--color-line); margin: 2px; }
+.pv-btn[aria-pressed="true"] { background: var(--color-gold); color: var(--color-deep); box-shadow: 0 0 0 2px var(--color-gold); }
+.pv-ctl input[type=range] { width: 200px; accent-color: var(--color-gold); }
+.pv-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start; }
+.pv-cap { font-family: var(--font-display); font-size: 8px; color: var(--color-muted); letter-spacing: 1px; margin-bottom: 8px; }
+
+/* sprites */
+.pv-sprites { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.pv-sprite-card { padding: 16px; display: grid; gap: 10px; justify-items: center; }
+.pv-sprite-card canvas { width: 192px; height: 192px; image-rendering: pixelated; background: radial-gradient(ellipse at 50% 60%, #3a2c44, #16131f 70%); box-shadow: 0 0 0 2px var(--color-line); }
+.pv-strip { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.pv-strip canvas { width: 64px; height: 64px; image-rendering: pixelated; background: #16131f; box-shadow: 0 0 0 2px var(--color-line); }
+
+/* arena */
+.pv-arena { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .pv-arena { grid-template-columns: 1fr; } }
+.pv-arena canvas#arena { width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; background: #000; box-shadow: 0 0 0 3px var(--color-line); outline: none; }
+.pv-arena canvas#arena:focus-visible { box-shadow: 0 0 0 3px var(--color-gold); }
+.pv-side { padding: 14px; display: grid; gap: 10px; font-size: 18px; }
+.pv-side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.pv-side dt { color: var(--color-muted); }
+.pv-side dd { margin: 0; text-align: right; }
+.pv-log { min-height: 110px; font-size: 17px; color: var(--color-muted); display: grid; align-content: start; gap: 2px; }
+.pv-log span:first-child { color: var(--color-ink); }
+.pv-keys { font-size: 16px; color: var(--color-muted); }
+.pv-keys kbd { font: inherit; color: var(--color-ink); padding: 0 4px; box-shadow: 0 0 0 2px var(--color-line); }
+
+/* hosts que trocam position:fixed/absolute por algo que caiba na página */
+.pv-dex-host .dex { min-height: 0; padding-bottom: var(--space-6); }
+.pv-modal-host .overlay { position: relative; inset: auto; z-index: 1; min-height: 760px; align-items: start; }
+.pv-modal-host .overlay__panel { max-height: none; }
+.pv-train-host { display: flex; flex-wrap: wrap; gap: 24px; align-items: start; }
+.pv-train-host .training__panel { width: 300px; }
+.pv-hud-stage { position: relative; height: 230px; background: radial-gradient(ellipse at 50% 120%, #2a2450, #0b0a14 70%); box-shadow: 0 0 0 3px var(--color-line); overflow: hidden; --edge-t: 12px; }
+.pv-hordes { width: 100%; border-collapse: collapse; font-size: 19px; }
+.pv-hordes th, .pv-hordes td { padding: 4px 8px; border-bottom: 2px solid var(--color-line); text-align: left; }
+.pv-hordes th { font-family: var(--font-display); font-size: 8px; color: var(--color-muted); font-weight: normal; }
+.pv-hordes td.n { text-align: right; }
+.pv-hordes tr.total td { color: var(--color-gold); }
+.pv-pill-m { color: #c7bfff; }
+.pv-result-host { display: grid; justify-items: center; gap: 18px; padding: 24px 12px; background: var(--color-deep); }
+.pv-result-host > * { width: min(100%, 560px); }
+</style>
+</head>
+<body>
+<div class="pv">
+  <header class="pv-head">
+    <h1>Spec 030 · Novos Mobs</h1>
+    <small>Mariposa (#M02), Dex oculta, Treino, Trilha de Patentes · preview das mudanças de front</small>
+  </header>
+
+  <nav class="pv-tabs" role="tablist" aria-label="Partes do preview">
+    <button class="pv-tab" role="tab" data-v="moth" aria-selected="true">1 · Mariposa</button>
+    <button class="pv-tab" role="tab" data-v="dex" aria-selected="false">2 · Dex</button>
+    <button class="pv-tab" role="tab" data-v="train" aria-selected="false">3 · Treino</button>
+    <button class="pv-tab" role="tab" data-v="profile" aria-selected="false">4 · Perfil</button>
+    <button class="pv-tab" role="tab" data-v="result" aria-selected="false">5 · Resultado</button>
+    <button class="pv-tab" role="tab" data-v="hud" aria-selected="false">6 · Noite e hordas</button>
+  </nav>
+
+  <!-- ============ 1. Mariposa ============ -->
+  <section class="pv-view is-on" id="v-moth">
+    <div class="panel pv-notes">
+      <b>Sprites 32×32</b> gerados por código (<code>moth.sprites.js</code>, mesmo formato de <code>scripts/sprites/mobs.js</code>), ao lado da Barata para comparar escala e paleta.
+      Embaixo, uma <b>arena</b> com a IA proposta: voo em <code>level 2</code> com sombra no apoio, Pó das Asas, atração pela TV e Investida Rasante com anulação.
+    </div>
+    <div class="pv-sprites" id="sprite-cards"></div>
+
+    <div class="pv-cap">ARENA · IA DA MARIPOSA (simplificada, números da spec)</div>
+    <div class="pv-arena">
+      <canvas id="arena" width="480" height="270" tabindex="0" aria-label="Arena: clique para controlar o Chico"></canvas>
+      <aside class="panel pv-side">
+        <div class="pv-seg">
+          <button class="pv-btn" id="a-tv" aria-pressed="false">TV desligada</button>
+          <button class="pv-btn" id="a-reset">Soltar outra</button>
+          <button class="pv-btn" id="a-slow" aria-pressed="false">Câmera lenta</button>
+        </div>
+        <dl id="a-stats"></dl>
+        <div class="pv-log" id="a-log" aria-live="polite"></div>
+        <p class="pv-keys">Clique na arena. <kbd>WASD</kbd>/<kbd>setas</kbd> andam (sobem sozinhos no sofá e na estante), <kbd>Espaço</kbd> pula, <kbd>J</kbd> patada. Bata no brilho dourado para <b>interromper</b>.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 2. Dex ============ -->
+  <section class="pv-view" id="v-dex">
+    <div class="panel pv-ctl">
+      <b>PATENTE DO JOGADOR</b>
+      <div class="pv-seg" id="dex-rank">
+        <button class="pv-btn" data-pts="120" aria-pressed="true">Filhote de Caixa (120 pts)</button>
+        <button class="pv-btn" data-pts="420" aria-pressed="false">Gato de Apartamento (420 pts)</button>
+      </div>
+      <b>MOB</b>
+      <div class="pv-seg" id="dex-mob">
+        <button class="pv-btn" data-id="barata" aria-pressed="false">#M01</button>
+        <button class="pv-btn" data-id="mariposa" aria-pressed="true">#M02</button>
+      </div>
+    </div>
+    <div class="panel pv-notes">
+      Bloqueado: lista e palco em <b>silhueta</b>, nome <code>???</code>, sem animações nem números, e o selo da patente que libera. Liberado: ficha completa, com a tabela <b>Contra cada gato</b> montada pelos ataques de cada mob (não mais fixa em mordida/investida). Valores calculados com <code>mobDamage.ts</code> real.
+    </div>
+    <div class="pv-dex-host" id="dex-host"></div>
+  </section>
+
+  <!-- ============ 3. Treino ============ -->
+  <section class="pv-view" id="v-train">
+    <div class="panel pv-notes">
+      O painel do treino ganha o seletor <b>Barata | Mariposa</b> só quando a Mariposa está liberada. Com Mariposa, a <b>Porta</b> fica desabilitada (dica no <code>title</code>). O limite continua <b>3 mobs vivos</b>, somando os dois.
+    </div>
+    <div class="pv-train-host" id="train-host"></div>
+  </section>
+
+  <!-- ============ 4. Perfil ============ -->
+  <section class="pv-view" id="v-profile">
+    <div class="panel pv-ctl">
+      <b>MULTI</b> <input type="range" id="p-multi" min="0" max="8000" step="10" value="420"> <span id="p-multi-v"></span>
+      <b>SOLO</b> <input type="range" id="p-solo" min="0" max="8000" step="10" value="180"> <span id="p-solo-v"></span>
+    </div>
+    <div class="panel pv-notes">
+      Os dois cards viram <b>seletor de fila</b> (<code>aria-pressed</code>). A trilha mostra as 7 patentes com rolagem horizontal (<code>scroll-snap</code>, swipe, roda e setas ‹ ›) e centraliza a atual ao abrir e ao trocar de fila. Os selos de desbloqueio vêm de <code>mobsUnlockedAtRank</code>. O rótulo do combate vira <b>Mobs derrotados</b>.
+    </div>
+    <div class="pv-modal-host" id="profile-host"></div>
+  </section>
+
+  <!-- ============ 5. Resultado ============ -->
+  <section class="pv-view" id="v-result">
+    <div class="panel pv-ctl">
+      <b>NOITE</b>
+      <div class="pv-seg" id="r-tier">
+        <button class="pv-btn" data-t="1" aria-pressed="false">Tier 1 (105)</button>
+        <button class="pv-btn" data-t="2" aria-pressed="true">Tier 2+ (126)</button>
+      </div>
+      <b>ANTES</b>
+      <div class="pv-seg" id="r-before">
+        <button class="pv-btn" data-s="0" aria-pressed="true">Solo 180 · Multi 260 → Multi sobe para 300+</button>
+        <button class="pv-btn" data-s="1" aria-pressed="false">Solo já era 310 (Mariposa já liberada)</button>
+      </div>
+    </div>
+    <div class="panel pv-notes">
+      <b>Derrotadas</b> usa o total da noite; <b>Abates</b> mostra a conta por mob quando há mais de um. O banner só aparece se o mob <b>não estava</b> liberado em nenhuma fila antes da partida.
+    </div>
+    <div class="pv-result-host" id="result-host"></div>
+  </section>
+
+  <!-- ============ 6. Noite ============ -->
+  <section class="pv-view" id="v-hud">
+    <div class="panel pv-ctl">
+      <b>SEED</b> <input type="number" id="h-seed" value="7" min="1" style="width:90px;font:inherit;background:var(--color-deep);color:var(--color-ink);border:0;box-shadow:0 0 0 2px var(--color-line);padding:2px 6px">
+      <b>TIER</b>
+      <div class="pv-seg" id="h-tier">
+        <button class="pv-btn" data-t="1" aria-pressed="false">1</button>
+        <button class="pv-btn" data-t="2" aria-pressed="true">2+</button>
+      </div>
+      <b>HORDA</b>
+      <div class="pv-seg" id="h-horde"></div>
+    </div>
+    <div class="pv-grid2">
+      <div>
+        <div class="pv-cap">TOPO DO HUD + AVISO DA HORDA</div>
+        <div class="pv-hud-stage" id="hud-stage"></div>
+      </div>
+      <div class="panel pv-notes" id="h-table"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== Dados reais (preview-data.ts com o código do jogo) ===== */
+const DATA = __DATA__;
+const GLYPHS = __GLYPHS__;
+</script>
+<script>
+/* ===== scripts/sprites/mobs.js (Barata, spec 007) ===== */
+/*__MOBS__*/
+</script>
+<script>
+/* ===== moth.sprites.js (Mariposa, proposta da spec 030) ===== */
+/*__MOTH__*/
+</script>
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (n) => n.toLocaleString("pt-BR");
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== "") el.append(k instanceof Node ? k : String(k));
+  return el;
+}
+const svgIcon = (cls, svg, size) => {
+  const w = h("span", { class: cls, "aria-hidden": "true" });
+  w.style.width = w.style.height = size + "px";
+  w.innerHTML = `<svg viewBox="0 0 12 12" width="${size}" height="${size}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+  return w;
+};
+const RankIcon = (id, size = 32) => svgIcon(`rank-icon rank-icon--${id}`, GLYPHS[id], size);
+const PixelIcon = (id, size = 24) => svgIcon(`rank-icon pixel-icon pixel-icon--${id}`, GLYPHS[id], size);
+const RANKS = DATA.ranks;
+const MOBS = DATA.mobs;
+const mobById = (id) => MOBS.find((m) => m.id === id);
+const rankById = (id) => RANKS.find((r) => r.id === id);
+const rankFor = (p) => { let f = RANKS[0]; for (const r of RANKS) if (p >= r.minPoints) f = r; return f; };
+function rankProgress(p) {
+  const current = rankFor(p), next = RANKS[current.tier] || null;
+  if (!next) return { current, next, points: p, pct: 100, isMax: true };
+  return { current, next, points: p, pct: Math.floor(((p - current.minPoints) / (next.minPoints - current.minPoints)) * 100), isMax: false };
+}
+const progressText = (pr) => (pr.isMax ? `${fmt(pr.points)} pts · patente máxima` : `${fmt(pr.points)} / ${fmt(pr.next.minPoints)} pts`);
+/* helpers propostos (src/data/mobs.ts) */
+const mobUnlockTier = (m) => rankById(m.unlockRank).tier;
+const mobsUnlockedAtRank = (rankId) => MOBS.filter((m) => m.unlockRank === rankId);
+const isMobUnlocked = (m, s) => Math.max(rankFor(s.soloPoints).tier, rankFor(s.multiPoints).tier) >= mobUnlockTier(m);
+const dexNumber = (n) => `#M${String(n).padStart(2, "0")}`;
+const num = (n) => n.toLocaleString("pt-BR");
+
+/* ---------- sprites dos mobs em canvas ---------- */
+const ANIM_FPS = { idle: 6, run: 14, windup: 12, charge: 16, bite: 12, hurt: 12, dead: 8 };
+const ANIM_LABEL_DEFAULT = { idle: "Parada", run: "Correndo", windup: "Empinando", charge: "Investida", bite: "Mordida", hurt: "Dano", dead: "Derrotada" };
+const animLabel = (id, a) => (MOB_ANIMS[id] && MOB_ANIMS[id][a] && MOB_ANIMS[id][a].label) || ANIM_LABEL_DEFAULT[a];
+const sprites = new Set();
+function MobSprite(id, anim = "idle", scale = 2, side = "right") {
+  const el = document.createElement("canvas");
+  el.width = el.height = 32;
+  el.style.width = el.style.height = 32 * scale + "px";
+  el.className = "sprite";
+  const s = { el, id, anim, side, frame: 0, last: 0,
+    play(a, sd = s.side) { s.anim = a; s.side = sd; s.frame = 0; s.draw(); },
+    draw() { const fr = MOB_FRAMES[s.id][`${s.anim}_${s.side}`]; drawMobSprite(el, fr[Math.min(s.frame, fr.length - 1)], MOB_PAL[s.id]); } };
+  s.draw();
+  sprites.add(s);
+  return s;
+}
+(function spriteLoop(t) {
+  for (const s of sprites) {
+    if (!s.el.isConnected) continue;
+    if (t - s.last >= 1000 / ANIM_FPS[s.anim]) {
+      s.last = t;
+      const n = MOB_FRAMES[s.id][`${s.anim}_right`].length;
+      s.frame = s.anim === "dead" ? (s.frame + 1 < n ? s.frame + 1 : n - 2) : (s.frame + 1) % n;
+      s.draw();
+    }
+  }
+  requestAnimationFrame(spriteLoop);
+})(0);
+
+/* ---------- abas ---------- */
+document.querySelectorAll(".pv-tab").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".pv-tab").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll(".pv-view").forEach((v) => v.classList.toggle("is-on", v.id === "v-" + b.dataset.v));
+  if (b.dataset.v === "profile") centerTrail(false);
+}));
+function segment(root, onPick) {
+  const bs = [...root.querySelectorAll("button")];
+  bs.forEach((b) => b.addEventListener("click", () => { bs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); onPick(b.dataset); }));
+  return () => bs.find((b) => b.getAttribute("aria-pressed") === "true").dataset;
+}
+
+/* =================================================================== 1. Sprites */
+(function spriteCards() {
+  const host = $("#sprite-cards");
+  for (const id of ["barata", "mariposa"]) {
+    const m = mobById(id);
+    const big = MobSprite(id, "idle", 6);
+    const strip = h("div", { class: "pv-strip" });
+    const anims = Object.keys(MOB_ANIMS[id]);
+    const buttons = anims.map((a) => h("button", { class: "pv-btn", "aria-pressed": String(a === "idle"), onclick: () => { big.play(a); buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(anims[i] === a))); } }, animLabel(id, a)));
+    const flip = h("button", { class: "pv-btn", onclick: () => big.play(big.anim, big.side === "right" ? "left" : "right") }, "Virar");
+    anims.forEach((a) => { const s = MobSprite(id, a, 2); strip.append(s.el); });
+    host.append(h("div", { class: "panel pv-sprite-card" },
+      h("div", { class: "pv-cap" }, `${dexNumber(m.number)} · ${m.name.toUpperCase()}`),
+      big.el, h("div", { class: "pv-seg" }, ...buttons, flip), strip));
+  }
+})();
+
+/* =================================================================== 1b. Arena */
+(function arena() {
+  const cv = $("#arena"), ctx = cv.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const W = 480, H = 270, LV = 12; // px de altura por nível
+  const moth = mobById("mariposa"), DIVE = moth.attacks.find((a) => a.id === "mergulho"), DUST = moth.attacks.find((a) => a.id === "po-das-asas");
+  const chico = moth.table.find((r) => r.id === "chico");
+  const FURN = [
+    { name: "Estante", x: 34, y: 84, w: 74, h: 34, level: 2, top: "#7a5236", side: "#4d321f" },
+    { name: "Sofá", x: 250, y: 176, w: 130, h: 40, level: 1, top: "#7f4b6e", side: "#55304a" },
+    { name: "Mesa", x: 150, y: 150, w: 56, h: 30, level: 1, top: "#8a6440", side: "#5c4129" },
+  ];
+  const TV = { x: 300, y: 64 };
+  const CONE = [[TV.x - 6, TV.y + 10], [TV.x + 26, TV.y + 10], [400, 232], [220, 232]];
+  const ENTRIES = { janela: { x: 200, y: 50, name: "Janela" }, cozinha: { x: 462, y: 130, name: "Cozinha" }, porta: { x: 18, y: 200, name: "Porta" } };
+  const inCone = (x, y) => { let c = false; for (let i = 0, j = CONE.length - 1; i < CONE.length; j = i++) { const [xi, yi] = CONE[i], [xj, yj] = CONE[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const supportAt = (x, y, max = 2) => { let l = 0; for (const f of FURN) if (f.level <= max && x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) l = Math.max(l, f.level); return l; };
+
+  const catImg = {}; for (const k of ["stand", "run_right", "run_left", "jump_right", "jump_left"]) { const i = new Image(); i.src = `../../public/assets/sprites/chico_${k}.png`; catImg[k] = i; }
+  let tvOn = false, slow = false;
+  const log = []; const say = (s) => { log.unshift(s); log.length = Math.min(log.length, 6); $("#a-log").innerHTML = log.map((l) => `<span>${l}</span>`).join(""); };
+  const floats = [];
+  const float = (x, y, text, color) => floats.push({ x, y, text, color, t: 0 });
+
+  const cat = { x: 200, y: 200, level: 0, face: 1, hp: 300, hpMax: 300, jumpT: 0, stunT: 0, immuneT: 0, atkCd: 0, moving: false, frame: 0, ft: 0 };
+  let m, clouds = [];
+  function spawnMoth() {
+    const e = Math.random() < 0.5 ? ENTRIES.janela : ENTRIES.cozinha;
+    m = { x: e.x, y: e.y + 20, level: 2, hp: moth.stats.hp, state: "wander", t: 0, dustT: 1, diveCd: 1.5, tx: 240, ty: 140, face: -1, target: null, from: null, anim: "idle", frame: 0, ft: 0, deadT: 0, zig: 0 };
+    say(`Mariposa entrou pela <b>${e.name}</b>.`);
+  }
+  spawnMoth();
+
+  const keys = new Set();
+  cv.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === " ") jump(); if (k === "j") hit(); });
+  cv.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+  cv.addEventListener("blur", () => keys.clear());
+  cv.addEventListener("pointerdown", () => cv.focus());
+  $("#a-tv").addEventListener("click", (e) => { tvOn = !tvOn; e.target.setAttribute("aria-pressed", String(tvOn)); e.target.textContent = tvOn ? "TV ligada" : "TV desligada"; say(tvOn ? "TV ligada: a Mariposa vai para a luz." : "TV desligada: volta a patrulhar."); });
+  $("#a-reset").addEventListener("click", () => { clouds = []; spawnMoth(); });
+  $("#a-slow").addEventListener("click", (e) => { slow = !slow; e.target.setAttribute("aria-pressed", String(slow)); });
+
+  function jump() { if (cat.stunT > 0 || cat.jumpT > 0) return; cat.jumpT = 0.55; }
+  /** Nível em que a Mariposa está para golpes (desce nos últimos 200 ms do aviso). */
+  function mothHitLevel() {
+    if (m.state === "windup" && m.t >= (DIVE.windupMs - 200) / 1000) return m.target.level;
+    if (m.state === "charge" || m.state === "recover" || m.state === "interrupted") return m.curLevel;
+    return m.level;
+  }
+  function hit() {
+    if (cat.stunT > 0 || cat.atkCd > 0 || !m || m.state === "dead") return;
+    cat.atkCd = 0.45;
+    const d = Math.hypot(m.x - cat.x, m.y - cat.y);
+    const lvl = mothHitLevel();
+    if (d > 38) { float(cat.x + cat.face * 18, cat.y - 20 - cat.level * LV, "patada", "#9a93b8"); return; }
+    if (lvl !== cat.level && !(m.state === "windup" || m.state === "charge")) { float(m.x, m.y - 40, "no alto!", "#9a93b8"); say("Patada passou por baixo: ela está no alto. Suba na estante ou espere o mergulho."); return; }
+    if (m.state === "windup" || m.state === "charge") {
+      if (m.state === "windup" && lvl !== cat.level) { float(m.x, m.y - 40, "no alto!", "#9a93b8"); return; }
+      m.state = "interrupted"; m.t = 0; m.curLevel = m.target.level; m.level = m.target.level;
+      float(m.x, m.y - 30 - m.curLevel * LV, "INTERROMPIDA!", "#ffd166");
+      say("<b>INTERROMPIDA!</b> A investida foi anulada; ela cai atordoada por 0,8 s.");
+    }
+    m.hp -= chico.patada;
+    float(m.x, m.y - 18 - mothHitLevel() * LV, "-" + chico.patada, "#ff5d73");
+    if (m.hp <= 0) { m.state = "dead"; m.t = 0; m.deadT = 0; say(`Mariposa derrotada: <b>+${moth.points} pts</b>.`); }
+  }
+
+  function step(dt) {
+    // ----- gato -----
+    cat.atkCd = Math.max(0, cat.atkCd - dt);
+    cat.jumpT = Math.max(0, cat.jumpT - dt);
+    if (cat.stunT > 0) { cat.stunT -= dt; if (cat.stunT <= 0) { cat.immuneT = DUST.immuneS; say("Saiu da tontura: 2 s de imunidade ao pó."); } }
+    else cat.immuneT = Math.max(0, cat.immuneT - dt);
+    let vx = 0, vy = 0;
+    if (cat.stunT <= 0) {
+      if (keys.has("a") || keys.has("arrowleft")) vx -= 1;
+      if (keys.has("d") || keys.has("arrowright")) vx += 1;
+      if (keys.has("w") || keys.has("arrowup")) vy -= 1;
+      if (keys.has("s") || keys.has("arrowdown")) vy += 1;
+    }
+    cat.moving = !!(vx || vy);
+    if (vx) cat.face = Math.sign(vx);
+    const sp = 110 * (vx && vy ? 0.707 : 1);
+    cat.x = Math.max(16, Math.min(W - 16, cat.x + vx * sp * dt));
+    cat.y = Math.max(62, Math.min(H - 10, cat.y + vy * sp * dt));
+    cat.level = supportAt(cat.x, cat.y);
+    cat.ft += dt; if (cat.ft > 0.09) { cat.ft = 0; cat.frame = (cat.frame + 1) % 4; }
+
+    // ----- nuvens de pó -----
+    for (const c of clouds) c.t += dt;
+    clouds = clouds.filter((c) => c.t < DUST.lifeS);
+    if (cat.stunT <= 0 && cat.immuneT <= 0 && cat.jumpT <= 0) {
+      for (const c of clouds) if (c.t > 0.35 && c.level === cat.level && Math.hypot(c.x - cat.x, c.y - cat.y) <= DUST.range) {
+        cat.stunT = DUST.stunS; float(cat.x, cat.y - 34 - cat.level * LV, "ATCHIM!", "#f3e3a0");
+        say("Pó das Asas: <b>atordoado 1 s</b>, sem dano."); break;
+      }
+    }
+
+    // ----- mariposa -----
+    if (!m) return;
+    m.t += dt; m.ft += dt;
+    const fps = ANIM_FPS[m.anim] || 8;
+    if (m.ft > 1 / fps) { m.ft = 0; const n = MOB_FRAMES.mariposa[m.anim + "_right"].length; m.frame = m.anim === "dead" ? Math.min(m.frame + 1, n - 1) : (m.frame + 1) % n; }
+    const setAnim = (a) => { if (m.anim !== a) { m.anim = a; m.frame = 0; } };
+    if (m.state === "dead") { setAnim("dead"); m.deadT += dt; if (m.deadT > 2) { clouds = []; spawnMoth(); } return; }
+    m.diveCd = Math.max(0, m.diveCd - dt);
+    const dCat = Math.hypot(cat.x - m.x, cat.y - m.y);
+    const flying = m.state === "wander" || m.state === "chase" || m.state === "attract";
+    // pó
+    if (flying) {
+      m.dustT -= dt;
+      if (m.dustT <= 0) {
+        m.dustT = m.state === "chase" && dCat < 160 ? 1.6 : DUST.cooldown;
+        if (clouds.filter((c) => c.owner === m).length < DUST.maxClouds) clouds.push({ x: m.x, y: m.y, level: supportAt(m.x, m.y, 2), t: 0, owner: m });
+        else { clouds.shift(); clouds.push({ x: m.x, y: m.y, level: supportAt(m.x, m.y, 2), t: 0, owner: m }); }
+        m.shakeT = 0.25;
+      }
+    }
+    m.shakeT = Math.max(0, (m.shakeT || 0) - dt);
+    const fly = (tx, ty, speed) => { const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy); if (d < 2) return true; const k = Math.min(1, (speed * dt) / d); m.x += dx * k; m.y += dy * k; if (Math.abs(dx) > 1) m.face = Math.sign(dx); return false; };
+    switch (m.state) {
+      case "wander": case "attract": case "chase": {
+        if (tvOn) m.state = "attract";
+        else if (dCat < 160) m.state = "chase";
+        else if (m.state !== "wander") m.state = "wander";
+        if (m.state === "attract") {
+          m.zig += dt * 2.2;
+          const cx = 300 + Math.cos(m.zig) * 50, cy = 170 + Math.sin(m.zig * 1.7) * 26;
+          fly(cx, cy, moth.stats.speed);
+          setAnim("run");
+          if (dCat < 70 && m.diveCd <= 0) startDive();
+        } else if (m.state === "chase") {
+          fly(cat.x, cat.y - 4, moth.stats.chaseSpeed);
+          setAnim("run");
+          if (m.diveCd <= 0 && dCat >= DIVE.minRange && dCat <= DIVE.range) startDive();
+        } else {
+          if (m.t > 1.4 || fly(m.tx, m.ty, moth.stats.speed)) { m.t = 0; m.tx = 90 + Math.random() * 300; m.ty = 90 + Math.random() * 130; }
+          setAnim("idle");
+        }
+        m.level = 2; m.curLevel = 2;
+        break;
+      }
+      case "windup": {
+        setAnim("windup");
+        const last = (DIVE.windupMs - 200) / 1000;
+        m.curLevel = m.t >= last ? 2 - (2 - m.target.level) * Math.min(1, (m.t - last) / 0.2) : 2;
+        if (m.t >= DIVE.windupMs / 1000) { m.state = "charge"; m.t = 0; m.from = { x: m.x, y: m.y, level: m.curLevel }; }
+        break;
+      }
+      case "charge": {
+        setAnim("charge");
+        const k = Math.min(1, m.t / (DIVE.dashMs / 1000));
+        m.x = m.from.x + (m.target.x - m.from.x) * k; m.y = m.from.y + (m.target.y - m.from.y) * k;
+        m.curLevel = m.from.level + (m.target.level - m.from.level) * k;
+        if (k >= 1) {
+          const hitCat = Math.hypot(cat.x - m.x, cat.y - m.y) <= DIVE.width && cat.level === m.target.level;
+          if (hitCat && cat.jumpT > 0) { float(cat.x, cat.y - 40, "ESQUIVA +5", "#5fd38d"); say("Esquiva perfeita no salto: <b>+5 pts</b>."); }
+          else if (hitCat) { const dmg = chico.hits[1]; cat.hp = Math.max(0, cat.hp - dmg); float(cat.x, cat.y - 36 - cat.level * LV, "-" + dmg, "#ff5d73"); say(`Investida Rasante acertou: <b>-${dmg}</b> HP (Chico).`); }
+          else say("Investida Rasante errou. Ela fica 0,9 s no seu nível: bata!");
+          m.state = "recover"; m.t = 0; m.level = m.target.level; m.curLevel = m.target.level;
+        }
+        break;
+      }
+      case "recover": case "interrupted": {
+        setAnim(m.state === "interrupted" ? "hurt" : "idle");
+        const dur = m.state === "interrupted" ? 0.8 : moth.recoverMs / 1000;
+        if (m.t >= dur) { m.state = "rise"; m.t = 0; }
+        break;
+      }
+      case "rise": {
+        setAnim("run");
+        m.curLevel = Math.min(2, m.curLevel + dt * 4);
+        if (m.curLevel >= 2) { m.level = 2; m.state = "wander"; m.t = 0; }
+        break;
+      }
+    }
+    function startDive() {
+      m.state = "windup"; m.t = 0; m.diveCd = DIVE.cooldown;
+      m.target = { x: cat.x, y: cat.y, level: cat.level };
+      m.face = Math.sign(cat.x - m.x) || m.face;
+      say("A Mariposa parou no ar e brilhou: <b>vai mergulhar</b>.");
+    }
+  }
+
+  /* ---------- desenho ---------- */
+  const spriteCv = document.createElement("canvas"); spriteCv.width = spriteCv.height = 32;
+  function drawGrid(id, anim, frame, side, x, y, alpha = 1) {
+    const fr = MOB_FRAMES[id][`${anim}_${side}`]; drawMobSprite(spriteCv, fr[Math.min(frame, fr.length - 1)], MOB_PAL[id]);
+    ctx.globalAlpha = alpha; ctx.drawImage(spriteCv, Math.round(x - 16), Math.round(y - 28)); ctx.globalAlpha = 1;
+  }
+  function draw(now) {
+    // sala
+    ctx.fillStyle = "#1c1830"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#2b2442"; ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = "#3a3156"; for (let x = 0; x < W; x += 24) ctx.fillRect(x, 54, 22, 2);
+    ctx.fillStyle = "#231e36"; for (let y = 60; y < H; y += 16) for (let x = (y / 16) % 2 ? 0 : 16; x < W; x += 32) ctx.fillRect(x, y, 16, 16);
+    // entradas
+    ctx.fillStyle = "#0e2238"; ctx.fillRect(176, 12, 48, 36); ctx.fillStyle = "#6fa8dc"; ctx.fillRect(178, 14, 44, 32); ctx.fillStyle = "#2b2442"; ctx.fillRect(199, 14, 2, 32); ctx.fillRect(178, 29, 44, 2);
+    ctx.fillStyle = "#3d2c1c"; ctx.fillRect(470, 104, 10, 52); ctx.fillStyle = "#5b432b"; ctx.fillRect(0, 176, 8, 52);
+    ctx.font = "8px monospace"; ctx.fillStyle = "#9a93b8";
+    ctx.fillText("JANELA", 184, 9); ctx.fillText("COZINHA", 420, 100); ctx.fillText("PORTA", 10, 172);
+    // luz da TV
+    if (tvOn) {
+      ctx.save(); ctx.globalAlpha = 0.18 + 0.04 * Math.sin(now / 90);
+      ctx.fillStyle = "#6eaaf0"; ctx.beginPath(); CONE.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); ctx.restore();
+    }
+    // móveis (tampo sobe LV por nível)
+    for (const f of FURN) {
+      const hgt = f.level * LV;
+      ctx.fillStyle = f.side; ctx.fillRect(f.x, f.y + f.h - hgt, f.w, hgt);
+      ctx.fillStyle = f.top; ctx.fillRect(f.x, f.y - hgt, f.w, f.h);
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(f.x, f.y - hgt + f.h - 2, f.w, 2);
+      ctx.fillStyle = "#c9c1e6"; ctx.fillText(`${f.name} · nível ${f.level}`, f.x + 3, f.y - hgt + 10);
+    }
+    // TV
+    ctx.fillStyle = "#111"; ctx.fillRect(TV.x - 8, TV.y - 14, 40, 26); ctx.fillStyle = tvOn ? "#8cc8ff" : "#24324a"; ctx.fillRect(TV.x - 5, TV.y - 11, 34, 20);
+    ctx.fillStyle = "#9a93b8"; ctx.fillText("TV", TV.x + 6, TV.y + 22);
+
+    const drawList = [];
+    // nuvens de pó (no apoio)
+    for (const c of clouds) {
+      const a = Math.min(1, c.t / 0.35), fade = 1 - Math.max(0, (c.t - DUST.lifeS + 0.6) / 0.6);
+      const gy = c.y - c.level * LV;
+      // partículas caindo do ponto de voo até o apoio
+      if (c.t < 0.5) { ctx.fillStyle = "#fff7d1"; for (let i = 0; i < 8; i++) ctx.fillRect(c.x - 10 + i * 3, gy - 30 + (c.t / 0.5) * 30 - (i % 3) * 4, 1, 1); }
+      ctx.save(); ctx.globalAlpha = 0.25 * a * fade; ctx.fillStyle = "#f3e3a0";
+      ctx.beginPath(); ctx.ellipse(c.x, gy, DUST.range, DUST.range * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = (0.55 + 0.25 * Math.sin(now / 120 + c.x)) * a * fade; ctx.strokeStyle = "#ffe08a"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(c.x, gy, DUST.range - 2, DUST.range * 0.5 - 1, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff7d1"; for (let i = 0; i < 10; i++) { const ang = i * 2.4 + now / 700; ctx.fillRect(c.x + Math.cos(ang) * (8 + (i % 4) * 5), gy + Math.sin(ang) * (4 + (i % 3) * 3), 1, 1); }
+      ctx.restore();
+    }
+    // aviso do mergulho
+    if (m && m.state === "windup") {
+      const ty = m.target.y - m.target.level * LV;
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now / 50);
+      ctx.strokeStyle = "#ff9a3c"; ctx.setLineDash([4, 3]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(m.x, m.y - m.curLevel * LV); ctx.lineTo(m.target.x, ty); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle = "#ffd166"; ctx.beginPath(); ctx.ellipse(m.target.x, ty, DIVE.width, DIVE.width * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // gato
+    drawList.push({ y: cat.y, draw: () => {
+      const gy = cat.y - cat.level * LV;
+      const jh = cat.jumpT > 0 ? Math.sin((1 - cat.jumpT / 0.55) * Math.PI) * 16 : 0;
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cat.x, gy, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      const side = cat.face > 0 ? "right" : "left";
+      const img = cat.jumpT > 0 ? catImg["jump_" + side] : cat.moving ? catImg["run_" + side] : catImg.stand;
+      const frames = img === catImg.stand ? 4 : img.width / 32 || 4;
+      if (img.complete && img.width) ctx.drawImage(img, (cat.frame % frames) * 32, 0, 32, 32, Math.round(cat.x - 16), Math.round(gy - 30 - jh), 32, 32);
+      if (cat.stunT > 0) { ctx.fillStyle = "#ffd166"; for (let i = 0; i < 3; i++) { const a = now / 160 + i * 2.1; ctx.fillRect(cat.x + Math.cos(a) * 10, gy - 34 - jh + Math.sin(a) * 3, 2, 2); } }
+      if (cat.immuneT > 0) { ctx.strokeStyle = "rgba(159,216,255,.6)"; ctx.beginPath(); ctx.ellipse(cat.x, gy - 14, 16, 18, 0, 0, Math.PI * 2); ctx.stroke(); }
+    } });
+    // mariposa
+    if (m) drawList.push({ y: m.y, draw: () => {
+      const sup = supportAt(m.x, m.y, 2);
+      const lvl = m.state === "dead" ? sup : m.curLevel ?? m.level;
+      const hover = m.state === "dead" ? 0 : lvl >= 1.99 ? 8 + Math.sin(now / 180) * 2 : 2;
+      const gy = m.y - sup * LV;
+      // sombra no apoio abaixo (fica menor e mais clara quanto mais alto)
+      const hgt = Math.max(0, lvl - sup);
+      ctx.fillStyle = `rgba(0,0,0,${0.4 - hgt * 0.1})`; ctx.beginPath(); ctx.ellipse(m.x, gy, 10 - hgt * 1.5, 3.5 - hgt * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      const y = m.y - lvl * LV - hover;
+      const anim = m.shakeT > 0 && m.anim !== "windup" ? "bite" : m.anim;
+      if (m.state === "windup") { ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(now / 40); ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(m.x, y - 12, 18, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      drawGrid("mariposa", anim, m.frame, m.face > 0 ? "right" : "left", m.x, y, m.state === "dead" ? Math.max(0, 1 - m.deadT / 2) : 1);
+      if (m.state === "interrupted") { ctx.fillStyle = "#ffd166"; for (let i = 0; i < 3; i++) { const a = now / 140 + i * 2.1; ctx.fillRect(m.x + Math.cos(a) * 9, y - 26 + Math.sin(a) * 3, 2, 2); } }
+      // barra de HP
+      ctx.fillStyle = "#0b0a14"; ctx.fillRect(m.x - 12, y - 32, 24, 3); ctx.fillStyle = "#ff5d73"; ctx.fillRect(m.x - 12, y - 32, 24 * Math.max(0, m.hp) / moth.stats.hp, 3);
+    } });
+    drawList.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
+    // textos flutuantes
+    ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+    for (const f of floats) { ctx.globalAlpha = 1 - f.t; ctx.fillStyle = "#0b0a14"; ctx.fillText(f.text, f.x + 1, f.y - f.t * 18 + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t * 18); }
+    ctx.globalAlpha = 1; ctx.textAlign = "left"; ctx.font = "8px monospace";
+  }
+
+  const STATE_PT = { wander: "patrulhando", chase: "perseguindo", attract: "atraída pela TV", windup: "aviso (mira)", charge: "mergulhando", recover: "recuperação (vulnerável)", interrupted: "INTERROMPIDA (caída)", rise: "subindo", dead: "derrotada" };
+  function stats() {
+    const lv = m ? (m.state === "dead" ? "-" : (m.curLevel ?? m.level).toFixed(1).replace(".0", "")) : "-";
+    $("#a-stats").innerHTML = [
+      ["Mariposa", m ? STATE_PT[m.state] : "-"], ["HP", m ? `${Math.max(0, m.hp)} / ${moth.stats.hp}` : "-"], ["Nível", lv],
+      ["Mergulho", m && m.diveCd > 0 ? `recarga ${m.diveCd.toFixed(1)} s` : "pronto"], ["Nuvens", `${clouds.length} / ${DUST.maxClouds}`],
+      ["Chico", `${cat.hp} / ${cat.hpMax} HP · nível ${cat.level}`], ["Tontura", cat.stunT > 0 ? `${cat.stunT.toFixed(1)} s` : cat.immuneT > 0 ? `imune ${cat.immuneT.toFixed(1)} s` : "-"],
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  }
+  let last = performance.now(), acc = 0;
+  (function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000) * (slow ? 0.35 : 1); last = now;
+    if (document.getElementById("v-moth").classList.contains("is-on")) {
+      step(dt);
+      for (const f of floats) f.t += dt * 1.2;
+      for (let i = floats.length - 1; i >= 0; i--) if (floats[i].t >= 1) floats.splice(i, 1);
+      draw(now);
+      if ((acc += dt) > 0.1) { acc = 0; stats(); }
+    }
+    requestAnimationFrame(loop);
+  })(last);
+})();
+
+/* =================================================================== 2. Dex */
+(function dex() {
+  const host = $("#dex-host");
+  let pts = 120, cur = "mariposa", anim = "idle";
+  const stats = () => ({ soloPoints: pts, multiPoints: Math.min(pts, 200) });
+  const getRank = segment($("#dex-rank"), (d) => { pts = +d.pts; render(); });
+  const getMob = segment($("#dex-mob"), (d) => { cur = d.id; anim = "idle"; render(); });
+  function block(title, ...kids) { return h("section", { class: "dex-block" }, h("h3", { class: "dex-block__title" }, title), ...kids); }
+  function shapeText(a) {
+    if (a.shape === "line") return `Linha · ${a.minRange ? `${a.minRange} a ` : ""}${a.range} px`;
+    if (a.shape === "dive") return `Mergulho · ${a.minRange} a ${a.range} px`;
+    if (a.shape === "dust") return `Nuvem · raio ${a.range} px`;
+    return `Corpo a corpo · ${a.range} px`;
+  }
+  function attackCard(a) {
+    const pills = [h("span", { class: "pill" }, shapeText(a))];
+    if (a.windupMs) pills.push(h("span", { class: "pill" }, `Aviso ${num(a.windupMs / 1000)} s`));
+    pills.push(h("span", { class: "pill pill--recharge" }, `Recarga ${num(a.cooldown)} s`));
+    pills.push(h("span", { class: "pill" }, a.damageBase ? `Dano ${a.damageBase}` : `Atordoa ${num(a.stunS)} s`));
+    const extra = a.shape === "line" ? "Golpe em linha no chão: o salto esquiva."
+      : a.shape === "dive" ? "Acertar no aviso ou no mergulho anula o golpe. O salto esquiva."
+      : a.shape === "dust" ? `Sem dano. ${num(a.immuneS)} s de imunidade depois. A Muralha de Pelos ignora.` : "";
+    return h("article", { class: "move-card" }, h("h4", { class: "move-card__name" }, a.name), h("p", { class: "move-card__pills" }, ...pills), h("p", { class: "move-card__desc" }, a.description), extra ? h("p", { class: "move-card__extra" }, extra) : null);
+  }
+  function matchTable(m) {
+    // dinâmica: uma coluna por ataque; ataque sem dano mostra o efeito
+    const head = ["Gato", "Patada", "Patadas para derrubar", ...m.attacks.map((a) => a.name), "Percebe a"];
+    return h("div", { class: "dex-table-wrap" }, h("table", { class: "dex-table" },
+      h("thead", {}, h("tr", {}, ...head.map((t) => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, ...m.table.map((r) => h("tr", {},
+        h("th", { scope: "row", style: `color: var(--class-${r.cls})` }, r.name),
+        h("td", {}, r.patada), h("td", {}, r.toDefeat),
+        ...m.attacks.map((a, i) => h("td", {}, a.damageBase ? r.hits[i] : (r.id === "chico" ? `${num(a.stunS)} s*` : `${num(a.stunS)} s`))),
+        h("td", {}, `${r.detection} px${r.cls === "stealth" ? " (0 camuflada)" : ""}`))))));
+  }
+  function render() {
+    const s = stats();
+    const m = mobById(cur);
+    const open = isMobUnlocked(m, s);
+    const list = h("nav", { class: "dex-list", role: "tablist", "aria-label": "Mobs hostis da Dex", "aria-orientation": "vertical" },
+      ...MOBS.map((x) => {
+        const ok = isMobUnlocked(x, s);
+        const sp = MobSprite(x.id, "idle", 2);
+        const b = h("button", { class: `dex-list__item${ok ? "" : " is-locked"}`, type: "button", role: "tab", "aria-selected": String(x.id === cur), onclick: () => { cur = x.id; anim = "idle"; document.querySelectorAll("#dex-mob button").forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.id === cur))); render(); } },
+          sp.el, h("span", { class: "dex-list__text" }, h("span", { class: "dex-list__no" }, dexNumber(x.number)), h("span", { class: "dex-list__name" }, ok ? x.name : "???"), h("span", { class: "dex-list__sub" }, ok ? `Ameaça ${x.threat.toLowerCase()}` : "Bloqueado")));
+        b.style.setProperty("--entry-c", "var(--color-danger)");
+        return b;
+      }));
+    const stageSprite = MobSprite(m.id, open ? anim : "idle", 7);
+    const stage = h("div", { class: `dex-stage dex-stage--mob${open ? "" : " is-locked"}` }, h("span", { class: "dex-stage__no" }, dexNumber(m.number)), h("span", { class: "dex-stage__shadow" }), stageSprite.el);
+    let visual, sheet;
+    if (open) {
+      const anims = Object.keys(MOB_ANIMS[m.id]);
+      const bts = anims.map((a) => h("button", { class: "chip", type: "button", "aria-pressed": String(a === anim), onclick: () => { anim = a; stageSprite.play(a); bts.forEach((b, i) => b.setAttribute("aria-pressed", String(anims[i] === a))); } }, animLabel(m.id, a)));
+      const flip = h("button", { class: "chip", type: "button", onclick: () => stageSprite.play(stageSprite.anim, stageSprite.side === "right" ? "left" : "right") }, "Virar");
+      const st = m.stats;
+      const derived = h("dl", { class: "dex-derived" }, ...[
+        ["HP", st.hp], ["Carapaça", `${st.carapaca} (${m.reductionPct}% de redução)`], [m.flying ? "Voo" : "Velocidade", `${st.speed} px/s`], ["Perseguindo", `${st.chaseSpeed} px/s`],
+        ["Desiste a", `${m.leash.range} px por ${num(m.leash.ms / 1000)} s`], ["Reaparece", `${num(m.respawnMs / 1000)} s`], ["Pontos", `${m.points} por abate`],
+        ...(m.flying ? [["Altura", "Móvel alto (nível 2)"]] : []), ["Luz da TV", m.lightReaction === "attract" ? "Atraída" : "Foge"], ["Entradas", m.allowedEntries.map((e) => ({ porta: "Porta", janela: "Janela", cozinha: "Cozinha" })[e]).join(", ")], ["Libera em", rankById(m.unlockRank).name],
+      ].map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
+      visual = h("div", { class: "dex-detail__visual" }, stage, h("div", { class: "dex-anims", role: "group", "aria-label": "Animação" }, ...bts, flip), derived);
+      sheet = h("article", { class: "dex-sheet" },
+        h("header", { class: "dex-sheet__head" }, h("h2", { class: "dex-sheet__name" }, m.name), h("span", { class: "badge badge--threat" }, `Ameaça ${m.threat}`)),
+        h("p", { class: "dex-sheet__breed" }, m.species),
+        h("dl", { class: "dex-facts" }, ...[["Habitat", m.habitat], ["Tamanho", m.size], ["Peso", m.weight]].map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))),
+        h("p", { class: "dex-tags" }, ...m.personality.map((t) => h("span", { class: "dex-tag" }, t))),
+        block("Bio", h("p", { class: "dex-sheet__bio" }, m.bio)),
+        block("Ataques", h("div", { class: "dex-moves" }, ...m.attacks.map(attackCard))),
+        block("Contra cada gato", matchTable(m), h("p", { class: "dex-sheet__total" }, DATA.rules.damage), m.id === "mariposa" ? h("p", { class: "dex-sheet__total" }, "* Com a Muralha de Pelos ativa, o Chico ignora o Pó das Asas.") : null),
+        block("Comportamento", h("ul", { class: "dex-list-text" }, ...m.behavior.map((b) => h("li", {}, b)))),
+        block("Dicas", h("ul", { class: "dex-list-text" }, ...m.tips.map((b) => h("li", {}, b)))));
+    } else {
+      const r = rankById(m.unlockRank);
+      visual = h("div", { class: "dex-detail__visual" }, stage);
+      sheet = h("article", { class: "dex-sheet" },
+        h("header", { class: "dex-sheet__head" }, h("h2", { class: "dex-sheet__name" }, "???"), h("span", { class: "badge" }, "Oculto")),
+        h("div", { class: "dex-lock" },
+          h("div", { class: "dex-lock__rank" }, RankIcon(r.id, 32), h("div", {}, h("b", { style: `color:${r.color}` }, r.name), h("span", {}, `Patente ${r.tier} · ${fmt(r.minPoints)} pts`))),
+          h("p", { class: "dex-lock__text" }, "Este mob ainda está oculto. Alcance a patente ", h("b", {}, r.name), ` (${fmt(r.minPoints)} pts no Solo ou no Multiplayer) para desbloquear na Dex, no Treino e nas noites.`),
+          h("button", { class: "btn btn--ghost", type: "button" }, h("span", { class: "btn__label" }, "Ver trilha de patentes"))));
+    }
+    const main = h("main", { class: "dex dex--detail" },
+      h("header", { class: "dex__top" }, h("button", { class: "btn btn--ghost", type: "button" }, h("span", { class: "btn__label" }, "Voltar")), h("h1", { class: "dex__title" }, "Mobs hostis"),
+        h("span", { class: "dex-home__count" }, `${MOBS.filter((x) => isMobUnlocked(x, s)).length}/${MOBS.length} catalogados`)),
+      h("div", { class: "dex-detail" }, list, visual, sheet));
+    main.style.setProperty("--class-c", "#d98a4e");
+    host.replaceChildren(main);
+  }
+  render();
+})();
+
+/* =================================================================== 3. Treino */
+(function training() {
+  const host = $("#train-host");
+  function panel(unlocked) {
+    let mob = "barata", alive = 1;
+    const count = h("p", { class: "training__source" });
+    const entries = [["porta", "Porta"], ["janela", "Janela"], ["cozinha", "Cozinha"]];
+    const btns = entries.map(([id, label]) => h("button", { class: "btn btn--secondary", type: "button", onclick: () => { if (alive < 3) alive++; sync(); } }, h("span", { class: "btn__label" }, label)));
+    const radios = unlocked ? ["barata", "mariposa"].map((id) => {
+      const sp = MobSprite(id, "idle", 1);
+      return h("button", { class: "training__mob", type: "button", role: "radio", "aria-checked": String(id === mob), onclick: () => { mob = id; sync(); } }, sp.el, mobById(id).name);
+    }) : [];
+    function sync() {
+      const m = mobById(mob);
+      count.textContent = `Soltar ${m.name.toLowerCase()} pela… (${alive}/3)`;
+      radios.forEach((r, i) => r.setAttribute("aria-checked", String(["barata", "mariposa"][i] === mob)));
+      btns.forEach((b, i) => {
+        const ok = m.allowedEntries.includes(entries[i][0]);
+        b.disabled = alive >= 3 || !ok;
+        b.title = ok ? (mob === "mariposa" ? "Solta uma mariposa por esta entrada: voa alto, solta pó e mergulha." : "Solta uma barata por esta entrada: ela persegue, morde, investe e escala os móveis.") : "A Mariposa só entra pela Janela ou pela Cozinha";
+      });
+    }
+    sync();
+    const reset = h("button", { class: "pv-btn", onclick: () => { alive = 0; sync(); } }, "zerar vivos (preview)");
+    return h("div", {},
+      h("div", { class: "pv-cap" }, unlocked ? "MARIPOSA LIBERADA (GATO DE APARTAMENTO+)" : "MARIPOSA BLOQUEADA (IGUAL A HOJE)"),
+      h("div", { class: "lobby__who panel training__panel" },
+        h("p", { class: "lobby__player" }, "gato1"), h("p", { class: "lobby__char" }, "Chico ", h("span", { class: "badge badge--tank" }, "Tank")),
+        h("button", { class: "btn btn--secondary", type: "button" }, h("span", { class: "btn__label" }, "Tomar golpe (60)")),
+        unlocked ? h("div", { class: "training__mobs", role: "radiogroup", "aria-label": "Mob do treino" }, ...radios) : null,
+        h("div", { class: "training__roaches" }, count, ...btns)),
+      reset);
+  }
+  host.append(panel(false), panel(true));
+})();
+
+/* =================================================================== 4. Perfil */
+let centerTrail = () => {};
+(function profile() {
+  const host = $("#profile-host");
+  let multi = 420, solo = 180, queue = null;
+  const QL = { multi: "MULTIPLAYER", solo: "SOLO" };
+  const featured = () => (multi >= solo ? "multi" : "solo");
+  const meter = (p, label) => h("span", { class: "rank-meter", role: "progressbar", "aria-label": label, "aria-valuenow": String(p.pct), "aria-valuemin": "0", "aria-valuemax": "100" }, h("i", { style: `width:${p.pct}%` }));
+  function track(q) {
+    const pts = q === "multi" ? multi : solo, p = rankProgress(pts), feat = featured() === q;
+    return h("button", { class: `profile__track${feat ? " is-featured" : ""}`, type: "button", "aria-pressed": String(queue === q), "aria-controls": "rank-trail", onclick: () => { queue = q; render(true); } },
+      h("span", { class: "profile__queue" }, QL[q], feat ? h("b", {}, "EM DESTAQUE") : ""),
+      RankIcon(p.current.id, 40), h("strong", { class: "profile__rank", style: `color:${p.current.color}` }, p.current.name),
+      meter(p, `Progresso ${QL[q]}`), h("span", { class: "profile__pts" }, progressText(p)));
+  }
+  let scroller;
+  function trail() {
+    const pts = queue === "multi" ? multi : solo, p = rankProgress(pts), s = { soloPoints: solo, multiPoints: multi };
+    scroller = h("div", { class: "rank-trail__scroller", id: "rank-trail", role: "list", tabindex: "0", "aria-label": `Patentes ${QL[queue]}` });
+    RANKS.forEach((r, i) => {
+      const state = r.tier < p.current.tier ? "is-done" : r.tier === p.current.tier ? "is-current" : r.tier === p.current.tier + 1 ? "is-next" : "is-locked";
+      if (i) scroller.append(h("span", { class: `rank-trail__link${r.tier <= p.current.tier ? " is-done" : ""}`, "aria-hidden": "true" }));
+      const tag = state === "is-done" ? "✓ CONQUISTADA" : state === "is-current" ? "● ATUAL" : state === "is-next" ? "PRÓXIMA" : `TIER ${r.tier}`;
+      const ptsText = state === "is-current" ? (p.isMax ? "Patente máxima" : `Faltam ${fmt(p.next.minPoints - pts)} pts`) : `${fmt(r.minPoints)} pts`;
+      const unlocks = mobsUnlockedAtRank(r.id).filter((m) => m.unlockRank !== "filhote_de_caixa");
+      const step = h("div", { class: `rank-trail__step ${state}`, role: "listitem", "aria-current": state === "is-current" ? "step" : null, "aria-label": `${r.name}, ${fmt(r.minPoints)} pontos${state === "is-current" ? ", patente atual" : ""}` },
+        h("span", { class: "rank-trail__tag" }, tag), RankIcon(r.id, 40), h("span", { class: "rank-trail__name" }, r.name),
+        state === "is-current" && !p.isMax ? meter(p, "Progresso na patente") : null,
+        h("span", { class: "rank-trail__pts" }, ptsText),
+        ...(unlocks.length ? unlocks.map((m) => {
+          const ok = isMobUnlocked(m, s); // liberado em qualquer fila
+          const won = r.tier <= p.current.tier;
+          const sp = MobSprite(m.id, "idle", 1);
+          return h("span", { class: `rank-trail__unlock${won || ok ? "" : " is-locked"}`, title: ok ? `${m.name} liberada na Dex, no Treino e nas noites` : `Alcance ${r.name} para liberar` }, sp.el, h("small", {}, won || ok ? "DESBLOQUEOU" : "🔒 DESBLOQUEIA"), won || ok ? m.name : m.name);
+        }) : [h("span", { class: "rank-trail__none" }, "—")]));
+      step.style.setProperty("--rc", r.color);
+      scroller.append(step);
+    });
+    const prev = h("button", { class: "rank-trail__arrow", type: "button", "aria-label": "Patentes anteriores", onclick: () => scroller.scrollBy({ left: -170 }) }, "‹");
+    const next = h("button", { class: "rank-trail__arrow", type: "button", "aria-label": "Próximas patentes", onclick: () => scroller.scrollBy({ left: 170 }) }, "›");
+    const arrows = () => { prev.disabled = scroller.scrollLeft < 4; next.disabled = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 4; };
+    scroller.addEventListener("scroll", arrows, { passive: true });
+    scroller.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); scroller.scrollBy({ left: e.deltaY }); } }, { passive: false });
+    requestAnimationFrame(arrows);
+    return h("div", { class: "rank-trail" },
+      h("div", { class: "rank-trail__head" }, h("span", { class: "rank-trail__title" }, "TRILHA DE PATENTES · ", h("b", {}, QL[queue])), h("div", { class: "rank-trail__nav" }, prev, next)),
+      scroller);
+  }
+  centerTrail = (smooth = true) => {
+    if (!scroller) return;
+    const cur = scroller.querySelector(".is-current");
+    if (!cur) return;
+    const sr = scroller.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+    const left = scroller.scrollLeft + (cr.left - sr.left) - (sr.width - cr.width) / 2; // = scrollIntoView({ inline: "center" }) sem rolar a página
+    scroller.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+  };
+  function render(smooth) {
+    if (!queue) queue = featured();
+    $("#p-multi-v").textContent = `${fmt(multi)} pts`; $("#p-solo-v").textContent = `${fmt(solo)} pts`;
+    const stat = (glyph, value, label) => h("div", { class: "profile__stat" }, PixelIcon(glyph, 32), h("b", {}, fmt(value)), h("span", {}, label));
+    const panel = h("div", { class: "overlay__panel profile", role: "dialog", "aria-modal": "true", "aria-label": "Perfil de gato1" },
+      h("header", { class: "profile__head" }, h("div", {}, h("span", { class: "profile__kicker" }, "SEU PERFIL"), h("h2", { class: "profile__name" }, "gato1"))),
+      h("div", { class: "profile__body" },
+        h("section", { class: "profile__sec", "aria-label": "Patentes" }, h("h3", {}, "PATENTES"),
+          h("div", { class: "profile__tracks" }, track("multi"), track("solo")), trail()),
+        h("section", { class: "profile__sec", "aria-label": "Combate" }, h("h3", {}, "COMBATE"),
+          h("div", { class: "profile__stats" }, stat("roach", 1284, "Mobs derrotados"), stat("faint", 7, "Desmaios")))),
+      h("footer", { class: "profile__foot" }, h("button", { class: "btn btn--secondary", type: "button" }, h("span", { class: "btn__label" }, "Fechar"))));
+    host.replaceChildren(h("div", { class: "overlay" }, panel));
+    requestAnimationFrame(() => centerTrail(smooth));
+  }
+  $("#p-multi").addEventListener("input", (e) => { multi = +e.target.value; render(false); });
+  $("#p-solo").addEventListener("input", (e) => { solo = +e.target.value; render(false); });
+  render(false);
+})();
+
+/* =================================================================== 5. Resultado */
+(function result() {
+  const host = $("#result-host");
+  let tier = 2, before = 0;
+  segment($("#r-tier"), (d) => { tier = +d.t; render(); });
+  segment($("#r-before"), (d) => { before = +d.s; render(); });
+  function render() {
+    const total = tier >= 2 ? 126 : 105;
+    const [s1, s2, s3] = DATA.stars[total];
+    const byMob = tier >= 2 ? { barata: 88, mariposa: 18 } : { barata: 92 };
+    const killed = Object.values(byMob).reduce((a, b) => a + b, 0);
+    const killPoints = (byMob.barata || 0) * 10 + (byMob.mariposa || 0) * 15;
+    const stars = killed >= s3 ? 3 : killed >= s2 ? 2 : killed >= s1 ? 1 : 0;
+    const label = ["Perderam a casa", "Infestada", "Quase", "Casa limpa"][stars];
+    const calc = byMob.mariposa ? `${byMob.barata}×10 + ${byMob.mariposa}×15` : `${killed} × 10`;
+    const row = (l, v, c = "") => [h("dt", {}, l, c ? h("span", { class: "result__calc" }, `(${c})`) : ""), h("dd", {}, `+${fmt(v)}`)];
+    const house = h("div", { class: "result__step result__step--house" },
+      h("p", { class: "result__dawn" }, "04:00 — Amanheceu"),
+      h("p", { class: `result__stars is-${stars}`, "aria-label": `${stars} de 3 estrelas` }, ...[1, 2, 3].map((i) => h("span", { class: i <= stars ? "is-on" : "" }, "★"))),
+      h("h1", { class: "result__title" }, label),
+      h("dl", { class: "result__score" },
+        h("dt", {}, "Derrotadas"), h("dd", {}, `${killed} / ${total}`),
+        ...row("Abates", killPoints, calc), ...row("Chineladas", 50, "2 × 25"), ...row("Limpeza rápida", 36, "18 s × 2"),
+        h("dt", { class: "result__total" }, "Total da Casa"), h("dd", { class: "result__total" }, fmt(killPoints + 86))),
+      h("p", { class: "result__legend" }, `Estrelas desta noite: ${s1} / ${s2} / ${s3} de ${total} (proporcional a 40/70/95 de 105).`));
+    // patente: Multi 260 → 360 (sobe para Gato de Apartamento)
+    const bMulti = 260, aMulti = 360, soloPts = before ? 310 : 180;
+    const after = rankProgress(aMulti), rb = rankFor(bMulti), ra = rankFor(aMulti);
+    const oldPct = 0, gainPct = after.pct;
+    const bar = h("section", { class: "rank-bar panel", "aria-label": "Progresso de patente" },
+      h("div", { class: "rank-bar__head" }, h("span", { class: "rank-bar__queue" }, "MULTIPLAYER"), h("span", { class: "rank-bar__gain-num" }, "+100 pts")),
+      h("div", { class: "rank-bar__row" }, RankIcon(ra.id, 36), h("div", { class: "rank-bar__info" }, h("strong", { class: "rank-bar__name", style: `color:${ra.color}` }, ra.name), h("span", { class: "rank-bar__range" }, `${fmt(aMulti)} / ${fmt(after.next.minPoints)}`))),
+      h("div", { class: "rank-bar__track", role: "progressbar" }, h("div", { class: "rank-bar__old", style: `width:${oldPct}%` }), h("div", { class: "rank-bar__gain", style: `left:${oldPct}%;width:${gainPct}%` })),
+      h("div", { class: "rank-bar__levelup", role: "status" }, RankIcon(ra.id, 44), h("div", {}, h("b", {}, "SUBIU DE PATENTE!"), h("p", {}, `${rb.name} → ${ra.name}`))));
+    // banner: só para mob que estava bloqueado em TODAS as filas antes e liberou agora
+    const sBefore = { soloPoints: soloPts, multiPoints: bMulti }, sAfter = { soloPoints: soloPts, multiPoints: aMulti };
+    const fresh = MOBS.filter((m) => !isMobUnlocked(m, sBefore) && isMobUnlocked(m, sAfter));
+    const banners = fresh.map((m) => h("div", { class: "result__unlock", role: "status" }, MobSprite(m.id, "bite", 2).el,
+      h("div", {}, h("b", {}, "NOVO MOB DESBLOQUEADO"), h("p", {}, "Novo mob desbloqueado: ", h("strong", {}, m.name), " — liberada na Dex, no Treino e nas próximas noites!"))));
+    host.replaceChildren(house, h("div", { class: "result__step result__step--rank" }, bar, ...banners),
+      fresh.length ? "" : h("p", { class: "pv-notes" }, "Sem banner: a Mariposa já estava liberada pelo Solo (310 pts). A barra ainda comemora a nova patente Multi."));
+  }
+  render();
+})();
+
+/* =================================================================== 6. Noite e hordas */
+(function night() {
+  const ENTRY_IDS = ["porta", "janela", "cozinha"], NAMES = { porta: "Porta", janela: "Janela", cozinha: "Cozinha" };
+  const PREP_S = 10, HOUR_S = 60, SPAWN_EVERY_S = 0.6;
+  function seededRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function makePlan(seed, tier) {
+    const rng = seededRng(seed); const pick = (f) => f[Math.min(f.length - 1, Math.floor(rng() * f.length))];
+    const h1 = [pick(ENTRY_IDS)]; const a = pick(ENTRY_IDS); const b = pick(ENTRY_IDS.filter((e) => e !== a));
+    return { seed, tier, h1, h2: ENTRY_IDS.filter((e) => e === a || e === b) };
+  }
+  /** Proposta: Mariposas 1:5 por horda, só Janela/Cozinha. */
+  function mothWaves(plan, i, roaches) {
+    if ((plan.tier || 1) < 2) return [];
+    const n = Math.floor(roaches / 5);
+    if (i === 0 && plan.h1[0] !== "porta") return [{ entry: plan.h1[0], count: n, mob: "mariposa" }];
+    let j = Math.ceil(n / 2), c = Math.floor(n / 2);
+    if (n % 2 && seededRng(plan.seed + 1)() >= 0.5) [j, c] = [c, j]; // quem leva a mais: seededRng(seed + 1)
+    return [{ entry: "janela", count: j, mob: "mariposa" }, { entry: "cozinha", count: c, mob: "mariposa" }];
+  }
+  function hordes(plan) {
+    const all = (n) => ENTRY_IDS.map((entry) => ({ entry, count: n, mob: "barata" }));
+    const base = [plan.h1.map((e) => ({ entry: e, count: 10, mob: "barata" })), plan.h2.map((e) => ({ entry: e, count: 10, mob: "barata" })), all(10), all(15)];
+    return base.map((w, i) => { const roaches = w.reduce((s, x) => s + x.count, 0); const waves = [...w, ...mothWaves(plan, i, roaches)]; return { index: i, hour: i, at: PREP_S + i * HOUR_S, waves, roaches, total: waves.reduce((s, x) => s + x.count, 0) }; });
+  }
+  const wavesText = (waves) => { const es = [...new Set(waves.map((w) => w.entry))]; return es.length === 3 ? "por todas as entradas" : es.map((e) => `pela ${NAMES[e]}`).join(" e "); };
+  let seed = 7, tier = 2, hi = 0;
+  segment($("#h-tier"), (d) => { tier = +d.t; render(); });
+  $("#h-seed").addEventListener("input", (e) => { seed = Math.max(1, +e.target.value || 1); render(); });
+  const hb = $("#h-horde");
+  ["1ª", "2ª", "3ª", "4ª"].forEach((l, i) => hb.append(h("button", { class: "pv-btn", "aria-pressed": String(i === 0), "data-i": i }, l)));
+  segment(hb, (d) => { hi = +d.i; render(); });
+  function render() {
+    const plan = makePlan(seed, tier), hs = hordes(plan), total = hs.reduce((s, x) => s + x.total, 0), H = hs[hi];
+    const stage = $("#hud-stage");
+    stage.replaceChildren(
+      h("div", { class: "night__top panel" },
+        h("div", { class: "night__time" }, h("span", { class: "night__clock" }, `0${H.hour}:00`.slice(-5).replace(/^0(\d):/, "0$1:")), h("span", { class: "night__phase" }, "Noite")),
+        h("div", { class: "night__stat" }, h("span", { class: "night__label" }, "Pontos"), h("b", { class: "night__points" }, "0")),
+        h("div", { class: "night__stat" }, h("span", { class: "night__label" }, "Derrotadas"), h("span", { class: "night__killed" }, `0 / ${total}`)),
+        h("div", { class: "night__stat" }, h("span", { class: "night__label" }, "Na sala"), h("span", { class: "night__alive" }, "0"))),
+      h("div", { class: "night__warn", role: "status" }, h("span", { class: "night__warn-title" }, "Vem horda!"), h("span", { class: "night__warn-text" }, wavesText(H.waves)), h("b", { class: "night__warn-secs" }, "5")));
+    const rows = hs.map((x) => {
+      const ms = x.waves.filter((w) => w.mob === "mariposa");
+      const rs = x.waves.filter((w) => w.mob === "barata");
+      return h("tr", { style: x.index === hi ? "background:rgb(255 209 102 / .08)" : "" },
+        h("td", {}, `${x.index + 1}ª · 0${x.hour}:00`),
+        h("td", {}, rs.map((w) => `${NAMES[w.entry]} ${w.count}`).join(" · ")),
+        h("td", { class: "pv-pill-m" }, ms.length ? ms.map((w) => `${NAMES[w.entry]} ${w.count}`).join(" · ") : "—"),
+        h("td", { class: "n" }, x.total));
+    });
+    const [s1, s2, s3] = DATA.stars[total] || [40, 70, 95];
+    const ids = (() => { const out = []; for (const x of hs.slice(0, 1)) for (const w of x.waves) for (let k = 0; k < Math.min(2, w.count); k++) out.push(w.mob === "mariposa" ? `h${x.index}-${w.entry}-m${k} · sai em ${(x.at + (5 * k + 2.5) * SPAWN_EVERY_S).toFixed(1)} s` : `h${x.index}-${w.entry}-${k} · ${(x.at + k * SPAWN_EVERY_S).toFixed(1)} s`); return out; })();
+    $("#h-table").replaceChildren(
+      h("div", { class: "pv-cap" }, `PLANO DA NOITE · SEED ${seed} · TIER ${tier}`),
+      h("table", { class: "pv-hordes" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Horda"), h("th", {}, "Baratas"), h("th", {}, "Mariposas"), h("th", {}, "Total"))),
+        h("tbody", {}, ...rows, h("tr", { class: "total" }, h("td", {}, "Noite"), h("td", {}, "105"), h("td", {}, tier >= 2 ? "21" : "0"), h("td", { class: "n" }, total)))),
+      h("p", { style: "margin-top:10px" }, `Estrelas: ${s1} / ${s2} / ${s3}. Aviso: "${wavesText(H.waves)}" (entradas distintas: a regra antiga contava ${H.waves.length} ondas).`),
+      h("p", { style: "margin-top:6px" }, "Primeiros ids da 1ª horda: ", h("code", {}, ids.join(" | "))));
+  }
+  render();
+})();
+</script>
+</body>
+</html>

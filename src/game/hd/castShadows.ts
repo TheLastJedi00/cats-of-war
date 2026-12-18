@@ -1,5 +1,7 @@
 import Phaser from "phaser";
-import { shadowBounds, shadowDir, SHADOW_DEPTH, type ShadowDir } from "./shadowDir";
+import { blobPlacement, GROUND_KEY, shadowBounds, shadowDir, SHADOW_DEPTH, type ActorGround, type ShadowDir } from "./shadowDir";
+
+export { GROUND_KEY, type ActorGround };
 
 /**
  * Sombras projetadas do visual HD-2D (spec 028). Móveis e arranhadores: silhueta cisalhada para
@@ -114,17 +116,18 @@ export class CastShadows {
       sh = this.scene.add.image(0, 0, blobTexture(this.scene)).setDepth(SHADOW_DEPTH);
       this.blobs.set(sp, sh);
     }
-    const dir = shadowDir(this.night, sp.x, sp.y);
+    const at = blobPlacement(sp.y, sp.getData(GROUND_KEY) as ActorGround | undefined);
+    const dir = shadowDir(this.night, sp.x, at.y);
     if (!on || !dir || !sp.visible) {
       sh.setVisible(false);
       return;
     }
     const len = Math.hypot(dir.sx, dir.sy);
     const h = sp.displayHeight * 0.6;
-    sh.setPosition(sp.x + dir.sx * h * 0.5, sp.y + dir.sy * h * 0.5)
+    sh.setPosition(sp.x + dir.sx * h * 0.5 * at.scale, at.y + dir.sy * h * 0.5 * at.scale)
       .setRotation(Math.atan2(dir.sy, dir.sx))
-      .setScale(Math.max(0.6, (len * h) / 24), 0.7)
-      .setAlpha(alpha * sp.alpha)
+      .setScale(Math.max(0.6, (len * h) / 24) * at.scale, 0.7 * at.scale)
+      .setAlpha(alpha * sp.alpha * at.alpha)
       .setVisible(true);
   }
 

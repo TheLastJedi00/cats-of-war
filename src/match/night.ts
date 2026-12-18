@@ -1,3 +1,5 @@
+import type { MobId } from "../data/mobs";
+
 /**
  * A noite da partida (spec 009), sem Phaser e sem rede: relógio, hordas e a fila de
  * baratas em cada entrada. Todo tempo `t` aqui é em segundos desde o começo da partida
@@ -24,11 +26,18 @@ export interface NightPlan {
   seed: number;
   h1: EntryId[];
   h2: EntryId[];
+  /**
+   * Patente (tier 1 a 7) que decide os mobs da noite (spec 030): a do jogador no Solo e
+   * a do anfitrião no Multiplayer, gravada uma vez no plano. Sem isso, 1 (só baratas).
+   */
+  tier?: number;
 }
 
 export interface Wave {
   entry: EntryId;
   count: number;
+  /** Mob da onda (padrão: barata). */
+  mob?: MobId;
 }
 
 export interface Horde {
@@ -42,10 +51,11 @@ export interface Horde {
 }
 
 export interface Spawn {
-  /** Estável: `h<horda>-<entrada>-<n>`. */
+  /** Estável: `h<horda>-<entrada>-<n>` (baratas) e `h<horda>-<entrada>-m<n>` (mariposas). */
   id: string;
   horde: number;
   entry: EntryId;
+  mob: MobId;
   /** Quando sai, em s desde o começo da partida. */
   at: number;
 }
@@ -65,34 +75,82 @@ export function seededRng(seed: number): () => number {
   };
 }
 
-export function makePlan(seed: number): NightPlan {
+/** Tier válido (inteiro de 1 a 7). */
+export const planTier = (plan: Pick<NightPlan, "tier">): number => Math.max(1, Math.min(7, Math.floor(Number(plan.tier) || 1)));
+
+export function makePlan(seed: number, tier = 1): NightPlan {
   const rng = seededRng(seed);
   const pick = (from: EntryId[]) => from[Math.min(from.length - 1, Math.floor(rng() * from.length))];
   const h1 = [pick(ENTRY_IDS)];
   const a = pick(ENTRY_IDS);
   const b = pick(ENTRY_IDS.filter((e) => e !== a));
-  return { seed, h1, h2: ENTRY_IDS.filter((e) => e === a || e === b) };
+  return { seed, h1, h2: ENTRY_IDS.filter((e) => e === a || e === b), tier: planTier({ tier }) };
 }
 
-const all = (count: number): Wave[] => ENTRY_IDS.map((entry) => ({ entry, count }));
+const all = (count: number): Wave[] => ENTRY_IDS.map((entry) => ({ entry, count, mob: "barata" }));
+
+/** Mariposas: 1 a cada 5 baratas da horda (spec 030). */
+export const MOTHS_PER_ROACHES = 5;
+/** Patente a partir da qual as mariposas entram na noite (Gato de Apartamento). */
+export const MOTH_TIER = 2;
+
+/**
+ * Mariposas da horda `i` (spec 030): só pela Janela e pela Cozinha, somando às baratas.
+ * Se a 1ª horda já vem por uma delas, entram todas por ali; senão, metade por cada.
+ * Número ímpar: quem leva a mais sai de `seededRng(seed + 1)`.
+ */
+function mothWaves(plan: NightPlan, i: number, roaches: number): Wave[] {
+  if (planTier(plan) < MOTH_TIER) return [];
+  const n = Math.floor(roaches / MOTHS_PER_ROACHES);
+  if (!n) return [];
+  if (i === 0 && plan.h1[0] !== "porta") return [{ entry: plan.h1[0], count: n, mob: "mariposa" }];
+  let janela = Math.ceil(n / 2);
+  let cozinha = Math.floor(n / 2);
+  if (n % 2 && seededRng(plan.seed + 1)() >= 0.5) [janela, cozinha] = [cozinha, janela];
+  return [
+    { entry: "janela" as EntryId, count: janela, mob: "mariposa" as MobId },
+    { entry: "cozinha" as EntryId, count: cozinha, mob: "mariposa" as MobId },
+  ].filter((w) => w.count > 0);
+}
 
 export function hordes(plan: NightPlan): Horde[] {
-  const waves: Wave[][] = [plan.h1.map((entry) => ({ entry, count: 10 })), plan.h2.map((entry) => ({ entry, count: 10 })), all(10), all(15)];
-  return waves.map((w, i) => ({ index: i, hour: i, at: PREP_S + i * HOUR_S, waves: w, total: w.reduce((s, x) => s + x.count, 0) }));
+  const roaches: Wave[][] = [
+    plan.h1.map((entry) => ({ entry, count: 10, mob: "barata" as MobId })),
+    plan.h2.map((entry) => ({ entry, count: 10, mob: "barata" as MobId })),
+    all(10),
+    all(15),
+  ];
+  return roaches.map((w, i) => {
+    const waves = [...w, ...mothWaves(plan, i, w.reduce((s, x) => s + x.count, 0))];
+    return { index: i, hour: i, at: PREP_S + i * HOUR_S, waves, total: waves.reduce((s, x) => s + x.count, 0) };
+  });
 }
 
+/** Baratas de uma noite (sempre 105). */
 export const TOTAL_ROACHES = 105;
+
+/** Todos os mobs da noite: 105 no tier 1, 126 (105 + 21 mariposas) do tier 2 em diante. */
+export function totalSpawns(plan: NightPlan): number {
+  return hordes(plan).reduce((s, h) => s + h.total, 0);
+}
 
 const cache = new WeakMap<NightPlan, Spawn[]>();
 
-/** Todas as baratas da noite, na ordem em que saem. */
+/** Todos os mobs da noite, na ordem em que saem. Mariposas saem no meio da fila (uma a cada 3 s). */
 export function schedule(plan: NightPlan): Spawn[] {
   let s = cache.get(plan);
   if (s) return s;
   s = [];
   for (const h of hordes(plan))
-    for (const w of h.waves)
-      for (let i = 0; i < w.count; i++) s.push({ id: `h${h.index}-${w.entry}-${i}`, horde: h.index, entry: w.entry, at: h.at + Math.round(i * SPAWN_EVERY_S * 1000) / 1000 });
+    for (const w of h.waves) {
+      const mob = w.mob ?? "barata";
+      for (let i = 0; i < w.count; i++)
+        s.push(
+          mob === "barata"
+            ? { id: `h${h.index}-${w.entry}-${i}`, horde: h.index, entry: w.entry, mob, at: h.at + Math.round(i * SPAWN_EVERY_S * 1000) / 1000 }
+            : { id: `h${h.index}-${w.entry}-m${i}`, horde: h.index, entry: w.entry, mob, at: h.at + Math.round((MOTHS_PER_ROACHES * i + 2.5) * SPAWN_EVERY_S * 1000) / 1000 },
+        );
+    }
   s.sort((a, b) => a.at - b.at);
   cache.set(plan, s);
   return s;
@@ -155,7 +213,9 @@ export function hordeStatus(plan: NightPlan, t: number): HordeStatus[] {
  * Fix 024.3: sem a contagem de baratas; o topo do HUD já mostra quantas estão na sala.
  */
 export function wavesText(waves: readonly Wave[]): string {
-  if (waves.length === ENTRY_IDS.length) return "por todas as entradas";
-  return waves.map((w) => `pela ${ENTRY_NAMES[w.entry]}`).join(" e ");
+  // Spec 030: conta as entradas distintas (com mariposas, uma horda tem mais ondas que entradas).
+  const entries = ENTRY_IDS.filter((e) => waves.some((w) => w.entry === e));
+  if (entries.length === ENTRY_IDS.length) return "por todas as entradas";
+  return entries.map((e) => `pela ${ENTRY_NAMES[e]}`).join(" e ");
 }
 

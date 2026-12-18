@@ -21,6 +21,8 @@ import { GameMenu } from "../ui/GameMenu";
 import { MatchHudView } from "./matchHud";
 import { ResultView } from "./result";
 import { MAX_LIGHTS } from "../game/hd/quality";
+import { rankFor } from "../match/ranks";
+import { playerStats } from "../stats";
 
 /**
  * Partida (spec 009): uma noite de 4 minutos na sala. `#/match?room=<id>&cat=<gato>` no
@@ -182,6 +184,8 @@ export const matchScreen: Screen = async (root, route) => {
     uid: myUid,
     startsAt,
     clock,
+    // Spec 030: a patente na fila desta partida; se este jogador for o anfitrião, decide os mobs.
+    tier: rankFor(solo ? playerStats.current().soloPoints : playerStats.current().multiPoints).tier,
     onEnded: () => setTimeout(showResult, 1200),
     onReady: () => {
       loading.remove();

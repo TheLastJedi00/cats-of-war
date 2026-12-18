@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { furniture, TILE } from "../../data/house";
-import { DAY_SHADOW, shadowBounds, shadowDir } from "./shadowDir";
+import { blobPlacement, DAY_SHADOW, shadowBounds, shadowDir } from "./shadowDir";
 
 const RACK = furniture("rack");
 const tvX = (RACK.rect[0] + RACK.rect[2] / 2) * TILE;
@@ -31,5 +31,21 @@ describe("sombras projetadas (spec 028)", () => {
     expect(b.dy).toBe(-10 - 3);
     expect(b.w).toBe(20 + 20 + 6);
     expect(b.h).toBe(10 + 6);
+  });
+});
+
+describe("mancha dos personagens no chão (spec 030)", () => {
+  it("sem chão informado fica no pé do sprite, cheia", () => {
+    expect(blobPlacement(200, undefined)).toEqual({ y: 200, scale: 1, alpha: 1 });
+  });
+
+  it("no pulo ou no voo fica no chão embaixo e encolhe/esmaece com a altura", () => {
+    const low = blobPlacement(150, { y: 200, lift: 10 });
+    const high = blobPlacement(110, { y: 200, lift: 60 });
+    expect(low.y).toBe(200);
+    expect(high.y).toBe(200);
+    expect(high.scale).toBeLessThan(low.scale);
+    expect(high.alpha).toBeLessThan(low.alpha);
+    expect(blobPlacement(0, { y: 200, lift: 500 })).toEqual(high);
   });
 });

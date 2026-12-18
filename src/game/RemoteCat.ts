@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { GROUND_KEY } from "./hd/castShadows";
 import { playSfx, REMOTE_SFX_GAIN } from "../audio/sounds";
 import type { AnimId } from "../data/characters";
 import { LEVEL_Z, type Level } from "../data/house";
@@ -125,6 +126,7 @@ export class RemoteCat {
       .setPosition(rx, Math.round(y - this.baseZ - jumpZ))
       .setDepth(depth)
       .setVisible(this.seen && !this.hidden);
+    this.sprite.setData(GROUND_KEY, { y: ry - this.baseZ, lift: Math.max(0, jumpZ) });
     this.shadow
       .setPosition(rx, ry - 1 - this.baseZ)
       .setScale(Math.max(0.5, 1 - jumpZ / 40))

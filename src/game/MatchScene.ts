@@ -9,7 +9,7 @@ import { moveIn, type Move } from "../data/moves";
 import { CLASSES, getCharacter } from "../data/characters";
 import { catDerived } from "../data/dex";
 import { CAT_SPAWNS, furniture, LEVEL_Z, ROACH_ENTRIES, TILE, type Point } from "../data/house";
-import { getMob } from "../data/mobs";
+import { getMob, type MobId } from "../data/mobs";
 import { BELL_DETECTION_BONUS, BELL_MAX_SPEED, BELL_TAG_R, type BellEvent, type BellState } from "../match/bell";
 import {
   clockLabel,
@@ -20,6 +20,7 @@ import {
   makePlan,
   phaseAt,
   TOTAL_ROACHES,
+  totalSpawns,
   warningAt,
   wavesText,
   type EntryId,
@@ -56,6 +57,11 @@ export interface MatchData extends TrainingData {
   clock: () => number;
   /** A noite acabou (o anfitrião marcou o fim). */
   onEnded?: () => void;
+  /**
+   * Patente (tier 1 a 7) deste jogador na fila da partida (spec 030). Só a do anfitrião
+   * vale: ela vai no plano da noite e decide os mobs.
+   */
+  tier?: number;
 }
 
 export interface HighlightHudRow {
@@ -94,7 +100,6 @@ export const FAINT_S = 5;
 /** Estado das baratas e placar: a cada tanto, ms. */
 const SNAP_EVERY_MS = 125;
 const SCORE_EVERY_MS = 250;
-const MOB = getMob("barata");
 /** Duração de cada especial de 10 s, para o zumbido dos aliados. */
 const SPECIAL_S: Record<string, number> = {
   "muralha-de-pelos": MURALHA_S,
@@ -438,7 +443,7 @@ export class MatchScene extends TrainingScene {
       clock: clockLabel(t),
       points: s.points,
       killed: s.killed,
-      total: TOTAL_ROACHES,
+      total: plan ? totalSpawns(plan) : TOTAL_ROACHES,
       alive: [...this.net.values()].filter((r) => r.alive).length,
       warning: warn ? { text: `${clockLabel(warn.horde.at)} — ${wavesText(warn.horde.waves)}`, secs: warn.secs } : null,
       hordes: plan ? hordes(plan).map((h, i) => ({ hour: clockLabel(h.at), text: wavesText(h.waves), status: st[i] })) : [],
@@ -462,6 +467,7 @@ export class MatchScene extends TrainingScene {
     myCat: CatId;
     seed: number;
     whimsCompleted: WhimSummary[];
+    totalMobs: number;
   } {
     const players: Partial<Record<CatId, string>> = { [this.player.char.id as CatId]: this.data_.playerName };
     for (const { player } of this.remotes.values()) players[player.character] = player.username;
@@ -474,6 +480,7 @@ export class MatchScene extends TrainingScene {
       myCat: this.player.char.id as CatId,
       seed: this.plan?.seed ?? 1,
       whimsCompleted: this.sim ? [...this.sim.whims.completed] : [],
+      totalMobs: this.plan ? totalSpawns(this.plan) : TOTAL_ROACHES,
     };
   }
 
@@ -490,7 +497,7 @@ export class MatchScene extends TrainingScene {
         if (p) {
           this.plan = p;
           if (this.hostUid === this.md.uid) this.startSim();
-        } else if (this.hostUid === this.md.uid) void m.setPlan(makePlan(Math.floor(Math.random() * 2 ** 31)));
+        } else if (this.hostUid === this.md.uid) void m.setPlan(this.newPlan());
       }),
       m.onRoach((id, s) => this.onRoachSnap(id, s)),
       m.onScore((s) => (this.score = s)),
@@ -539,7 +546,7 @@ export class MatchScene extends TrainingScene {
     const ids = this.members.map((p) => p.uid);
     if (!ids.includes(me)) return;
     if (this.hostUid === me) {
-      if (!this.plan) void this.md.match.setPlan(makePlan(Math.floor(Math.random() * 2 ** 31)));
+      if (!this.plan) void this.md.match.setPlan(this.newPlan());
       else this.startSim();
       return;
     }
@@ -553,6 +560,11 @@ export class MatchScene extends TrainingScene {
       this.claiming = true;
       void this.md.match.claimHost(ids).finally(() => (this.claiming = false));
     }
+  }
+
+  /** Sorteio da noite com a patente do anfitrião (spec 030: do tier 2 em diante, mariposas). */
+  private newPlan(): NightPlan {
+    return makePlan(Math.floor(Math.random() * 2 ** 31), this.md.tier ?? 1);
   }
 
   /** Vira anfitrião: continua do último estado publicado (ou começa a noite). */
@@ -571,7 +583,7 @@ export class MatchScene extends TrainingScene {
         ? MatchSim.resume(plan, t, roaches, this.score, { solo, bell: this.bellState })
         : new MatchSim(plan, -Infinity, undefined, { solo });
       this.offs.push(this.md.match.onActions((a) => this.sim?.apply(a, this.t())));
-      if (resumed) this.log("Você assumiu as baratas (o anfitrião saiu).");
+      if (resumed) this.log("Você assumiu os mobs (o anfitrião saiu).");
     });
   }
 
@@ -596,7 +608,7 @@ export class MatchScene extends TrainingScene {
       return;
     }
     if (r) r.receive(s, now);
-    else if (s.s !== "dead" && s.s !== "gone") this.net.set(id, new NetRoach(this, id, MOB, s, this.map, this.sink));
+    else if (s.s !== "dead" && s.s !== "gone") this.net.set(id, new NetRoach(this, id, getMob(s.m ?? "barata"), s, this.map, this.sink));
   }
 
   /** Mordida ou investida de uma barata no gato deste jogador. */
@@ -607,11 +619,18 @@ export class MatchScene extends TrainingScene {
       floatText(this, this.player.x, this.player.y - 46, "ESQUIVA! +5", "#5fd38d", true);
       return;
     }
-    const atkSfx = mobAttackSoundId("barata", b.kind === "bite" ? "mordida" : "investida");
+    // Spec 030: Pó das Asas — o gato decide tontura, imunidade e Muralha (DustGuard).
+    if (b.kind === "dust") {
+      this.dustStun(this.now(), b.stun);
+      return;
+    }
+    const mob: MobId = roach?.mob.id ?? (b.roach.includes("-m") ? "mariposa" : "barata");
+    const attack = mob === "mariposa" ? "mergulho" : b.kind === "bite" ? "mordida" : "investida";
+    const atkSfx = mobAttackSoundId(mob, attack);
     if (atkSfx) playSfx(atkSfx, { gain: ROACH_SFX_GAIN });
     const knock = b.kind === "charge" && b.dir ? { dir: b.dir, px: b.knockback ?? 0 } : undefined;
     const dmg = this.hurtPlayer(b.base, roach, knock);
-    if (b.kind === "charge") this.log(`<b>Investida</b>: ${dmg} de dano.`);
+    if (b.kind === "charge") this.log(`<b>${mob === "mariposa" ? "Investida Rasante" : "Investida"}</b>: ${dmg} de dano.`);
   }
 
   /** Bagunça de outro jogador: aplica e desenha. */
@@ -802,7 +821,7 @@ export class MatchScene extends TrainingScene {
     const phase = phaseAt(t);
     if (phase !== this.lastPhase) {
       this.lastPhase = phase;
-      if (phase === "dawn") this.log("<b>04:00</b>: amanheceu. As baratas fogem.");
+      if (phase === "dawn") this.log("<b>04:00</b>: amanheceu. Os mobs fogem.");
     }
     if (!this.plan) return;
     const h = hordes(this.plan).filter((x) => x.at <= t).pop();

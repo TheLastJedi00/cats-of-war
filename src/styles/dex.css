@@ -663,3 +663,65 @@
     grid-column: 3;
   }
 }
+
+/* --- Spec 030: mob oculto (bloqueado por patente) --- */
+.dex__count {
+  margin-left: auto;
+}
+.dex-list__item.is-locked .dex-list__name {
+  color: var(--color-muted);
+  letter-spacing: 2px;
+}
+.dex-list__item.is-locked canvas,
+.dex-stage.is-locked canvas {
+  filter: brightness(0);
+}
+.dex-list__item.is-locked .dex-list__sub::before {
+  content: "🔒 ";
+}
+.dex-stage.is-locked {
+  background:
+    linear-gradient(180deg, transparent 0 74%, var(--color-deep) 74% 100%),
+    radial-gradient(ellipse at 50% 55%, #2c2840 0%, #15131f 72%);
+}
+.dex-stage.is-locked::after {
+  content: "?";
+  position: absolute;
+  inset: 18% 0 auto;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 40px;
+  color: rgb(242 236 255 / 0.18);
+}
+.dex-lock {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.dex-lock__rank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-deep);
+  box-shadow: 0 0 0 2px var(--color-line);
+}
+.dex-lock__rank b {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: normal;
+}
+.dex-lock__rank span {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.dex-lock__text {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+  line-height: 1.25;
+}
+.dex-lock__text b {
+  color: var(--color-ink);
+  font-weight: normal;
+}

@@ -1,5 +1,7 @@
 import { CHARACTERS } from "../data/characters";
-import { dexCats, dexMobs, wrapIndex } from "../data/dex";
+import { dexCats, dexMobs, mobCatalogText, wrapIndex } from "../data/dex";
+import { isMobUnlocked } from "../data/mobs";
+import { playerStats } from "../stats";
 import { navigate, type Screen } from "../router";
 import { Button } from "../ui/Button";
 import { h } from "../ui/dom";
@@ -45,7 +47,7 @@ export const dexScreen: Screen = (root) => {
       { class: "dex-home__card dex-home__card--mobs", type: "button" },
       h("span", { class: "dex-home__art dex-home__art--mobs", "aria-hidden": "true" }, h("span", { class: "dex-home__silhouette" })),
       h("span", { class: "dex-home__name" }, "Mobs hostis"),
-      h("span", { class: "dex-home__count" }, plural(mobs.length)),
+      h("span", { class: "dex-home__count" }, mobCatalogText(mobs, mobs.filter((m) => isMobUnlocked(m, playerStats.current())).length)),
       h("span", { class: "dex-home__desc" }, "Os bichos que atacam os gatos pela cidade."),
     ),
   ];

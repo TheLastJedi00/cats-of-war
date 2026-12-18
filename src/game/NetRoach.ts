@@ -1,10 +1,11 @@
 import type Phaser from "phaser";
 import { mobAttackSoundId, playSfx, ROACH_SFX_GAIN } from "../audio/sounds";
-import type { Level } from "../data/house";
-import { mobAttack, mobReduction, type Mob, type MobAnim } from "../data/mobs";
+import { LEVEL_Z, type Level } from "../data/house";
+import { mobReduction, type Mob, type MobAnim } from "../data/mobs";
 import type { RoachSnap, SimStatus } from "../match/sim";
 import type { HouseMap } from "./HouseMap";
-import { activeIcons, RoachSprite, type RoachView } from "./Roach";
+import { DustFx } from "./DustFx";
+import { activeIcons, interruptedLabel, RoachSprite, type RoachView } from "./Roach";
 import { puff } from "./scene";
 import { Bleed, isAiStatus, type Target, type TargetStatus } from "./targets";
 
@@ -22,6 +23,10 @@ const SNAP_PX = 80;
 const HURT_S = 0.15;
 /** Prevista derrotada e ainda viva no anfitrião depois disso: o golpe se perdeu. */
 const REVIVE_S = 1.5;
+/** Mostra a animação do Pó das Asas por tanto, s. */
+const DUST_ANIM_S = 0.25;
+/** Ataque em linha de cada mob (investida da barata, mergulho da mariposa). */
+const lineAttack = (mob: Mob) => mob.attacks.find((a) => a.shape === "line" || a.shape === "dive") ?? mob.attacks[0];
 
 /**
  * Barata da partida (spec 009): quem decide é o anfitrião; aqui ela só é desenhada,
@@ -45,23 +50,26 @@ export class NetRoach implements Target {
   private hurtUntil = 0;
   private moving = false;
   private last = { x: 0, y: 0 };
+  private dustAnimUntil = 0;
+  /** Nuvens de pó desta mariposa (só desenho). */
+  private readonly clouds: DustFx[] = [];
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     readonly id: string,
     readonly mob: Mob,
     snap: RoachSnap,
-    map: HouseMap,
+    private readonly map: HouseMap,
     private readonly sink: RoachSink,
   ) {
     this.name = mob.name;
     this.reduction = mobReduction(mob);
-    this.defeatText = `<b>${mob.name}</b> derrotada: +10.`;
+    this.defeatText = `<b>${mob.name}</b> derrotada: +${mob.points}.`;
     this.target = snap;
     this.predicted = snap.h;
     this.view = { x: snap.x, y: snap.y, level: snap.l, hp: snap.h, anim: "idle", side: snap.f ? "right" : "left", state: snap.s, lane: null };
     this.last = { x: snap.x, y: snap.y };
-    this.sprite = new RoachSprite(scene, mob, snap, map, mobAttack(mob, "investida"));
+    this.sprite = new RoachSprite(scene, mob, snap, map, lineAttack(mob));
     puff(scene, snap.x, snap.y - 6);
   }
 
@@ -87,14 +95,13 @@ export class NetRoach implements Target {
   /** Estado novo vindo do anfitrião. */
   receive(snap: RoachSnap, now: number): void {
     if (snap.h < this.target.h) this.hurtUntil = now + HURT_S;
-    if (snap.s !== this.target.s) {
-      if (snap.s === "charge") {
-        const id = mobAttackSoundId(this.mob.id, "investida");
-        if (id) playSfx(id, { gain: ROACH_SFX_GAIN });
-      } else if (snap.s === "bite_windup") {
-        const id = mobAttackSoundId(this.mob.id, "mordida");
-        if (id) playSfx(id, { gain: ROACH_SFX_GAIN });
-      }
+    if (snap.s !== this.target.s) this.stateSound(snap);
+    // Spec 030: Pó das Asas novo (o anfitrião manda o último pó: px, py, pl, pt).
+    if (snap.pt !== undefined && snap.pt !== this.target.pt && snap.px !== undefined && snap.py !== undefined) {
+      this.clouds.push(new DustFx(this.scene, snap.px, snap.py, snap.pl ?? 0, now, this.map));
+      this.dustAnimUntil = now + DUST_ANIM_S;
+      const id = mobAttackSoundId(this.mob.id, "po-das-asas");
+      if (id) playSfx(id, { gain: ROACH_SFX_GAIN });
     }
     // O HP só cai: o previsto fica com o menor entre o que este jogador já bateu e o recebido.
     this.predicted = Math.min(this.predicted, snap.h);
@@ -104,6 +111,21 @@ export class NetRoach implements Target {
       this.predicted = snap.h;
     }
     this.target = snap;
+  }
+
+  private stateSound(snap: RoachSnap): void {
+    const play = (id: Parameters<typeof playSfx>[0] | null) => id && playSfx(id, { gain: ROACH_SFX_GAIN });
+    if (this.mob.id === "mariposa") {
+      if (snap.s === "windup") play("moth_dive_warn");
+      else if (snap.s === "charge") play(mobAttackSoundId("mariposa", "mergulho"));
+      else if (snap.s === "interrupted") {
+        play("moth_interrupt");
+        interruptedLabel(this.scene, snap.x, snap.y - LEVEL_Z[snap.l] - this.top - 6);
+      }
+      return;
+    }
+    if (snap.s === "charge") play(mobAttackSoundId(this.mob.id, "investida"));
+    else if (snap.s === "bite_windup") play(mobAttackSoundId(this.mob.id, "mordida"));
   }
 
   /** Saiu da partida (derrotada ou foi embora). */
@@ -179,6 +201,7 @@ export class NetRoach implements Target {
     v.hp = Math.max(0, Math.min(t.h, this.predicted));
     v.lane = t.ax !== undefined && t.ay !== undefined && t.bx !== undefined && t.by !== undefined ? { from: { x: t.ax, y: t.ay }, to: { x: t.bx, y: t.by } } : null;
     v.anim = this.animFor(now);
+    for (let i = this.clouds.length - 1; i >= 0; i--) if (!this.clouds[i].update(now)) this.clouds.splice(i, 1);
     const fade = this.alive ? 1 : Math.max(0, 1 - (now - this.killedAt) / 0.6);
     this.sprite.render(v, now, fade, this.alive, activeIcons(this.until, now));
     return this.alive ? this.bleed.tick(now) : 0;
@@ -191,11 +214,13 @@ export class NetRoach implements Target {
 
   destroy(): void {
     this.sprite.destroy();
+    for (const c of this.clouds) c.destroy();
+    this.clouds.length = 0;
   }
 
   private animFor(now: number): MobAnim {
     if (!this.alive) return "dead";
-    if (now < this.hurtUntil) return "hurt";
+    if (now < this.hurtUntil || this.view.state === "interrupted") return "hurt";
     switch (this.view.state) {
       case "bite_windup":
         return "bite";
@@ -204,8 +229,10 @@ export class NetRoach implements Target {
       case "charge":
         return "charge";
       case "climb":
+      case "recover":
         return "idle";
     }
+    if (now < this.dustAnimUntil) return "bite";
     return this.moving ? "run" : "idle";
   }
 }

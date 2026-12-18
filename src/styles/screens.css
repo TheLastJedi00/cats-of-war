@@ -1483,6 +1483,49 @@ body:has(#app[data-route="training"]) {
 .training__roaches .btn {
   padding-inline: 4px;
 }
+.training__roaches .btn:disabled {
+  opacity: 0.4;
+}
+/* Spec 030: seletor Barata | Mariposa do treino. */
+.training__mobs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.training__mob {
+  --frame: var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  cursor: pointer;
+  background: var(--color-deep);
+  box-shadow: var(--pixel-border);
+  margin: var(--px);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.training__mob[aria-checked="true"] {
+  --frame: var(--color-gold);
+  color: var(--color-ink);
+  background: var(--color-panel-2, #2a2542);
+}
+.training__mob:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.training__mob-icon {
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  background-size: auto 32px;
+  background-position: 0 0;
+  image-rendering: pixelated;
+}
 .training__mess {
   columns: 2;
   column-gap: var(--space-3);
@@ -3190,5 +3233,65 @@ body:has(#app[data-route="training"]) {
   .result__card--v2 .result__actions {
     width: min(100%, 320px);
     justify-self: center;
+  }
+}
+
+/* --- Spec 030: banner de mob desbloqueado no resultado --- */
+.result__unlock {
+  --frame: var(--color-gold);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(90deg, rgb(255 209 102 / 0.16), rgb(155 143 214 / 0.12));
+  box-shadow: var(--pixel-border);
+  text-align: left;
+  animation: unlock-in 0.5s steps(5) both 0.6s;
+}
+.result__unlock-icon {
+  width: 64px;
+  height: 64px;
+  background-repeat: no-repeat;
+  background-size: auto 64px;
+  background-position: 0 0;
+  image-rendering: pixelated;
+}
+.result__unlock b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: normal;
+  color: var(--color-gold);
+  margin-bottom: 4px;
+}
+.result__unlock p {
+  font-size: var(--text-md);
+  line-height: 1.2;
+}
+.result__unlock strong {
+  color: var(--color-ink);
+}
+@keyframes unlock-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result__unlock {
+    animation: none;
+  }
+}
+@media (max-height: 500px) {
+  .result__unlock-icon {
+    width: 32px;
+    height: 32px;
+    background-size: auto 32px;
   }
 }

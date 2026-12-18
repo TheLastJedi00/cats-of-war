@@ -134,6 +134,9 @@
           "h2": {
             ".validate": "newData.isString() && newData.val().matches(/^(porta|janela|cozinha)([|](porta|janela|cozinha))?$/)"
           },
+          "tier": {
+            ".validate": "(newData.val() == 1) || (newData.val() == 2) || (newData.val() == 3) || (newData.val() == 4) || (newData.val() == 5) || (newData.val() == 6) || (newData.val() == 7)"
+          },
           "$other": {
             ".validate": false
           }
@@ -151,6 +154,14 @@
           ".validate": "newData.hasChildren(['killed'])",
           "killed": {
             ".validate": "newData.isNumber()"
+          },
+          "killPoints": {
+            ".validate": "newData.isNumber()"
+          },
+          "byMob": {
+            "$mob": {
+              ".validate": "(($mob == 'barata') || ($mob == 'mariposa')) && (newData.isNumber() && newData.val() >= 0)"
+            }
           },
           "fastClearSec": {
             ".validate": "newData.isNumber()"
@@ -226,7 +237,7 @@
               ".validate": "(newData.val() == 0) || (newData.val() == 1) || (newData.val() == 2)"
             },
             "s": {
-              ".validate": "(newData.val() == 'wander') || (newData.val() == 'chase') || (newData.val() == 'bite_windup') || (newData.val() == 'windup') || (newData.val() == 'charge') || (newData.val() == 'recover') || (newData.val() == 'climb') || (newData.val() == 'investigate') || (newData.val() == 'leave') || (newData.val() == 'dead') || (newData.val() == 'gone')"
+              ".validate": "(newData.val() == 'wander') || (newData.val() == 'chase') || (newData.val() == 'bite_windup') || (newData.val() == 'windup') || (newData.val() == 'charge') || (newData.val() == 'recover') || (newData.val() == 'climb') || (newData.val() == 'investigate') || (newData.val() == 'leave') || (newData.val() == 'interrupted') || (newData.val() == 'dead') || (newData.val() == 'gone')"
             },
             "h": {
               ".validate": "newData.isNumber()"
@@ -244,6 +255,21 @@
               ".validate": "newData.isNumber()"
             },
             "by": {
+              ".validate": "newData.isNumber()"
+            },
+            "m": {
+              ".validate": "(newData.val() == 'barata') || (newData.val() == 'mariposa')"
+            },
+            "px": {
+              ".validate": "newData.isNumber()"
+            },
+            "py": {
+              ".validate": "newData.isNumber()"
+            },
+            "pl": {
+              ".validate": "(newData.val() == 0) || (newData.val() == 1) || (newData.val() == 2)"
+            },
+            "pt": {
               ".validate": "newData.isNumber()"
             },
             "$other": {
@@ -314,7 +340,7 @@
                 ".validate": "newData.isString() && newData.val().length <= 40"
               },
               "kind": {
-                ".validate": "(newData.val() == 'bite') || (newData.val() == 'charge') || (newData.val() == 'dodge')"
+                ".validate": "(newData.val() == 'bite') || (newData.val() == 'charge') || (newData.val() == 'dodge') || (newData.val() == 'dust')"
               },
               "base": {
                 ".validate": "newData.isNumber()"
@@ -330,6 +356,9 @@
               },
               "kb": {
                 ".validate": "newData.isNumber()"
+              },
+              "stun": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
               },
               "$other": {
                 ".validate": false

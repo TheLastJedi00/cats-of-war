@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { GROUND_KEY } from "./hd/castShadows";
 import { playSfx } from "../audio/sounds";
 import type { AnimId, Character } from "../data/characters";
 import type { Slot } from "../data/moves";
@@ -242,6 +243,9 @@ export class PlayerCat {
     this.sprite.setPosition(x, Math.round(this.y - this.z)).setDepth(depth);
     this.feet.setPosition(x, Math.round(this.y - this.baseZ));
     const ground = this.fighter.jumping ? this.map.terrain.landLevel(this.x, this.y, this.jumpFrom) : this.level;
+    // Sombra do Falso 3D: no chão embaixo, não no sprite que sobe no pulo.
+    const groundY = foot - LEVEL_Z[ground];
+    this.sprite.setData(GROUND_KEY, { y: groundY, lift: Math.max(0, groundY - Math.round(this.y - this.z)) });
     this.shadow
       .setPosition(x, foot - 1 - LEVEL_Z[ground])
       .setScale(Math.max(0.5, 1 - this.jumpZ / 40))

@@ -1,6 +1,13 @@
+import { RANKS, rankFor, type RankId } from "../match/ranks";
+import type { EntryId } from "../match/night";
+import type { Level } from "./house";
 import raw from "./mobs.json";
 
-export type MobAttackShape = "melee" | "line";
+export type MobId = "barata" | "mariposa";
+/** Pó: nuvem no chão que atordoa (spec 030). Mergulho: linha que desce até o nível do gato (spec 030). */
+export type MobAttackShape = "melee" | "line" | "dust" | "dive";
+/** Reação à luz da TV ligada: foge (barata), é atraída (mariposa) ou ignora. */
+export type LightReaction = "flee" | "attract" | "ignore";
 
 export interface MobAttack {
   id: string;
@@ -21,15 +28,37 @@ export interface MobAttack {
   cooldown: number;
   /** Empurrão em quem é atingido, px. */
   knockback?: number;
+  /** Pó: atordoamento no gato, s. */
+  stunS?: number;
+  /** Pó: imunidade depois do atordoamento, s. */
+  immuneS?: number;
+  /** Pó: quanto a nuvem dura, s. */
+  lifeS?: number;
+  /** Pó: nuvens ativas ao mesmo tempo, por mob. */
+  maxClouds?: number;
   description: string;
 }
 
 export interface Mob {
-  id: string;
+  id: MobId;
   number: number;
   name: string;
   species: string;
   threat: string;
+  /** Patente mínima que libera o mob (spec 030). */
+  unlockRank: RankId;
+  /** Pontos da casa por abate. */
+  points: number;
+  /** Entradas por onde este mob pode nascer. */
+  allowedEntries: EntryId[];
+  /** Voa: ignora móveis, toca e poças e cruza a sala na altura `flyLevel`. */
+  flying?: boolean;
+  /** Altura de voo (2 = móvel alto). */
+  flyLevel?: Level;
+  /** Reação à luz da TV ligada. */
+  lightReaction: LightReaction;
+  /** Rótulos das animações deste mob, quando diferem do padrão (Dex). */
+  animLabels?: Partial<Record<MobAnim, string>>;
   habitat: string;
   size: string;
   weight: string;
@@ -54,7 +83,7 @@ const data = raw as unknown as { rules: Record<string, string>; mobs: Mob[] };
 export const MOB_RULES = data.rules;
 export const MOBS = data.mobs;
 
-export function getMob(id: string): Mob {
+export function getMob(id: MobId | string): Mob {
   const m = MOBS.find((x) => x.id === id);
   if (!m) throw new Error(`Mob desconhecido: ${id}`);
   return m;
@@ -65,6 +94,30 @@ export function mobAttack(m: Mob, id: string): MobAttack {
   if (!a) throw new Error(`Ataque desconhecido: ${m.id}.${id}`);
   return a;
 }
+
+const RANK_TIER = new Map(RANKS.map((r) => [r.id, r.tier]));
+
+/** Tier (1 a 7) da patente que libera o mob. */
+export const mobUnlockTier = (m: Mob): number => RANK_TIER.get(m.unlockRank) ?? 1;
+
+/** Mobs que já saem numa noite desta patente (tier). */
+export const unlockedMobsForTier = (tier: number): Mob[] => MOBS.filter((m) => mobUnlockTier(m) <= tier);
+
+/** Mobs liberados exatamente nesta patente (Trilha de Patentes e aviso no resultado). */
+export const mobsUnlockedAtRank = (rankId: RankId): Mob[] => MOBS.filter((m) => m.unlockRank === rankId);
+
+/** Liberado na Dex e no Treino: a patente de qualquer uma das filas basta. */
+export function isMobUnlocked(m: Mob, stats: { soloPoints: number; multiPoints: number }): boolean {
+  return Math.max(rankFor(stats.soloPoints).tier, rankFor(stats.multiPoints).tier) >= mobUnlockTier(m);
+}
+
+/** Mobs que estavam bloqueados em `before` e passaram a estar liberados em `after`. */
+export function newlyUnlockedMobs(before: { soloPoints: number; multiPoints: number }, after: { soloPoints: number; multiPoints: number }): Mob[] {
+  return MOBS.filter((m) => !isMobUnlocked(m, before) && isMobUnlocked(m, after));
+}
+
+/** Rótulo de uma animação na Dex. */
+export const mobAnimLabel = (m: Mob, a: MobAnim): string => m.animLabels?.[a] ?? MOB_ANIMS[a].label;
 
 /** Redução de dano da Carapaça, mesma fórmula da Pelagem. */
 export const mobReduction = (m: Mob) => m.stats.carapaca / (m.stats.carapaca + 100);
