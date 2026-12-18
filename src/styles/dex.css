@@ -627,6 +627,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* A lista mede a altura daqui (cqh) para rolar sozinha. */
+    container-type: size;
     grid-template-columns: 150px minmax(0, 1fr);
     align-items: start;
     gap: var(--space-4) var(--space-5);
@@ -639,7 +641,13 @@
     top: 0;
     grid-auto-flow: row;
     grid-auto-columns: auto;
-    overflow: visible;
+    /* Rolagem própria: maior que a tela, a lista rola sem passar pela ficha inteira. */
+    max-height: 100cqh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
     gap: var(--space-1);
   }
   .dex-detail__visual {
