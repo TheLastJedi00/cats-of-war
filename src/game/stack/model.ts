@@ -21,8 +21,11 @@ export interface Box {
   /** Alturas em px: a caixa vai de `z0` até `z1`. */
   z0: number;
   z1: number;
-  /** Tampo: recorte do sprite, cor sólida ou nada (fica escondido pela caixa de cima). */
-  top: Crop | { solid: string } | null;
+  /**
+   * Tampo: recorte do sprite, cor sólida ou nada (fica escondido pela caixa de cima). `patch`:
+   * áreas do recorte repintadas com a cor dominante dele (o que o 2D pinta "em pé" no tampo).
+   */
+  top: (Crop & { patch?: Crop[] }) | { solid: string } | null;
   /** Frente (face sul): `z1 - z0` linhas, a de cima na altura `z1`. */
   front: Crop;
 }
@@ -31,6 +34,9 @@ export type StackKind = "sapateira" | "toca" | "rack" | "mesa" | "cadeira" | "so
 
 /** Madeira dos postes e da travessa das cadeiras (`HC.woodD` e `HC.wood` de `house.js`). */
 export const WOOD = { dark: "#8a5a36", base: "#b07a4c" } as const;
+
+/** Sisal do poste da toca (`house.js`). */
+export const SISAL = "#d8c08a";
 
 /** Altura da TV em cima do rack (do pé da tela ao topo) e onde ela começa. */
 export const TV_Z = { z0: 16, z1: 70 } as const;
@@ -47,9 +53,16 @@ export function boxesOf(kind: string, w: number, h: number, Z: number, back: "n"
   const block = (x: number, y: number, bw: number, bh: number, z: number) => box(x, y, bw, bh, 0, z, crop(x, Z + y - z, bw, bh), crop(x, Z + y + bh - z, bw, z));
   switch (kind) {
     case "sapateira":
-    case "toca":
     case "rack":
       return [block(0, 0, w, h, Z)];
+    case "toca": {
+      // Poste de sisal: no 2D é pintado em pé dentro do tampo; aqui é uma caixa própria, de pé
+      // sobre a borda sul do tampo, e o tampo perde o desenho deitado (fix 029).
+      const post = crop(w - 18, h - 40, 12, 40);
+      const lid = block(0, 0, w, h, Z);
+      lid.top = { ...(lid.top as Crop), patch: [post] };
+      return [lid, box(w - 18, h - 6, 12, 6, Z, Z + 40, { solid: SISAL }, post)];
+    }
     case "mesa": {
       const leg = crop(6, h + 7, 8, 23);
       const legs = [[6, 4], [w - 14, 4], [6, h - 8], [w - 14, h - 8]].map(([x, y]) => box(x, y, 8, 8, 0, 23, null, leg));
@@ -85,6 +98,24 @@ export interface SliceColor {
 
 /** Laterais 18% mais escuras que o miolo da fatia. */
 export const SIDE_SHADE = 0.82;
+
+/** Cor dominante de pixels RGBA (ignora os transparentes); `null` se não houver cor. */
+export function dominant(px: Uint8ClampedArray): [number, number, number] | null {
+  const count = new Map<number, number>();
+  for (let p = 0; p < px.length; p += 4) {
+    if (px[p + 3] <= 200) continue;
+    const key = (px[p] << 16) | (px[p + 1] << 8) | px[p + 2];
+    count.set(key, (count.get(key) ?? 0) + 1);
+  }
+  let best = -1;
+  let n = 0;
+  for (const [key, c] of count)
+    if (c > n) {
+      n = c;
+      best = key;
+    }
+  return best < 0 ? null : [best >> 16, (best >> 8) & 255, best & 255];
+}
 
 /**
  * Cores das fatias de uma caixa a partir dos pixels da frente (`w` × `rows`, RGBA): fatia `k`

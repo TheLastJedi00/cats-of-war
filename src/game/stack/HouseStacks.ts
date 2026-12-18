@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { normalMap, SPRITE_NORMALS } from "../hd/normals";
 import { useFake3D } from "./Fake3DTransformer";
-import { shade, SIDE_SHADE, sliceSpec, type Crop } from "./model";
+import { dominant, shade, SIDE_SHADE, sliceSpec, type Crop } from "./model";
 import { SHADOW_DEPTH } from "../hd/shadowDir";
 import { shadowRects, type PlacedStack } from "./stackShadows";
 
@@ -119,6 +119,11 @@ function piecesOf(src: StackSource): { frames: Frame[]; pieces: { frame: string;
               return;
             }
             g.drawImage(src.canvas, top.x - src.ox, top.y, top.w, top.h, x, y, top.w, top.h);
+            if (top.patch?.length) {
+              // O que o 2D pinta em pé sobre o tampo vira caixa própria: o tampo fica liso ali.
+              const c = dominant(g.getImageData(x, y, top.w, top.h).data);
+              if (c) for (const r of top.patch) fill(g, c, x + r.x - top.x, y + r.y - top.y, r.w, r.h);
+            }
             const px = g.getImageData(x, y, top.w, top.h).data;
             nm.putImageData(new ImageData(new Uint8ClampedArray(normalMap(px, top.w, top.h, SPRITE_NORMALS)), top.w, top.h), x, y);
           },

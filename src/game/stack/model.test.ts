@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOUSE, TILE } from "../../data/house";
-import { boxesOf, shade, sliceSpec, TV_Z, WOOD } from "./model";
+import { boxesOf, dominant, shade, SISAL, sliceSpec, TV_Z, WOOD } from "./model";
 
 const rectPx = (id: string) => {
   const f = HOUSE.furniture.find((x) => x.id === id)!;
@@ -58,6 +58,16 @@ describe("modelo dos móveis (spec 029)", () => {
     expect(armR.x + armR.w).toBe(600);
   });
 
+  it("toca: bloco e poste de sisal em pé sobre o tampo (fix 029)", () => {
+    const { w, h } = rectPx("toca");
+    const [block, post] = boxesOf("toca", w, h, 30)!;
+    expect(block).toMatchObject({ x: 0, y: 0, w, h, z0: 0, z1: 30 });
+    expect(post).toMatchObject({ x: w - 18, y: h - 6, w: 12, h: 6, z0: 30, z1: 70, top: { solid: SISAL } });
+    expect(post.front).toEqual({ x: w - 18, y: h - 40, w: 12, h: 40 });
+    // O tampo do bloco cobre o poste deitado que o sprite 2D pinta.
+    expect(block.top).toMatchObject({ patch: [{ x: w - 18, y: h - 40, w: 12, h: 40 }] });
+  });
+
   it("TV vai de 16 a 70", () => {
     const [b] = boxesOf("tv", 480, 38, 0)!;
     expect(b).toMatchObject({ z0: TV_Z.z0, z1: TV_Z.z1, w: 480, h: 38 });
@@ -91,6 +101,15 @@ describe("cores das fatias", () => {
       [R, G, G, R],
     ]);
     expect(sliceSpec(data, w, 2)[1].side).toEqual([0, 200, 0]);
+  });
+
+  it("cor dominante de uma área (remendo do tampo)", () => {
+    const { data } = px([
+      [G, R, R],
+      [R, O, R],
+    ]);
+    expect(dominant(data)).toEqual([200, 0, 0]);
+    expect(dominant(new Uint8ClampedArray(8))).toBeNull();
   });
 
   it("sombreado das laterais", () => {
