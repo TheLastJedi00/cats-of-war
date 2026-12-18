@@ -52,7 +52,8 @@ export { MAX_LIGHTS } from "./quality";
 import { MAX_LIGHTS } from "./quality";
 /** Flash de golpe que acerta, em s. */
 export const FLASH_S = 0.12;
-export const AMBIENT = { day: 0xefe9f2, night: 0x5a62a0 } as const;
+/** Dia mais baixo (fix 029): com o sol e a janela por cima, o piso branco não estoura. */
+export const AMBIENT = { day: 0xaaa4b8, night: 0x5a62a0 } as const;
 /** Piso de luz dos personagens à noite. */
 export const ACTOR_FLOOR = 0.55;
 
@@ -93,10 +94,10 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
   const t = o.t ?? o.sunT;
   const winY = ((JANELA.from + JANELA.to) / 2) * TILE;
   const fixed: LightSpec[] = [
-    { id: "preenchimento", x: RIGHT, y: winY, radius: night ? 1100 : 1700, color: night ? 0x5a6ec8 : 0xffeccd, intensity: night ? 0.16 : 0.22, zNormal: 0.8 },
+    { id: "preenchimento", x: RIGHT, y: winY, radius: night ? 1100 : 1700, color: night ? 0x5a6ec8 : 0xffeccd, intensity: night ? 0.16 : 0.15, zNormal: 0.8 },
     // Sol de dia (acompanha o balanço); luar parado à noite (o polígono no meio do balanço).
-    ...(night ? beam("luar", 0, 0x7896ff, 0.55) : beam("sol", o.sunT, 0xffcd82, 1)),
-    { id: "janela", x: RIGHT - 10, y: winY, radius: night ? 180 : 260, color: night ? 0x8aa4ff : 0xfff4e0, intensity: night ? 0.45 : 0.55, zNormal: 0.35 },
+    ...(night ? beam("luar", 0, 0x7896ff, 0.55) : beam("sol", o.sunT, 0xffcd82, 0.3)),
+    { id: "janela", x: RIGHT - 10, y: winY, radius: night ? 180 : 260, color: night ? 0x8aa4ff : 0xfff4e0, intensity: night ? 0.45 : 0.12, zNormal: 0.35 },
   ];
   if (o.tvOn) {
     const flick = 0.85 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 7.3);
@@ -112,7 +113,7 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
     });
   }
   // Cozinha e corredor: a mesma luz nos dois vãos.
-  const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.4, zNormal: 0.3 };
+  const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.3, zNormal: 0.3 };
   fixed.push({ id: "cozinha", x: TILE * 1.2, y: ((COZINHA.from + COZINHA.to) / 2) * TILE, ...doorway });
   fixed.push({ id: "corredor", x: ((CORREDOR.from + CORREDOR.to) / 2) * TILE, y: ROOM_H - TILE * 1.2, ...doorway });
 
@@ -137,6 +138,11 @@ export const luminance = ([r, g, b]: readonly number[]) => 0.3 * r + 0.59 * g + 
 
 /** Luz que chega em (x, y), na mesma conta do shader do Phaser (normal plana), em 0..1 por canal. */
 export function lightAt(lights: LightSpec[], ambient: number, x: number, y: number): [number, number, number] {
+  return lightAtRaw(lights, ambient, x, y).map((v) => Math.min(1, v)) as [number, number, number];
+}
+
+/** A mesma conta de `lightAt`, sem o corte em 1: mostra quanto a soma das luzes passa do teto. */
+export function lightAtRaw(lights: LightSpec[], ambient: number, x: number, y: number): [number, number, number] {
   const out = rgb(ambient);
   for (const L of lights) {
     const dx = x - L.x;
@@ -158,7 +164,7 @@ export function lightAt(lights: LightSpec[], ambient: number, x: number, y: numb
     const c = rgb(L.color);
     for (let i = 0; i < 3; i++) out[i] += c[i] * k;
   }
-  return out.map((v) => Math.min(1, v)) as [number, number, number];
+  return out;
 }
 
 /** Tint de um personagem à noite: a luz do lugar, nunca abaixo do piso de 55% de luminância. */

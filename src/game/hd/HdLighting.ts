@@ -132,7 +132,9 @@ export class HdLighting {
     const p = this.post;
     if (this.f.grade && !p.grade) {
       p.grade = fl.addColorMatrix();
-      p.grade.colorMatrix.saturate(night ? 0.1 : 0.15).contrast(night ? 0.1 : 0.06, true);
+      // Dia sem contraste extra (fix 029): o piso branco já fica perto do teto.
+      p.grade.colorMatrix.saturate(night ? 0.1 : 0.15);
+      if (night) p.grade.colorMatrix.contrast(0.1, true);
     }
     if (this.f.tilt && !p.tilt) p.tilt = fl.addTiltShift(0.22, 1, 0.2, 1, 1, 0.5);
     if (this.f.grade && !p.vignette) p.vignette = fl.addVignette(0.5, 0.5, night ? 0.8 : 0.9, night ? 0.5 : 0.18, night ? 0x06061a : 0x140f24);
