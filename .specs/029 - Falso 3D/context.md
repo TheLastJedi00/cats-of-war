@@ -31,6 +31,7 @@ Decisões tomadas ao implementar, mantendo o visual aprovado:
 | Direção das sombras | A de `shadowDir` da 028 (dia `(-0.75, -0.2)`; noite para longe da TV), uma sombra por pilha | Móveis e personagens com sombra na mesma direção; a pilha que tomba leva a sombra junto |
 | `screenToWorld` | Pronta e testada, mas sem uso hoje | O jogo não lê ponto do mundo pelo ponteiro (o joystick de toque é DOM) |
 | Parede do fundo | Faixas de 64 px de `house:room` e a parte de cima da porta numa câmera própria, com `setTint` por borda de faixa | Com a câmera fixa, o pé da parede é uma linha só: basta escalar pelo `s` dele |
+| Paredes e porta (revisto no [fix](./fix.md)) | Parede do fundo, laterais (com janela e vão da cozinha) e folha da porta viram peças `quad3d` da **câmera principal** (`stack/RoomWalls.ts`, `stack/DoorLeaf.ts`); a câmera de fundo saiu | Na câmera de fundo, o tilt-shift borrava o alfa dos móveis e a parede aparecia por cima deles |
 
 ## Decisões definidas
 
@@ -44,7 +45,7 @@ Decisões tomadas ao implementar, mantendo o visual aprovado:
 | Altura sob perspectiva | Cada fatia é posta na cena já compensada: sobe até a linha que o filtro vai mostrar `z · s(chão)` acima do pé e recebe `scaleX = s(chão) / s(altura)` em volta do centro da tela | Depois do filtro, as verticais ficam retas e a altura encolhe com a distância. Sem isso, as quinas abriam em leque |
 | O que continua 2D | Gatos, baratas, filhotes, planta (folhagem), itens (copos, controles, chinelos), arranhadores, efeitos e nomes: **pré-distorcidos** na cena (quad com os 4 cantos calculados pela inversa do filtro) para saírem **em pé e no tamanho original** | A arte dos personagens fica intacta e legível; distorcidos junto com a tela, eles entortavam |
 | Parede do fundo | A face pintada (linhas 0–95 de `house:room`, com a porta) fica **em pé**, em **colunas de 2 px** da textura `house:wall`, numa **câmera de fundo sem filtro** (a principal tem fundo transparente): cada coluna fica no pé da parede projetado e sobe `96 · s` | Desenhada em linhas de 1 px, cada linha arredondava para uma posição diferente e as listras e a porta viravam ruído |
-| Paredes laterais e de baixo | Continuam **cortadas** (só a espessura no chão, como hoje) | Parede alta na frente esconderia o jogo |
+| Paredes laterais e de baixo | Continuam **cortadas** (só a espessura no chão, como hoje). **Revisto no [fix](./fix.md):** as laterais ficam em pé (96 px); a de baixo continua cortada | Parede alta na frente esconderia o jogo |
 | Ordenação | **A de hoje**: `setDepth(footBottom)` dos móveis, pé dos gatos, `pot` da planta, `footBottom(rack) + 2` da TV. Fatias de uma pilha: `depth + k·1e-4` | Câmera fixa: nada muda |
 | Toque e mira | `screenToWorld(sx, sy)` desfaz o filtro (função pura); usada onde hoje se usa `getWorldPoint` | O Phaser não sabe do filtro |
 | Teclado e joystick | **Sem mudança** | Câmera fixa: o cima da tela continua sendo o norte da sala |

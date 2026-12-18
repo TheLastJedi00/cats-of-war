@@ -2,6 +2,19 @@
 
 Ajustes depois do teste da spec 029 no navegador (Treino de dia, Alto, desktop 1450×750): toca, luz do dia, holofote, paredes e porta. Não muda gameplay, hitboxes, rede nem regras. O PR da spec (#35, `release/029-falso-3d`) ainda está aberto: as correções entram em commits nessa branch, um por item.
 
+## Execução (o que mudou em relação ao plano abaixo)
+
+| Item | Como ficou | Por quê |
+| --- | --- | --- |
+| **Bug novo: altura das luzes** | `HdLighting` fazia `setZ(zNormal · raio · zoom)`, mas o shader do Phaser já escala altura e raio pelo zoom. Com zoom 2, toda luz ficava com o dobro da altura (mais fraca que a conta de `lightAt`) e o holofote com `zNormal` 0,6 ficava acima do próprio raio e **não acendia**. Agora `setZ(zNormal · raio)`: o shader dá a mesma luz de `lightAt`, e o teste de "não estourar" vale para o jogo | Achado ao testar o item 3 no Chrome |
+| 2. Luz do dia | Valores finais (medidos no Chrome, abaixo do teto no teste): ambiente `0xd8d2de`, preenchimento 0,06, sol 0,15, janela 0,03, cozinha/corredor 0,08, TV 0,06; contraste do dia 0 | Os valores do plano (ambiente `0xbcb6c8`, sol 0,45) ainda passavam do teto perto da janela e da porta do corredor; baixando só a ambiente, a sala ficava apagada |
+| 3. Holofote e noite | Próprio: raio 200, intensidade 0,72, `zNormal` 0,6. Aliado: raio 120, 0,45, 0,6. Ambiente da noite `0x5c64a2`; vinheta `0.9 / 0.32` | Com a altura corrigida, um foco largo e suave sem estourar o centro (teste ≤ 1) |
+| 4/5. Paredes | Como planejado: `stack/RoomWalls.ts` (peças `quad3d` na câmera principal) no lugar de `BackWall.ts`. Sem ruído nas listras nem no rodapé | — |
+| 6. Porta | Folha em pé com frente, verso (escurecido) e espessura; o transformer ganhou `cull` (peça de costas para a câmera some). **Sem a sombra da folha** | A sombra exigiria regerar a textura a cada quadro da abertura; fica para depois se fizer falta |
+| 7. Laterais | 96 px (decidido). Com a perspectiva de DS (`k = 0.3`) e a câmera fixa, a face lateral aparece **estreita** (de ~10 px perto do centro a ~60 px na borda da tela): janela e vão da cozinha aparecem, mas de lado. Não chegou a tapar o gato no teste | É a geometria da câmera aprovada; mais largura pediria mais perspectiva |
+| 8. Blur | `hd/FocusBlur.ts` + `hd/focus.ts`: círculo (não elipse) com raio nítido de 38% do menor lado, rampa de 25% e blur máximo de **3 px** (2 px quase não aparecia). Centro no gato do jogador (`hooks.self`), ou no alvo da câmera (Lobby) | — |
+| 1. Toca | Como planejado. A entrada redonda não mostrou linhas repetidas | — |
+
 ## 1. Linhas empilhadas na frente da toca
 
 **Problema:** no canto da frente da toca, ao lado da entrada, aparece uma pilha de listras horizontais deitada no tampo.
