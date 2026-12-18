@@ -87,7 +87,7 @@ Inspirado na coroa de *Super Mario 3D World*, cria rivalidade constante no meio 
 
 #### B. Caprichos de Gato (eventos relâmpago equilibrados)
 
-Ocorrem **2 vezes por noite** (ex.: **00:45** e **02:15**), com aviso de 3 s e duração de **20 s**. O vencedor leva **+60 Pontos de Destaque** (em caso de empate, ambos levam +40). Nenhum evento depende exclusivamente de velocidade de corrida ou dano bruto:
+Ocorrem **2 vezes por noite**, **junto com a 2ª e a 4ª horda** (**01:00** e **03:00**; era 00:45 e 02:15 até o [fix-3](./fix-3.md)), com aviso de 5 s e duração de **20 s**. O vencedor leva **+60 Pontos de Destaque** (em caso de empate, ambos levam +40). Nenhum evento depende exclusivamente de velocidade de corrida ou dano bruto:
 
 | Capricho | Como funciona | Por que é justo para os 3 gatos |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ Protótipo visual em `preview.html` nesta pasta (dados fictícios; abrir por um 
 - **Guizo sobre a cabeça** de quem segura, balançando (tilintar), com um **anel tracejado** mostrando o raio de detecção aumentado (+40 px) e o texto **"imune X s"** durante os 4 s de proteção.
 - **Aviso curto (toast) na parte de baixo** quando o Guizo troca de dono (ex.: "Bia roubou o Guizo de Davi com um tapa de gato!").
 - **Faixa do Capricho** abaixo do placar do topo (mesma posição do aviso de horda):
-  - Aviso de 3 s piscando: "CAPRICHO DE GATO EM 3", nome e regra resumida.
+  - Aviso de 5 s junto com o da horda (fix-3: dentro do card "Vem horda!"), com nome e regra resumida.
   - Durante os 20 s: nome, regra em uma linha, placar parcial de cada jogador, barra de tempo e segundos restantes. No *Guizo Quente*, mostra quem está com o Guizo em vez do placar.
 - **Textos flutuantes** na cena para os pontos de estilo: "CHINELADA! +25", "ESQUIVA! +5" e "+3/s" sobre quem segura o Guizo.
 

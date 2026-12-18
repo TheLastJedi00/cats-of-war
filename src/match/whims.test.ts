@@ -6,9 +6,11 @@ import {
   WHIM_MULTI_WIN_PTS,
   WHIM_SOLO_WIN_PTS,
   WHIM_TIMES_S,
+  WHIM_HORDES,
   WHIM_WARN_S,
   WhimTracker,
 } from "./whims";
+import { hordes, makePlan, NIGHT_S, PREP_S, WARN_S, warningAt } from "./night";
 
 describe("Caprichos de Gato (spec 024)", () => {
   it("sorteia 2 Caprichos distintos e nunca inclui Guizo Quente no modo Solo", () => {
@@ -24,7 +26,7 @@ describe("Caprichos de Gato (spec 024)", () => {
     }
   });
 
-  it("passa por aviso (3 s), ativo (20 s) e encerra premiando vencedor ou empate no Multi", () => {
+  it("passa por aviso (5 s), ativo (20 s) e encerra premiando vencedor ou empate no Multi", () => {
     // Encontra um seed cujo 1º capricho não seja guizo_quente
     let seed = 1;
     while (planWhims(seed, false)[0] === "guizo_quente") seed++;
@@ -99,4 +101,34 @@ describe("Caprichos de Gato (spec 024)", () => {
     expect(res.finished?.completed).toBe(true);
     expect(res.finished?.pointsAwarded).toBe(WHIM_SOLO_WIN_PTS);
   });
+
+  describe("junto com as hordas (fix 024.3)", () => {
+    const plan = makePlan(7);
+    const hs = hordes(plan);
+
+    it("cada Capricho começa no mesmo segundo de uma horda, nunca na 1ª", () => {
+      expect(WHIM_TIMES_S).toHaveLength(2);
+      WHIM_TIMES_S.forEach((t, i) => expect(t).toBe(hs[WHIM_HORDES[i]].at));
+      expect(WHIM_HORDES).not.toContain(0);
+    });
+
+    it("o aviso do Capricho começa junto com o aviso da horda", () => {
+      expect(WHIM_WARN_S).toBe(WARN_S);
+      for (const t of WHIM_TIMES_S) {
+        expect(warningAt(plan, t - WHIM_WARN_S)?.horde.at).toBe(t);
+        const tr = new WhimTracker(1, true);
+        // avança até o Capricho anterior acabar, se houver
+        for (let x = 0; x < t - WHIM_WARN_S; x += 1) tr.step(x);
+        expect(tr.current?.startsAt === t ? tr.current.phase : null).toBe(null);
+        tr.step(t - WHIM_WARN_S);
+        expect(tr.current?.startsAt).toBe(t);
+        expect(tr.current?.phase).toBe("warn");
+      }
+    });
+
+    it("o último Capricho termina antes do amanhecer", () => {
+      expect(WHIM_TIMES_S[WHIM_TIMES_S.length - 1] + WHIM_DURATION_S).toBeLessThan(PREP_S + NIGHT_S);
+    });
+  });
 });
+
