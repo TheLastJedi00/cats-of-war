@@ -53,7 +53,7 @@ import { MAX_LIGHTS } from "./quality";
 /** Flash de golpe que acerta, em s. */
 export const FLASH_S = 0.12;
 /** Dia mais baixo (fix 029): com o sol e a janela por cima, o piso branco não estoura. */
-export const AMBIENT = { day: 0xaaa4b8, night: 0x666ea8 } as const;
+export const AMBIENT = { day: 0xd8d2de, night: 0x666ea8 } as const;
 /** Piso de luz dos personagens à noite. */
 export const ACTOR_FLOOR = 0.55;
 
@@ -94,10 +94,10 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
   const t = o.t ?? o.sunT;
   const winY = ((JANELA.from + JANELA.to) / 2) * TILE;
   const fixed: LightSpec[] = [
-    { id: "preenchimento", x: RIGHT, y: winY, radius: night ? 1100 : 1700, color: night ? 0x5a6ec8 : 0xffeccd, intensity: night ? 0.16 : 0.15, zNormal: 0.8 },
+    { id: "preenchimento", x: RIGHT, y: winY, radius: night ? 1100 : 1700, color: night ? 0x5a6ec8 : 0xffeccd, intensity: night ? 0.16 : 0.06, zNormal: 0.8 },
     // Sol de dia (acompanha o balanço); luar parado à noite (o polígono no meio do balanço).
-    ...(night ? beam("luar", 0, 0x7896ff, 0.55) : beam("sol", o.sunT, 0xffcd82, 0.3)),
-    { id: "janela", x: RIGHT - 10, y: winY, radius: night ? 180 : 260, color: night ? 0x8aa4ff : 0xfff4e0, intensity: night ? 0.45 : 0.12, zNormal: 0.35 },
+    ...(night ? beam("luar", 0, 0x7896ff, 0.55) : beam("sol", o.sunT, 0xffcd82, 0.15)),
+    { id: "janela", x: RIGHT - 10, y: winY, radius: night ? 180 : 260, color: night ? 0x8aa4ff : 0xfff4e0, intensity: night ? 0.45 : 0.03, zNormal: 0.35 },
   ];
   if (o.tvOn) {
     const flick = 0.85 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 7.3);
@@ -107,13 +107,13 @@ export function roomLights(o: RoomLightsInput): LightSpec[] {
       y: RACK.rect[1] * TILE,
       radius: 560,
       color: night ? 0x6eaaf0 : 0x8cc8ff,
-      intensity: (night ? 0.5 : 0.22) * flick,
+      intensity: (night ? 0.5 : 0.06) * flick,
       zNormal: 0.4,
       cone: { rotation: -Math.PI / 2, inner: 1.0, outer: 1.9 },
     });
   }
   // Cozinha e corredor: a mesma luz nos dois vãos.
-  const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.3, zNormal: 0.3 };
+  const doorway = { radius: night ? 120 : 140, color: night ? 0xb4dcff : 0xffdcaa, intensity: night ? 0.45 : 0.08, zNormal: 0.3 };
   fixed.push({ id: "cozinha", x: TILE * 1.2, y: ((COZINHA.from + COZINHA.to) / 2) * TILE, ...doorway });
   fixed.push({ id: "corredor", x: ((CORREDOR.from + CORREDOR.to) / 2) * TILE, y: ROOM_H - TILE * 1.2, ...doorway });
 
