@@ -27,6 +27,7 @@ import type { JumpScale } from "./PlayerCat";
 import { chairTippedRect, Terrain, TV_CONE_PX } from "./terrain";
 import { WALL_H } from "./stack/walls";
 import { useFake3D } from "./stack/Fake3DTransformer";
+import { DoorLeaf } from "./stack/DoorLeaf";
 import { HouseStacks, type StackSource } from "./stack/HouseStacks";
 import { boxesOf, TV_Z } from "./stack/model";
 
@@ -97,6 +98,9 @@ export class HouseMap {
   private tvGlow!: Phaser.GameObjects.Image;
   /** Móveis em volume do falso 3D (spec 029). */
   private stacks: HouseStacks | null = null;
+  /** Folha da porta em pé (falso 3D, fix 029). */
+  private leaf: DoorLeaf | null = null;
+  private fake3d = false;
   private doorTex!: Phaser.Textures.CanvasTexture;
   private roomImg!: Phaser.GameObjects.Image;
   private doorImg!: Phaser.GameObjects.Image;
@@ -213,6 +217,10 @@ export class HouseMap {
 
   /** Falso 3D (spec 029): móveis em volume no lugar dos sprites (os tombados voltam ao sprite). */
   setFake3D(on: boolean, shadows: boolean): void {
+    this.fake3d = on && !!this.leaf;
+    this.leaf?.setOn(this.fake3d);
+    // A porta plana passa a mostrar só o vão (ou volta a ter a folha): redesenha.
+    this.doorA = -1;
     this.stacks?.setOn(on);
     this.stacks?.setShadows(shadows);
     // A face da parede do fundo sai do chão e vai em pé (RoomWalls).
@@ -328,6 +336,7 @@ export class HouseMap {
       }
     }
     this.stacks = new HouseStacks(this.scene, sources, this.night);
+    this.leaf = new DoorLeaf(this.scene, this.art);
     this.syncStacks();
   }
 
@@ -551,10 +560,11 @@ export class HouseMap {
       ctx.clearRect(0, 0, DOOR_BOX.w, DOOR_BOX.h);
       ctx.save();
       ctx.translate(-DOOR_BOX.x, -DOOR_BOX.y);
-      this.art.drawDoor(ctx, d.a);
+      this.art.drawDoor(ctx, d.a, !this.fake3d);
       ctx.restore();
       this.doorTex.refresh();
     }
+    this.leaf?.set(d.a);
     this.bang.setVisible(d.phase === "warn" && Math.floor(et * 8) % 2 === 1);
 
     // Itens caindo e deslizando

@@ -108,11 +108,14 @@ function drawRoom(ctx) {
   hr(ctx, p.from * HT, 14, (p.to - p.from) * HT, 82, "#1b1a24");
 }
 
-/** Folha da porta. a = 0 fechada (na parede), 1 aberta (90°, rente à sapateira). */
-function drawDoor(ctx, a) {
+/**
+ * Folha da porta. a = 0 fechada (na parede), 1 aberta (90°, rente à sapateira).
+ * `leaf = false` (falso 3D, fix 029): só o vão, sempre aberto; a folha é uma peça em pé à parte.
+ */
+function drawDoor(ctx, a, leaf = true) {
   const p = hOpening("porta");
   const x0 = p.from * HT, w = (p.to - p.from) * HT;
-  if (a <= 0.001) {
+  if (leaf && a <= 0.001) {
     hr(ctx, x0, 14, w, 82, HC.wood);
     hr(ctx, x0 + 8, 22, w - 16, 28, HC.woodD); hr(ctx, x0 + 10, 24, w - 20, 24, HC.woodL);
     hr(ctx, x0 + 8, 56, w - 16, 32, HC.woodD); hr(ctx, x0 + 10, 58, w - 20, 28, HC.woodL);
@@ -122,6 +125,7 @@ function drawDoor(ctx, a) {
   // Vão escuro com o lado de fora e a folha vista de cima, girando na dobradiça
   hr(ctx, x0, 14, w, 82, "#3b3555");
   hr(ctx, x0, 60, w, 36, "#5b5480");
+  if (!leaf) return;
   const ang = a * Math.PI / 2;
   const hx = x0, hy = 3 * HT;
   ctx.save();

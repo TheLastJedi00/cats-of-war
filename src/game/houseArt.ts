@@ -18,7 +18,7 @@ type ItemDraw = (ctx: CanvasRenderingContext2D, x: number, y: number, down: bool
 /** O que o gerador (scripts/sprites/house.js) entrega. */
 export interface HouseArt {
   drawRoom(ctx: CanvasRenderingContext2D): void;
-  drawDoor(ctx: CanvasRenderingContext2D, a: number): void;
+  drawDoor(ctx: CanvasRenderingContext2D, a: number, leaf?: boolean): void;
   furnitureSprite(f: Furniture, back?: "n" | "s" | null): FurnitureSprite;
   chairTippedSprite(dir: number): Sprite & { ox: number };
   plantFallenSprite(dir: number): { c: HTMLCanvasElement; bx: number; by: number };

@@ -43,6 +43,8 @@ interface NodeData {
   mode?: F3DMode;
   /** `quad3d`: cantos (x, y, z) no mundo, na ordem da textura: cima-esq., baixo-esq., baixo-dir., cima-dir. */
   pts?: ArrayLike<number>;
+  /** `quad3d`: some quando a face fica de costas para a câmera (folha da porta, fix 029). */
+  cull?: boolean;
 }
 
 type GO = Phaser.GameObjects.GameObject & {
@@ -83,6 +85,13 @@ class Fake3DTransformer extends Phaser.Renderer.WebGL.RenderNodes.TransformerIma
         const p = toScene(cam, foot.x, foot.y - w[j + 2] * cam.zoom * foot.s);
         q[i] = p.x + side;
         q[i + 1] = p.y + top;
+      }
+      // De frente, os cantos (cima-esq., baixo-esq., baixo-dir., cima-dir.) giram com área
+      // negativa na tela (y para baixo); de costas, positiva: a peça vira um ponto e some.
+      if (data.cull) {
+        let area = 0;
+        for (let i = 0; i < 8; i += 2) area += q[i] * q[(i + 3) % 8] - q[(i + 2) % 8] * q[i + 1];
+        if (area > 0) for (let i = 2; i < 8; i += 2) [q[i], q[i + 1]] = [q[0], q[1]];
       }
       return;
     }
