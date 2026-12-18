@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inPoly } from "../terrain";
-import { sunPoly } from "../houseEvents";
+import { sunPoly, TV } from "../houseEvents";
 import { HOUSE, TILE } from "../../data/house";
 import { actorTint, AMBIENT, FLASH_S, lightAt, lightAtRaw, luminance, MAX_LIGHTS, roomLights, type LightSpec } from "./lights";
 
@@ -11,7 +11,7 @@ const night = { night: true, tvOn: true, sunT: 0 };
 describe("roomLights (spec 028)", () => {
   it("de dia: preenchimento, sol, janela, TV, cozinha e corredor", () => {
     const l = ids(roomLights(day));
-    for (const id of ["preenchimento", "sol:0", "sol:1", "janela", "tv", "cozinha", "corredor"]) expect(l).toContain(id);
+    for (const id of ["preenchimento", "sol:0", "sol:1", "janela", "tv:0", "tv:1", "tv:2", "cozinha", "corredor"]) expect(l).toContain(id);
     expect(l.some((id) => id.startsWith("luar"))).toBe(false);
   });
 
@@ -35,10 +35,52 @@ describe("roomLights (spec 028)", () => {
   });
 
   it("TV desligada ou quebrada: sem luz da TV; a luz da TV é em cone para cima", () => {
-    expect(ids(roomLights({ ...day, tvOn: false }))).not.toContain("tv");
-    const tv = roomLights(day).find((x) => x.id === "tv")!;
-    expect(tv.cone).toBeDefined();
-    expect(tv.cone!.rotation).toBeCloseTo(-Math.PI / 2);
+    expect(ids(roomLights({ ...day, tvOn: false })).some((id) => id.startsWith("tv"))).toBe(false);
+    const tv = roomLights(day).filter((x) => x.id.startsWith("tv"));
+    expect(tv).toHaveLength(3);
+    for (const l of tv) {
+      expect(l.cone).toBeDefined();
+      // Para cima (o sofá), abrindo no máximo um pouco para os lados.
+      expect(Math.abs(l.cone!.rotation + Math.PI / 2)).toBeLessThan(0.3);
+    }
+  });
+
+  describe("luz da TV sai da tela inteira (fix 029.2)", () => {
+    const poly = TV.cone.map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
+    const tvOn = roomLights({ ...night, t: 0 });
+    const tvOff = roomLights({ ...night, tvOn: false, t: 0 });
+    const gain = (x: number, y: number) =>
+      luminance(lightAtRaw(tvOn, AMBIENT.night, x, y)) - luminance(lightAtRaw(tvOff, AMBIENT.night, x, y));
+
+    it("todo ponto da área da TV ganha luz visível", () => {
+      let n = 0;
+      for (let y = 10 * TILE; y <= 21 * TILE; y += TILE)
+        for (let x = 37 * TILE; x <= 56 * TILE; x += TILE) {
+          if (!inPoly(poly, x, y)) continue;
+          n++;
+          expect(gain(x, y), `${x / TILE},${y / TILE}`).toBeGreaterThan(0.05);
+        }
+      expect(n).toBeGreaterThan(100);
+    });
+
+    it("logo depois do rack, os cantos da faixa recebem pelo menos 60% da luz do centro", () => {
+      const y = 20.5 * TILE;
+      const mid = gain(46.5 * TILE, y);
+      expect(gain(41 * TILE, y)).toBeGreaterThan(mid * 0.6);
+      expect(gain(52 * TILE, y)).toBeGreaterThan(mid * 0.6);
+    });
+
+    // O azul pode saturar (é a cor da TV sobre a noite azul); o brilho não pode estourar para o branco.
+    it("à noite, o brilho da faixa não passa do teto", () => {
+      for (let y = 10 * TILE; y <= 22 * TILE; y += TILE / 2)
+        for (let x = 37 * TILE; x <= 56 * TILE; x += TILE / 2)
+          expect(luminance(lightAtRaw(tvOn, AMBIENT.night, x, y))).toBeLessThanOrEqual(0.9);
+    });
+
+    it("fora da faixa, ao lado do rack, a TV quase não ilumina", () => {
+      expect(gain(30 * TILE, 18 * TILE)).toBeLessThan(0.03);
+      expect(gain(63 * TILE, 18 * TILE)).toBeLessThan(0.03);
+    });
   });
 
   it("cozinha e corredor têm a mesma luz", () => {
