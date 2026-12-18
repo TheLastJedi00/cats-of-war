@@ -1,7 +1,11 @@
+import { getMob, type MobId } from "../data/mobs";
 import { CATS, type CatId } from "../net/MatchService";
+import { TOTAL_ROACHES } from "./night";
 
 /** Pontos por barata derrotada. */
 export const POINTS_PER_KILL = 10;
+/** Pontos da casa por abate de cada mob (spec 030): barata 10, mariposa 15. */
+export const mobPoints = (mob: MobId): number => getMob(mob).points;
 /** Bônus extra por barata esmagada com chinelo (spec 024). */
 export const POINTS_PER_CHINELADA = 25;
 /** Bônus por segundo restante ao limpar uma horda antes da hora seguinte (spec 024). */
@@ -31,11 +35,20 @@ export interface Stars {
   label: string;
 }
 
-/** Estrelas pelas baratas derrotadas (de 105). */
-export function starsFor(killed: number): Stars {
-  if (killed >= 95) return { stars: 3, label: "Casa limpa" };
-  if (killed >= 70) return { stars: 2, label: "Quase" };
-  if (killed >= 40) return { stars: 1, label: "Infestada" };
+/**
+ * Metas de 1, 2 e 3 estrelas para uma noite de `total` mobs (spec 030): a mesma proporção
+ * da spec 009 (40, 70 e 95 de 105). 105 → 40/70/95; 126 → 48/84/114.
+ */
+export function starThresholds(total = TOTAL_ROACHES): [number, number, number] {
+  return [40, 70, 95].map((n) => Math.round(total * (n / TOTAL_ROACHES))) as [number, number, number];
+}
+
+/** Estrelas pelos mobs derrotados (de `total`, padrão 105). */
+export function starsFor(killed: number, total = TOTAL_ROACHES): Stars {
+  const [one, two, three] = starThresholds(total);
+  if (killed >= three) return { stars: 3, label: "Casa limpa" };
+  if (killed >= two) return { stars: 2, label: "Quase" };
+  if (killed >= one) return { stars: 1, label: "Infestada" };
   return { stars: 0, label: "Perderam a casa" };
 }
 
@@ -57,6 +70,10 @@ export interface CatStats {
 
 export interface ScoreJSON {
   killed: number;
+  /** Spec 030: soma dos pontos dos abates (sem isso, killed × 10). */
+  killPoints?: number;
+  /** Spec 030: abates de cada mob na noite. */
+  byMob?: Partial<Record<MobId, number>>;
   fastClearSec?: number;
   byCat: Record<CatId, CatStats>;
 }
@@ -138,8 +155,12 @@ export function soloRankPoints(input: {
   };
 }
 
-/** Calcula o detalhamento completo da Pontuação da Casa (spec 024). */
-export function houseScoreBreakdown(score: ScoreJSON, messPct: number): HouseScoreBreakdown {
+/** Pontos dos abates de um placar: `killPoints` quando veio, senão `killed × 10`. */
+export const killPointsOf = (score: Pick<ScoreJSON, "killed" | "killPoints">): number =>
+  typeof score.killPoints === "number" ? score.killPoints : nightPoints(score.killed);
+
+/** Calcula o detalhamento completo da Pontuação da Casa (spec 024; `total` de mobs da noite na spec 030). */
+export function houseScoreBreakdown(score: ScoreJSON, messPct: number, total = TOTAL_ROACHES): HouseScoreBreakdown {
   let chineladaCount = 0;
   let dodgeCount = 0;
   let totalFaints = 0;
@@ -149,12 +170,12 @@ export function houseScoreBreakdown(score: ScoreJSON, messPct: number): HouseSco
     dodgeCount += s.dodges;
     totalFaints += s.faints;
   }
-  const kills = nightPoints(score.killed);
+  const kills = killPointsOf(score);
   const chineladas = chineladaCount * POINTS_PER_CHINELADA;
   const fastClearSec = Math.max(0, Math.floor(score.fastClearSec ?? 0));
   const fastClear = fastClearSec * POINTS_PER_FAST_CLEAR_S;
   const dodges = dodgeCount * POINTS_PER_DODGE;
-  const intactNight = totalFaints === 0 && earnsCleanBonus(starsFor(score.killed).stars) ? INTACT_NIGHT_BONUS : 0;
+  const intactNight = totalFaints === 0 && earnsCleanBonus(starsFor(score.killed, total).stars) ? INTACT_NIGHT_BONUS : 0;
   const mess = messBonus(messPct);
   return {
     kills,
@@ -201,6 +222,8 @@ function catStatsJSON(stats: CatStats): CatStats {
 /** Placar da noite, mantido pelo anfitrião e publicado para todos. */
 export class Scoreboard {
   killed = 0;
+  killPoints = 0;
+  byMob: Partial<Record<MobId, number>> = {};
   fastClearSec = 0;
   byCat = Object.fromEntries(CATS.map((c) => [c, emptyCatStats()])) as Record<CatId, CatStats>;
 
@@ -208,6 +231,8 @@ export class Scoreboard {
     const s = new Scoreboard();
     if (!json) return s;
     s.killed = Number(json.killed) || 0;
+    s.killPoints = killPointsOf({ killed: s.killed, killPoints: json.killPoints });
+    s.byMob = json.byMob ? { ...json.byMob } : s.killed ? { barata: s.killed } : {};
     s.fastClearSec = Number(json.fastClearSec) || 0;
     for (const c of CATS) s.byCat[c] = { ...emptyCatStats(), ...(json.byCat?.[c] ?? {}) };
     return s;
@@ -222,16 +247,18 @@ export class Scoreboard {
       dodges += this.byCat[c].dodges;
     }
     return (
-      nightPoints(this.killed) +
+      this.killPoints +
       chineladas * POINTS_PER_CHINELADA +
       Math.floor(this.fastClearSec) * POINTS_PER_FAST_CLEAR_S +
       dodges * POINTS_PER_DODGE
     );
   }
 
-  /** Barata derrotada; `cat` null quando ninguém levou o crédito (faísca). */
-  kill(cat: CatId | null, chinelo = false): void {
+  /** Mob derrotado; `cat` null quando ninguém levou o crédito (faísca). */
+  kill(cat: CatId | null, chinelo = false, mob: MobId = "barata"): void {
     this.killed++;
+    this.killPoints += mobPoints(mob);
+    this.byMob[mob] = (this.byMob[mob] ?? 0) + 1;
     if (!cat) return;
     this.byCat[cat].killed++;
     if (chinelo) this.byCat[cat].chineladas++;
@@ -283,6 +310,8 @@ export class Scoreboard {
   toJSON(): ScoreJSON {
     return {
       killed: this.killed,
+      killPoints: this.killPoints,
+      byMob: { ...this.byMob },
       fastClearSec: this.fastClearSec,
       byCat: Object.fromEntries(CATS.map((c) => [c, catStatsJSON(this.byCat[c])])) as Record<CatId, CatStats>,
     };
