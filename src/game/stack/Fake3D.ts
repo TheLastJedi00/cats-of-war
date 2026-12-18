@@ -5,7 +5,7 @@ import type { HouseMap } from "../HouseMap";
 import { RoomWalls } from "./RoomWalls";
 import { Fake3DCamera } from "./Fake3DCamera";
 import { registerTransformer, useFake3D } from "./Fake3DTransformer";
-import { DS_K } from "./perspective";
+import { DS_K, toScreen } from "./perspective";
 import { registerPerspective } from "./PerspectiveFilter";
 
 /**
@@ -50,6 +50,17 @@ export class Fake3D {
   lightOffset(): { x: number; y: number } {
     const fr = this.camera?.frame;
     return fr ? { x: fr.side / fr.cam.zoom, y: fr.top / fr.cam.zoom } : { x: 0, y: 0 };
+  }
+
+  /** Ponto do mundo (no chão) → px da área visível da tela, já com a perspectiva. */
+  worldToScreen(x: number, y: number): { x: number; y: number; s: number } {
+    const cam = this.scene.cameras.main;
+    const v = cam.getViewMatrix(true);
+    const fx = v.a * x + v.c * y + v.e;
+    const fy = v.b * x + v.d * y + v.f;
+    const fr = this.camera?.frame;
+    if (!fr) return { x: fx - cam.x, y: fy - cam.y, s: 1 };
+    return toScreen(fr.cam, fx - fr.side, fy - fr.top);
   }
 
   get gfx(): Gfx {

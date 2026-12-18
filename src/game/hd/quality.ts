@@ -35,7 +35,7 @@ export interface GfxFeatures {
   bloom: boolean;
   /** Poeira na luz. */
   dust: boolean;
-  /** Tilt-shift da câmera. */
+  /** Blur em volta do gato (fix 029; era o tilt-shift da 028). Só no Alto. */
   tilt: boolean;
   /** Gradação de cor e vinheta. */
   grade: boolean;
