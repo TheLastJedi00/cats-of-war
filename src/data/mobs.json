@@ -3,7 +3,8 @@
     "damage": "Dano do mob = DanoBase × (1 − Redução do gato). A Redução vem da Pelagem do gato (spec 001).",
     "taken": "Dano no mob = DanoBase × (Garra / 60) × (1 − Redução do mob). A Redução do mob vem da Carapaça: Carapaça / (Carapaça + 100).",
     "detection": "O mob percebe o gato quando ele chega ao raio de detecção do gato (160 − Furtividade × 1,2 px). Camuflado, só é percebido se atacar ou encostar.",
-    "dodge": "Investidas são golpes em linha no chão: o gato no ar (salto) não é atingido."
+    "dodge": "Investidas e mergulhos são golpes em linha no nível do gato: o gato no ar (salto) não é atingido.",
+    "flying": "Mob voador fica na altura do móvel alto (nível 2): só é alcançado de cima dele, ou quando desce no mergulho, na recuperação ou atordoado."
   },
   "mobs": [
     {
@@ -12,6 +13,15 @@
       "name": "Barata",
       "species": "Barata-americana (Periplaneta americana)",
       "threat": "Fraca",
+      "unlockRank": "filhote_de_caixa",
+      "points": 10,
+      "allowedEntries": [
+        "porta",
+        "janela",
+        "cozinha"
+      ],
+      "flying": false,
+      "lightReaction": "flee",
       "habitat": "Entra na sala pela porta, pela janela e pela porta da cozinha",
       "size": "4 cm",
       "weight": "1 g",
@@ -78,6 +88,102 @@
       },
       "recoverMs": 400,
       "palette": "Carapaça marrom-avermelhada brilhante, faixa clara no escudo atrás da cabeça, pernas e antenas escuras."
+    },
+    {
+      "id": "mariposa",
+      "number": 2,
+      "name": "Mariposa",
+      "species": "Mariposa-bruxa (Ascalapha odorata)",
+      "threat": "Média",
+      "unlockRank": "gato_de_apartamento",
+      "points": 15,
+      "allowedEntries": [
+        "janela",
+        "cozinha"
+      ],
+      "flying": true,
+      "flyLevel": 2,
+      "lightReaction": "attract",
+      "animLabels": {
+        "idle": "Pairando",
+        "run": "Voando",
+        "windup": "Mira",
+        "charge": "Mergulho",
+        "bite": "Pó das Asas"
+      },
+      "habitat": "Entra voando pela janela aberta e pela porta da cozinha, atraída por qualquer ponto de luz na sala",
+      "size": "9 cm (envergadura)",
+      "weight": "2 g",
+      "bio": "Entra na sala voando alto pela janela ou pela cozinha, atraída pelo brilho da TV. Passa por cima dos móveis soltando um rastro de pó das asas que faz os gatos espirrarem e perderem o equilíbrio. Quando escolhe um alvo lá embaixo, para no ar e mergulha numa investida rasante — o instante exato para um gato rápido interceptá-la.",
+      "personality": [
+        "Noturna",
+        "Errática",
+        "Ofuscante"
+      ],
+      "stats": {
+        "hp": 120,
+        "carapaca": 25,
+        "speed": 82,
+        "chaseSpeed": 108
+      },
+      "attacks": [
+        {
+          "id": "po-das-asas",
+          "name": "Pó das Asas",
+          "shape": "dust",
+          "range": 28,
+          "damageBase": 0,
+          "windupMs": 0,
+          "cooldown": 2.2,
+          "stunS": 1,
+          "immuneS": 2,
+          "lifeS": 2.5,
+          "maxClouds": 3,
+          "description": "Sacode as asas a cada 2,2 s (1,6 s perseguindo) e solta uma nuvem de pó de raio 28 px que cai no móvel ou no chão e dura 2,5 s. Quem pisa nela sem estar pulando fica atordoado por 1 s, sem dano, e depois ganha 2 s de imunidade."
+        },
+        {
+          "id": "mergulho",
+          "name": "Investida Rasante",
+          "shape": "dive",
+          "range": 130,
+          "width": 20,
+          "minRange": 36,
+          "damageBase": 22,
+          "windupMs": 550,
+          "dashMs": 320,
+          "cooldown": 5,
+          "knockback": 14,
+          "description": "Para no ar, bate as asas com brilho dourado por 0,55 s e mergulha até o nível do gato. Um golpe durante o aviso ou o mergulho anula a investida e derruba a Mariposa por 0,8 s. Saltar esquiva."
+        }
+      ],
+      "behavior": [
+        "Voa na altura dos móveis altos e passa por cima de tudo: obstáculos e poças não a seguram.",
+        "Com a TV ligada, voa em volta da luz em vez de patrulhar.",
+        "Solta Pó das Asas por onde passa; com um gato a até 160 px, solta mais rápido.",
+        "De 36 a 130 px, com a Investida Rasante pronta, para no ar e mergulha até o nível do gato.",
+        "Depois do mergulho fica 0,9 s parada onde pousou antes de subir de novo.",
+        "Perde o interesse se o gato ficar a mais de 260 px por 3,5 s.",
+        "Atordoada cai no apoio abaixo; cega perde o alvo; provocada vai atrás do Chico e ignora a TV."
+      ],
+      "tips": [
+        "Acerte quando ela brilhar dourado: o mergulho é cancelado e ela cai atordoada.",
+        "Depois do mergulho ela fica no seu nível por quase 1 s: é a hora de bater.",
+        "Desligue a TV para tirá-la de cima do sofá — ou deixe ligada para saber onde ela vai estar.",
+        "No ar o chinelo passa por baixo: só esmaga a Mariposa caída no chão.",
+        "Pule por cima das nuvens douradas; com a Muralha de Pelos o Chico nem espirra."
+      ],
+      "respawnMs": 2000,
+      "wander": {
+        "rx": 70,
+        "ry": 40,
+        "repickMs": 1400
+      },
+      "leash": {
+        "range": 260,
+        "ms": 3500
+      },
+      "recoverMs": 900,
+      "palette": "Asas cinza-arroxeadas aveludadas com ocelos dourados, corpo felpudo castanho-escuro, antenas plumosas claras e pó dourado-pálido brilhante."
     }
   ]
 }

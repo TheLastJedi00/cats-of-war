@@ -9,7 +9,7 @@ describe("dex", () => {
   });
 
   it("lista os mobs hostis catalogados", () => {
-    expect(dexMobs().map((m) => m.id)).toEqual(["barata"]);
+    expect(dexMobs().map((m) => m.id)).toEqual(["barata", "mariposa"]);
   });
 
   it("formata o número da entrada", () => {
