@@ -235,3 +235,39 @@ describe("partida: Cabral e Coraline (spec 027)", () => {
     await assertSucceeds(dbAs(env, "bob").ref(`${M}/items/i1`).remove());
   });
 });
+
+describe("partida: mariposas (spec 030)", () => {
+  beforeEach(async () => {
+    await seedHost("alice");
+  });
+
+  it("plano leva o tier (1 a 7) da patente do anfitrião", async () => {
+    const db = dbAs(env, "alice");
+    await assertFails(db.ref(`${M}/plan`).set({ ...plan, tier: 0 }));
+    await assertFails(db.ref(`${M}/plan`).set({ ...plan, tier: 8 }));
+    await assertFails(db.ref(`${M}/plan`).set({ ...plan, tier: 2.5 }));
+    await assertSucceeds(db.ref(`${M}/plan`).set({ ...plan, tier: 2 }));
+  });
+
+  it("mob com o mob, o pó e o estado interrupted", async () => {
+    const db = dbAs(env, "alice");
+    await assertSucceeds(db.ref(`${M}/roaches/h0-janela-m0`).set(roach({ m: "mariposa", l: 2, s: "interrupted", px: 10, py: 20, pl: 1, pt: 12.5 })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ m: "vespa" })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ pl: 3 })));
+    await assertFails(db.ref(`${M}/roaches/b`).set(roach({ pt: "agora" })));
+  });
+
+  it("Pó das Asas: mordida dust com a tontura (0 a 3 s)", async () => {
+    const bite = { roach: "h0-janela-m0", kind: "dust", base: 0, t: 1, stun: 1 };
+    await assertSucceeds(dbAs(env, "alice").ref(`${M}/bites/bob/d1`).set(bite));
+    await assertFails(dbAs(env, "alice").ref(`${M}/bites/bob/d2`).set({ ...bite, stun: 9 }));
+    await assertFails(dbAs(env, "alice").ref(`${M}/bites/bob/d3`).set({ ...bite, kind: "ferrao" }));
+  });
+
+  it("placar leva killPoints e byMob", async () => {
+    const db = dbAs(env, "alice");
+    await assertSucceeds(db.ref(`${M}/score`).set({ killed: 3, killPoints: 40, byMob: { barata: 1, mariposa: 2 }, byCat: {} }));
+    await assertFails(db.ref(`${M}/score`).set({ killed: 3, byMob: { vespa: 1 }, byCat: {} }));
+    await assertFails(db.ref(`${M}/score`).set({ killed: 3, killPoints: "muitos", byCat: {} }));
+  });
+});
