@@ -79,6 +79,16 @@ describe("catálogo de sons (Spec 011)", () => {
     expect(soundDuration("atk_ninhada_em_acao")).toBeGreaterThanOrEqual(0.8);
   });
 
+  it("spec 030: sons da Mariposa e o espirro do gato existem e duram o bastante para serem ouvidos", () => {
+    for (const id of ["atk_mariposa_po", "atk_mariposa_mergulho", "moth_dive_warn", "moth_interrupt", "cat_stun"] as SoundId[]) {
+      expect(ALL_SOUND_IDS, id).toContain(id);
+      expect(soundDuration(id), id).toBeGreaterThanOrEqual(0.35);
+      expect(soundDuration(id), id).toBeLessThanOrEqual(1);
+    }
+    expect(mobAttackSoundId("mariposa", "po-das-asas")).toBe("atk_mariposa_po");
+    expect(mobAttackSoundId("mariposa", "mergulho")).toBe("atk_mariposa_mergulho");
+  });
+
   it("contagem (spec 016): bip cabe no segundo de cada número, Já! e cancelar não são curtos demais", () => {
     expect(soundDuration("countdown_bip")).toBeGreaterThanOrEqual(0.3);
     expect(soundDuration("countdown_bip")).toBeLessThanOrEqual(0.8);
