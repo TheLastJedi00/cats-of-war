@@ -40,6 +40,8 @@ export const dexMobsScreen: Screen = (root, route) => {
 
   let current = mobs.find((m) => m.id === route.params.get("id")) ?? mobs[0];
   let anim: MobAnim = "idle";
+  /** Perfil aberto pelo "Ver trilha de patentes": fecha junto com a tela. */
+  let profile: { close(): void } | null = null;
   // Spec 030: mob ainda bloqueado (patente em nenhuma das filas) fica oculto.
   const stats = playerStats.current();
   const open = (m: Mob) => isMobUnlocked(m, stats);
@@ -98,7 +100,7 @@ export const dexMobsScreen: Screen = (root, route) => {
     if (!unlocked) {
       anim = "idle";
       stageSprite.play("idle");
-      sheet.replaceChildren(...lockedSheet(m));
+      sheet.replaceChildren(...lockedSheet(m, (p) => (profile = p)));
       return;
     }
     stageSprite.play(anim);
@@ -166,6 +168,7 @@ export const dexMobsScreen: Screen = (root, route) => {
   render();
   queueMicrotask(() => list.select(current.id, true));
   return () => {
+    profile?.close();
     top.destroy();
     stageSprite.destroy();
     listSprites.forEach((a) => a.destroy());
@@ -173,11 +176,11 @@ export const dexMobsScreen: Screen = (root, route) => {
 };
 
 /** Ficha de um mob bloqueado: patente que libera e como chegar lá (spec 030). */
-function lockedSheet(m: Mob): Node[] {
+function lockedSheet(m: Mob, onOpen: (p: { close(): void }) => void): Node[] {
   const r = rankById(m.unlockRank);
   const user = auth?.user();
   const trail = user
-    ? h("button", { class: "btn btn--ghost", type: "button", onclick: () => openPlayerProfile({ uid: user.id, username: user.username }, playerStats) }, h("span", { class: "btn__label" }, "Ver trilha de patentes"))
+    ? h("button", { class: "btn btn--ghost", type: "button", onclick: () => onOpen(openPlayerProfile({ uid: user.id, username: user.username }, playerStats)) }, h("span", { class: "btn__label" }, "Ver trilha de patentes"))
     : null;
   return [
     h("header", { class: "dex-sheet__head" }, h("h2", { class: "dex-sheet__name" }, "???"), h("span", { class: "badge" }, "Oculto")),
