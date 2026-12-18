@@ -2,7 +2,7 @@
  * Paredes do falso 3D (fix da spec 029), sem Phaser: faces em pé como peças `quad3d` da câmera
  * principal (cantos no mundo, na ordem da textura: cima-esq., baixo-esq., baixo-dir., cima-dir.).
  */
-import { HOUSE, ROOM_W, TILE } from "../../data/house";
+import { HOUSE, ROOM_H, ROOM_W, TILE } from "../../data/house";
 
 /** Altura da face pintada da parede do fundo (linhas 0–95 de `house:room`) e linha do pé dela. */
 export const WALL_H = 96;
@@ -62,4 +62,41 @@ export function doorLeaf(a: number): DoorLeafQuads {
     edge: verticalQuad(ex, ey, bx, by, 0, h),
     depth: Math.max(WALL_H, ey) + 0.2,
   };
+}
+
+/**
+ * Altura das paredes laterais (fix 029): 96 px, como a do fundo. Se tapar quem anda colado nelas,
+ * a alternativa testada é 48.
+ */
+export const SIDE_WALL_H = 96;
+
+export interface SidePiece extends WallPiece {
+  /** Topo da parede (deitado em `z = h`, sobre a espessura). */
+  cap: number[];
+  /** Profundidade: o fim (sul) do pedaço. */
+  depth: number;
+}
+
+/**
+ * Face em pé de uma parede lateral, na borda interna (`x = 1 tile` ou `ROOM_W - 1 tile`), de
+ * `y = WALL_H` até a parede de baixo, em pedaços de 1 tile: quem está ao sul de um pedaço fica
+ * por cima dele, quem está ao norte fica atrás. Coluna `u` da textura = `y - WALL_H`.
+ */
+export function sideWallPieces(side: "left" | "right", h = SIDE_WALL_H): SidePiece[] {
+  const xIn = side === "left" ? TILE : ROOM_W - TILE;
+  const xOut = side === "left" ? 0 : ROOM_W;
+  const end = ROOM_H - TILE;
+  const out: SidePiece[] = [];
+  for (let y = WALL_H; y < end; y += TILE) {
+    const y1 = Math.min(end, y + TILE);
+    const [xa, xb] = side === "left" ? [xOut, xIn] : [xIn, xOut];
+    out.push({
+      u0: y - WALL_H,
+      u1: y1 - WALL_H,
+      pts: verticalQuad(xIn, y, xIn, y1, 0, h),
+      cap: [xa, y, h, xa, y1, h, xb, y1, h, xb, y, h],
+      depth: y1,
+    });
+  }
+  return out;
 }

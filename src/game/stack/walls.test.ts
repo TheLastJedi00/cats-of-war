@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { furniture, ROOM_W, TILE } from "../../data/house";
-import { backWallPieces, DOOR_LEAF, doorLeaf, STRIP, verticalQuad, WALL_H } from "./walls";
+import { furniture, HOUSE, ROOM_H, ROOM_W, TILE } from "../../data/house";
+import { backWallPieces, DOOR_LEAF, doorLeaf, SIDE_WALL_H, sideWallPieces, STRIP, verticalQuad, WALL_H } from "./walls";
 
 describe("paredes do falso 3D (fix 029)", () => {
   it("plano vertical: cantos na ordem da textura", () => {
@@ -41,5 +41,35 @@ describe("paredes do falso 3D (fix 029)", () => {
     expect(doorLeaf(1).depth).toBeGreaterThan(doorLeaf(0.5).depth);
     const d = doorLeaf(0.3);
     expect(d.back.slice(0, 3)).toEqual(d.front.slice(9, 12));
+  });
+
+  it("laterais: pedaços de 1 tile do pé da parede do fundo até a parede de baixo, sem buraco", () => {
+    for (const side of ["left", "right"] as const) {
+      const p = sideWallPieces(side);
+      expect(p[0].u0).toBe(0);
+      expect(p.at(-1)!.u1).toBe(ROOM_H - TILE - WALL_H);
+      for (let i = 1; i < p.length; i++) expect(p[i].u0).toBe(p[i - 1].u1);
+      const x = side === "left" ? TILE : ROOM_W - TILE;
+      for (const s of p) {
+        expect([s.pts[0], s.pts[3], s.pts[6], s.pts[9]]).toEqual([x, x, x, x]);
+        expect([s.pts[2], s.pts[5]]).toEqual([SIDE_WALL_H, 0]);
+        expect(s.depth).toBe(s.u1 + WALL_H);
+        // Topo sobre a espessura, na altura da parede.
+        expect([s.cap[2], s.cap[5], s.cap[8], s.cap[11]]).toEqual([SIDE_WALL_H, SIDE_WALL_H, SIDE_WALL_H, SIDE_WALL_H]);
+      }
+    }
+  });
+
+  it("janela e vão da cozinha caem dentro das faces, nas posições do house.json", () => {
+    const L = ROOM_H - TILE - WALL_H;
+    for (const id of ["janela", "cozinha"]) {
+      const o = HOUSE.openings.find((x) => x.id === id)!;
+      expect(o.from * TILE - WALL_H).toBeGreaterThan(0);
+      expect(o.to * TILE - WALL_H).toBeLessThan(L);
+    }
+  });
+
+  it("altura menor (48) segue a mesma divisão", () => {
+    expect(sideWallPieces("left", 48)[0].pts[2]).toBe(48);
   });
 });
