@@ -7,6 +7,7 @@ import type { Point } from "../combat/shapes";
 import { MOB_ANIM_IDS, MOB_ANIMS, mobReduction, mobSpriteUrl, type Mob, type MobAnim, type MobSide } from "../data/mobs";
 import { LEVEL_Z, type Level } from "../data/house";
 import type { HouseMap } from "./HouseMap";
+import { GROUND_KEY } from "./hd/castShadows";
 import { makeLabel, puff } from "./scene";
 import { Bleed, isAiStatus, TARGET_STATUSES, type Target, type TargetStatus } from "./targets";
 
@@ -96,6 +97,8 @@ export class RoachSprite {
       const zs = LEVEL_Z[below];
       const high = (z - zs) / 40;
       this.sprite.setPosition(x, y + 2 - z + bob).setDepth(depth).setAlpha(fade);
+      // Sombra do Falso 3D no tampo/chão embaixo, esmaecendo com a altura do voo.
+      this.sprite.setData(GROUND_KEY, { y: y - zs, lift: Math.max(0, z - zs - bob) });
       this.shadow
         .setPosition(x, y - zs)
         .setDepth(this.map.sortY(v.x, v.y, below) + 0.55)
